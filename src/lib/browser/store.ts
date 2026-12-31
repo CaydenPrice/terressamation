@@ -1,15 +1,18 @@
 import type {
+  CustomNodeDef,
   Execution,
   ExecutionSummary,
   NodeSettings,
   Variable,
   Workflow,
   WorkflowEdge,
+  WorkflowFolder,
   WorkflowInput,
   WorkflowNode,
   WorkflowVersionSummary,
 } from '../../../shared/types';
 import { getNodeType, newId } from '../../../shared/catalog';
+import { normalizeCustomNodeInput } from '../../../shared/custom-nodes';
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -47,6 +50,8 @@ interface BrowserState {
   executions: Execution[];
   versions: StoredVersion[];
   variables: Variable[];
+  folders: WorkflowFolder[];
+  customNodes: CustomNodeDef[];
 }
 
 const STORAGE_KEY = 'terressamation.browser.v1';
@@ -55,7 +60,16 @@ const EXECUTION_LIMIT = 500;
 const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 function emptyState(): BrowserState {
-  return { version: 1, seeded: false, workflows: [], executions: [], versions: [], variables: [] };
+  return {
+    version: 1,
+    seeded: false,
+    workflows: [],
+    executions: [],
+    versions: [],
+    variables: [],
+    folders: [],
+    customNodes: [],
+  };
 }
 
 export function memoryStorage(): StorageLike {
@@ -141,6 +155,13 @@ export function normalizeBrowserWorkflow(
     if (candidate.disabled === true) node.disabled = true;
     const settings = normalizeNodeSettings(candidate.settings);
     if (settings) node.settings = settings;
+    if (isRecord(candidate.customDef)) {
+      try {
+        node.customDef = normalizeCustomNodeInput(candidate.customDef);
+      } catch {
+        // Keep loading the workflow even if an embedded custom node is malformed.
+      }
+    }
     nodes.push(node);
   });
 
@@ -208,6 +229,7 @@ export function normalizeBrowserWorkflow(
           .filter(Boolean)
       : [],
     settings: normalizeSettings(raw.settings),
+    folderId: typeof raw.folderId === 'string' && raw.folderId.trim() ? raw.folderId.trim() : null,
     createdAt: asString(raw.createdAt) || now,
     updatedAt: asString(raw.updatedAt) || now,
   };
@@ -339,7 +361,35 @@ export class BrowserStore {
               updatedAt: String(v.updatedAt ?? new Date().toISOString()),
             }))
         : [];
-      return { version: 1, seeded: source.seeded === true, workflows, executions, versions, variables };
+      const rawFolders: unknown[] = Array.isArray(source.folders) ? (source.folders as unknown[]) : [];
+      const folders: WorkflowFolder[] = rawFolders
+        .filter((f): f is Record<string, unknown> => isRecord(f) && typeof f.id === 'string' && typeof f.name === 'string')
+        .map((f) => ({
+          id: String(f.id),
+          name: String(f.name),
+          createdAt: String(f.createdAt ?? new Date().toISOString()),
+          updatedAt: String(f.updatedAt ?? new Date().toISOString()),
+        }));
+      const customNodes: CustomNodeDef[] = [];
+      for (const entry of Array.isArray(source.customNodes) ? source.customNodes : []) {
+        try {
+          const cleaned = normalizeCustomNodeInput(entry);
+          const rawEntry: Record<string, unknown> = isRecord(entry) ? entry : {};
+          customNodes.push({
+            ...cleaned,
+            createdAt: asString(rawEntry.createdAt) || new Date().toISOString(),
+            updatedAt: asString(rawEntry.updatedAt) || new Date().toISOString(),
+          });
+        } catch {
+          // Skip broken custom node entries so one bad record cannot block loading.
+        }
+      }
+      for (const workflow of workflows) {
+        if (workflow.folderId && !folders.some((folder) => folder.id === workflow.folderId)) {
+          workflow.folderId = null;
+        }
+      }
+      return { version: 1, seeded: source.seeded === true, workflows, executions, versions, variables, folders, customNodes };
     } catch {
       return emptyState();
     }
@@ -394,6 +444,9 @@ export class BrowserStore {
     const requestedId = asString(input.id).trim();
     const id = requestedId && !this.state.workflows.some((w) => w.id === requestedId) ? requestedId : newId('wf');
     const workflow = normalizeBrowserWorkflow({ ...input, createdAt: now, updatedAt: now }, { id, now });
+    if (workflow.folderId && !this.state.folders.some((folder) => folder.id === workflow.folderId)) {
+      workflow.folderId = null;
+    }
     this.state.workflows.push(workflow);
     this.persist();
     return clone(workflow);
@@ -419,9 +472,156 @@ export class BrowserStore {
     if (contentFingerprint(existing) !== contentFingerprint(merged)) {
       this.recordVersion(existing, versionLabel(existing, merged));
     }
+    if (merged.folderId && !this.state.folders.some((folder) => folder.id === merged.folderId)) {
+      merged.folderId = null;
+    }
     this.state.workflows[index] = merged;
     this.persist();
     return clone(merged);
+  }
+
+  /* ------------------------------- Folders ------------------------------- */
+
+  /** Validate a workflow folderId from a request. Returns undefined when absent. */
+  resolveFolderId(raw: unknown): string | null | undefined {
+    if (raw === undefined) return undefined;
+    if (raw === null || raw === '') return null;
+    if (typeof raw !== 'string') throw new BrowserInputError('folderId must be a folder id or null.');
+    const id = raw.trim();
+    if (!id) return null;
+    if (!this.state.folders.some((folder) => folder.id === id)) throw new BrowserInputError('Folder not found.');
+    return id;
+  }
+
+  listFolders(): WorkflowFolder[] {
+    return clone([...this.state.folders].sort((a, b) => a.name.localeCompare(b.name)));
+  }
+
+  getFolder(id: string): WorkflowFolder | undefined {
+    const found = this.state.folders.find((folder) => folder.id === id);
+    return found ? clone(found) : undefined;
+  }
+
+  private cleanFolderName(input: unknown): string {
+    if (!isRecord(input)) throw new BrowserInputError('Folder name is required.');
+    if (typeof input.name !== 'string') throw new BrowserInputError('Folder name must be text.');
+    const name = input.name.trim();
+    if (!name) throw new BrowserInputError('Folder name is required.');
+    if (name.length > 60) throw new BrowserInputError('Folder name must be 60 characters or fewer.');
+    if (/[\u0000-\u001f\u007f]/.test(name)) throw new BrowserInputError('Folder name cannot contain control characters.');
+    return name;
+  }
+
+  createFolder(input: unknown): WorkflowFolder {
+    const name = this.cleanFolderName(input);
+    if (this.state.folders.length >= 100) throw new BrowserInputError('You can keep up to 100 folders. Remove one first.');
+    if (this.state.folders.some((folder) => folder.name.toLowerCase() === name.toLowerCase())) {
+      throw new BrowserInputError(`A folder named "${name}" already exists.`);
+    }
+    const now = new Date().toISOString();
+    const folder: WorkflowFolder = { id: newId('folder'), name, createdAt: now, updatedAt: now };
+    this.state.folders.push(folder);
+    this.persist();
+    return clone(folder);
+  }
+
+  renameFolder(id: string, input: unknown): WorkflowFolder | undefined {
+    const folder = this.state.folders.find((entry) => entry.id === id);
+    if (!folder) return undefined;
+    const name = this.cleanFolderName(input);
+    if (this.state.folders.some((entry) => entry.id !== id && entry.name.toLowerCase() === name.toLowerCase())) {
+      throw new BrowserInputError(`A folder named "${name}" already exists.`);
+    }
+    folder.name = name;
+    folder.updatedAt = new Date().toISOString();
+    this.persist();
+    return clone(folder);
+  }
+
+  deleteFolder(id: string): boolean {
+    const before = this.state.folders.length;
+    this.state.folders = this.state.folders.filter((folder) => folder.id !== id);
+    if (this.state.folders.length === before) return false;
+    let changed = false;
+    for (const workflow of this.state.workflows) {
+      if (workflow.folderId === id) {
+        workflow.folderId = null;
+        changed = true;
+      }
+    }
+    void changed;
+    this.persist();
+    return true;
+  }
+
+  /* ----------------------------- Custom nodes ---------------------------- */
+
+  listCustomNodes(): CustomNodeDef[] {
+    return clone([...this.state.customNodes].sort((a, b) => a.name.localeCompare(b.name)));
+  }
+
+  getCustomNode(id: string): CustomNodeDef | undefined {
+    const found = this.state.customNodes.find((node) => node.id === id);
+    return found ? clone(found) : undefined;
+  }
+
+  createCustomNode(input: unknown): CustomNodeDef {
+    let cleaned: Omit<CustomNodeDef, 'createdAt' | 'updatedAt'>;
+    try {
+      cleaned = normalizeCustomNodeInput(input);
+    } catch (err) {
+      throw new BrowserInputError(err instanceof Error ? err.message : String(err));
+    }
+    if (this.state.customNodes.some((node) => node.id === cleaned.id)) {
+      throw new BrowserInputError(`A custom node with ID "${cleaned.id}" already exists.`);
+    }
+    if (this.state.customNodes.length >= 50) throw new BrowserInputError('You can keep up to 50 custom nodes. Remove one first.');
+    const now = new Date().toISOString();
+    const created: CustomNodeDef = { ...cleaned, createdAt: now, updatedAt: now };
+    this.state.customNodes.push(created);
+    this.persist();
+    return clone(created);
+  }
+
+  updateCustomNode(id: string, input: unknown): CustomNodeDef | undefined {
+    const index = this.state.customNodes.findIndex((node) => node.id === id);
+    if (index < 0) return undefined;
+    let cleaned: Omit<CustomNodeDef, 'createdAt' | 'updatedAt'>;
+    try {
+      cleaned = normalizeCustomNodeInput({ ...(isRecord(input) ? input : {}), id });
+    } catch (err) {
+      throw new BrowserInputError(err instanceof Error ? err.message : String(err));
+    }
+    const existing = this.state.customNodes[index];
+    const updated: CustomNodeDef = {
+      ...cleaned,
+      createdAt: existing.createdAt,
+      updatedAt: new Date().toISOString(),
+    };
+    this.state.customNodes[index] = updated;
+    this.persist();
+    return clone(updated);
+  }
+
+  saveCustomNode(input: unknown): CustomNodeDef {
+    let cleaned: Omit<CustomNodeDef, 'createdAt' | 'updatedAt'>;
+    try {
+      cleaned = normalizeCustomNodeInput(input);
+    } catch (err) {
+      throw new BrowserInputError(err instanceof Error ? err.message : String(err));
+    }
+    if (this.state.customNodes.some((node) => node.id === cleaned.id)) {
+      return this.updateCustomNode(cleaned.id, cleaned) as CustomNodeDef;
+    }
+    return this.createCustomNode(cleaned);
+  }
+
+  deleteCustomNode(id: string): boolean {
+    const before = this.state.customNodes.length;
+    this.state.customNodes = this.state.customNodes.filter((node) => node.id !== id);
+    if (this.state.customNodes.length === before) return false;
+    this.persist();
+    return true;
   }
 
   private recordVersion(workflow: Workflow, label: string): void {

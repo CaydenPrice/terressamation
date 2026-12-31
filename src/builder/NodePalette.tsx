@@ -7,7 +7,10 @@ import {
   CATEGORY_ORDER,
   NODE_TYPES,
   matchesNodeSearch,
+  registerCustomNodeTypes,
 } from '../../shared/catalog';
+import { customNodeTypeDef } from '../../shared/custom-nodes';
+import { useAppStore } from '../store/appStore';
 import { nodeIconFor } from './FlowNode';
 
 interface NodePaletteProps {
@@ -36,10 +39,24 @@ export function NodePalette({ open, onToggle, onAddNode }: NodePaletteProps) {
   const [category, setCategory] = useState<CategoryFilter>('all');
   const searchRef = useRef<HTMLInputElement>(null);
   const focusOnOpenRef = useRef(false);
+  const customNodes = useAppStore((state) => state.customNodes);
+  const loadCustomNodes = useAppStore((state) => state.loadCustomNodes);
+
+  useEffect(() => {
+    void loadCustomNodes();
+  }, [loadCustomNodes]);
+
+  const customDefs = useMemo(() => customNodes.map(customNodeTypeDef), [customNodes]);
+
+  useEffect(() => {
+    registerCustomNodeTypes(customDefs);
+  }, [customDefs]);
+
+  const allDefs = useMemo(() => [...NODE_TYPES, ...customDefs], [customDefs]);
 
   const filtered = useMemo(
-    () => NODE_TYPES.filter((def) => matchesNodeSearch(def, query)),
-    [query],
+    () => allDefs.filter((def) => matchesNodeSearch(def, query)),
+    [allDefs, query],
   );
 
   const visible = useMemo(
@@ -116,7 +133,7 @@ export function NodePalette({ open, onToggle, onAddNode }: NodePaletteProps) {
         <div className="palette-title">
           <span className="palette-kicker">Library</span>
           <h2>Nodes</h2>
-          <span className="palette-count">{NODE_TYPES.length}</span>
+          <span className="palette-count">{allDefs.length}</span>
         </div>
         <button
           type="button"

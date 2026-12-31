@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-181914?style=flat-square" alt="License: MIT" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.5.1-0f9d7a?style=flat-square" alt="Version 1.5.1" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.6.0-0f9d7a?style=flat-square" alt="Version 1.6.0" /></a>
   <a href="https://caydenwolfe.github.io/terressamation/"><img src="https://img.shields.io/badge/browser_edition-live-d6fb5a?style=flat-square&labelColor=181914" alt="Browser edition is live" /></a>
   <a href="package.json"><img src="https://img.shields.io/badge/node-%E2%89%A520.19-0f9d7a?style=flat-square" alt="Node.js 20.19 or newer" /></a>
   <a href="mailto:kidder797@gmail.com?subject=Terressamation%20sponsorship"><img src="https://img.shields.io/badge/sponsorship-contact-ff6b45?style=flat-square" alt="Contact for sponsorship" /></a>
@@ -40,13 +40,14 @@
 2. Click **Templates**, pick a blueprint such as **Review Responder**, and click **Use template**.
 3. Click **Run**. Demo AI fills the steps, and the run panel shows each step's input, output, and timing.
 
-No download, no account, and no API key. Your workflows, runs, and variables stay in your browser on this device. The top bar says **Browser edition** and lists which features stay local and which need the server edition.
+No download, no account, and no API key. Your workflows, runs, variables, folders, and custom API node definitions stay in your browser on this device. The top bar says **Browser edition** and lists which features stay local and which need the server edition.
 
 ## Why Terressamation
 
 - **Free and open source (MIT).** No open-core paywall and no license key. Every feature in this repository is available to everyone.
 - **An n8n alternative without the bill.** Covers the core workflow loop: visual canvas, branches, expressions, retries, sub-workflows, webhooks, schedules, forms, chat, version history, and a REST API, under a plain MIT license instead of a fair-code license.
 - **Works in the browser.** The published site is the real studio, not a landing page. The workflow engine and Demo AI run in your browser, so there is nothing to install to start automating.
+- **Folders, downloads, and custom nodes.** Group saved workflows in folders you can rename, move workflows between folders, download any workflow as JSON, and build your own nodes for any HTTP API on the **Custom API** page. Saved workflows, folders, and custom nodes stay in this browser's local storage on this device. Cookies are not used for workflow data: they are too small (about 4 KB), travel with every request, and would not hide data from other users of the same browser. See [docs/USAGE.md](docs/USAGE.md#privacy-cookies-and-shared-computers) for privacy and shared-computer notes.
 - **AI without a bill to start.** Demo AI works offline and needs no key. The server edition adds free local Ollama, OpenAI-compatible endpoints, and AI Horde.
 - **Optional server edition.** The same repository includes a Node.js server for public webhooks, hosted forms and chat pages, scheduled runs, encrypted saved connections, API keys, and a shared access key.
 - **Phone ready.** Responsive studio and builder layouts, a web app manifest, and a Home Screen web clip for iPhone and iPad.
@@ -62,6 +63,7 @@ No download, no account, and no API key. Your workflows, runs, and variables sta
 | Runs, step inspector, retry, history | Yes | Yes |
 | Version history and restore | Yes | Yes |
 | Variables and import / export | Yes | Yes |
+| Folders, workflow download, custom API nodes | Yes, in this browser's local storage | Yes, in your data folder |
 | Where data lives | This browser's local storage | Your data folder (`./.data` or `/data`) |
 | Public webhooks, hosted forms and chat | No | Yes, while the workflow is Live |
 | Scheduled runs | No | Yes, while the server runs |
@@ -111,7 +113,7 @@ Twelve editable, runnable blueprints. Every one runs right away with Demo AI.
 
 ### Node library
 
-60+ node types over six categories. Every node processes a list of items, like n8n.
+60+ built-in node types over six categories, plus your own custom API nodes under **Actions**. Every node processes a list of items, like n8n.
 
 | Category | Nodes |
 | --- | --- |
@@ -163,6 +165,8 @@ Each `app.*` node has an **Operation** picker and shows only the settings for th
 | **Hacker News** | Top story IDs, get story or comment | No key needed |
 
 Integration nodes call the service API from wherever the workflow runs. In the browser edition that is your browser, so the service must allow cross-origin requests (CORS) and any token you paste is saved in this browser's local storage. For secrets, use the server edition and a saved connection, or an OAuth token passed with an expression.
+
+Need a key, token, or scope? See **[docs/CONNECTIONS.md](docs/CONNECTIONS.md)** for step-by-step setup for every service, including the iCloud Calendar app-specific password, Google and Microsoft OAuth scopes, token lifetimes, and how to build custom API nodes for your own HTTP APIs.
 
 ### Editor and runtime
 

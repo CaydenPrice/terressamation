@@ -9,6 +9,7 @@ import type {
 } from './types';
 import { describeSchedule, type ScheduleConfig } from './schedule';
 import { buildIntegrationNodeDefs, getIntegrationDef } from './integrations/index';
+import { customNodeTypeDef } from './custom-nodes';
 
 export const CATEGORY_META: Record<
   NodeCategory,
@@ -1436,8 +1437,31 @@ export const NODE_TYPE_MAP: Record<string, NodeTypeDef> = Object.fromEntries(
   NODE_TYPES.map((def) => [def.type, def]),
 );
 
+const CUSTOM_NODE_TYPE_MAP: Record<string, NodeTypeDef> = {};
+
+/** Register user-made custom API node definitions for this runtime. */
+export function registerCustomNodeTypes(defs: NodeTypeDef[]): void {
+  for (const key of Object.keys(CUSTOM_NODE_TYPE_MAP)) delete CUSTOM_NODE_TYPE_MAP[key];
+  for (const def of defs) CUSTOM_NODE_TYPE_MAP[def.type] = def;
+}
+
+/** Built-in catalog nodes plus registered custom API nodes. */
+export function getAllNodeTypes(): NodeTypeDef[] {
+  return [...NODE_TYPES, ...Object.values(CUSTOM_NODE_TYPE_MAP)];
+}
+
 export function getNodeType(type: string): NodeTypeDef | undefined {
-  return NODE_TYPE_MAP[type];
+  return NODE_TYPE_MAP[type] ?? CUSTOM_NODE_TYPE_MAP[type];
+}
+
+/**
+ * Resolve the definition for a workflow node. User-made custom nodes carry
+ * their own embedded `customDef`, so they keep working after import, version
+ * restore, or when the saved definition was renamed or deleted.
+ */
+export function getNodeDefFor(node: Pick<WorkflowNode, 'type' | 'customDef'>): NodeTypeDef | undefined {
+  if (node.customDef) return customNodeTypeDef(node.customDef);
+  return getNodeType(node.type);
 }
 
 let fallbackCounter = 0;
@@ -1475,13 +1499,15 @@ export function createNode(
 ): WorkflowNode {
   const def = getNodeType(type);
   if (!def) throw new Error(`Unknown node type: ${type}`);
-  return {
+  const node: WorkflowNode = {
     id: opts.id ?? newId('node'),
     type,
     name: opts.name ?? def.label,
     position,
     config: { ...defaultConfigFor(type), ...(opts.config ?? {}) },
   };
+  if (def.customDef) node.customDef = structuredClone(def.customDef);
+  return node;
 }
 
 /** Add a numeric suffix when a default node name is already taken. */
@@ -1505,8 +1531,13 @@ function clip(value: unknown, max = 46): string {
 }
 
 /** One-line summary of a node's configuration, shown on the node card. */
-export function describeNode(node: Pick<WorkflowNode, 'type' | 'config'>): string {
+export function describeNode(node: Pick<WorkflowNode, 'type' | 'config' | 'customDef'>): string {
   const c = node.config ?? {};
+  if (node.type.startsWith('custom.')) {
+    const def = getNodeType(node.type);
+    const custom = node.customDef ?? def?.customDef;
+    return `${custom?.name ?? def?.label ?? 'Custom API'} · ${custom?.method ?? 'GET'}`;
+  }
   if (node.type.startsWith('app.')) {
     const def = getIntegrationDef(node.type);
     if (def) {

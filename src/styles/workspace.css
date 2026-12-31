@@ -2923,3 +2923,326 @@ select.pub-input {
     display: none;
   }
 }
+
+/* --------------------------- Workflow folders ---------------------------- */
+
+.wf-folders {
+  margin: 4px 0 18px;
+}
+
+.wf-folder-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.wf-folder-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+
+.wf-folder-chip:hover {
+  border-color: var(--line-strong);
+  background: var(--ink-wash);
+  color: var(--ink);
+}
+
+.wf-folder-chip.is-active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.wf-folder-chip:focus-visible,
+.wf-folder-pick:focus-visible,
+.wf-folder-icon-btn:focus-visible,
+.wf-folder-new:focus-visible,
+.wf-folder-mini:focus-visible,
+.wf-folder-select:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.wf-folder-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ink-wash);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.wf-folder-chip.is-active .wf-folder-count {
+  background: rgba(255, 255, 255, 0.2);
+  color: inherit;
+}
+
+.wf-folder-chip--managed {
+  padding: 0 3px 0 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.wf-folder-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  max-width: 230px;
+  padding: 0 6px 0 11px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.wf-folder-label {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wf-folder-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  opacity: 0.65;
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease),
+    opacity 0.2s var(--ease);
+}
+
+.wf-folder-icon-btn:hover:not(:disabled) {
+  background: var(--ink-wash);
+  opacity: 1;
+}
+
+.wf-folder-chip.is-active .wf-folder-icon-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.wf-folder-icon-btn--danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger);
+  opacity: 1;
+}
+
+.wf-folder-chip.is-active .wf-folder-icon-btn--danger:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffd9d5;
+}
+
+.wf-folder-inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.wf-folder-input {
+  width: 168px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+
+.wf-folder-input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+  border-color: var(--ink);
+}
+
+.wf-folder-mini {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.2s var(--ease);
+}
+
+.wf-folder-mini:hover:not(:disabled) {
+  background: var(--ink-wash);
+}
+
+.wf-folder-mini--danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.wf-folder-mini--danger:hover:not(:disabled) {
+  background: #b2332a;
+  border-color: #b2332a;
+}
+
+.wf-folder-mini:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.wf-folder-confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 8px 4px 13px;
+  border: 1px solid rgba(201, 60, 50, 0.42);
+  border-radius: 14px;
+  background: var(--danger-soft);
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 550;
+}
+
+.wf-folder-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+
+.wf-folder-new:hover {
+  border-style: solid;
+  border-color: var(--ink);
+  background: var(--ink-wash);
+  color: var(--ink);
+}
+
+.wf-folders-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 2px 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.wf-folders-note svg {
+  flex: 0 0 auto;
+}
+
+.wf-folder-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px 0 18px;
+  color: var(--muted);
+}
+
+.wf-folder-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.2s var(--ease),
+    background 0.2s var(--ease);
+}
+
+.wf-folder-select:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: var(--ink-wash);
+}
+
+.wf-folder-select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .wf-folder-input {
+    width: 140px;
+  }
+
+  .wf-folder-pick {
+    max-width: 190px;
+  }
+
+  .wf-folder-label {
+    max-width: 112px;
+  }
+
+  .wf-folder-confirm {
+    width: 100%;
+    border-radius: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-folder-chip,
+  .wf-folder-icon-btn,
+  .wf-folder-mini,
+  .wf-folder-new,
+  .wf-folder-select {
+    transition: none;
+  }
+}

@@ -17,7 +17,7 @@ import {
 import '@xyflow/react/dist/style.css';
 import { Maximize2, Minus, Plus, Sparkles, Webhook } from 'lucide-react';
 import type { WorkflowEdge, WorkflowNode } from '../../shared/types';
-import { getNodeType } from '../../shared/catalog';
+import { getNodeDefFor, getNodeType } from '../../shared/catalog';
 import { FlowNode, type RunStatus, type TerressamationFlowNode } from './FlowNode';
 import { NodePalette } from './NodePalette';
 
@@ -143,8 +143,8 @@ function CanvasInner({
       edges.map((edge) => {
         const sourceNode = nodeById.get(edge.source);
         const targetNode = nodeById.get(edge.target);
-        const sourceDef = sourceNode ? getNodeType(sourceNode.type) : undefined;
-        const targetDef = targetNode ? getNodeType(targetNode.type) : undefined;
+        const sourceDef = sourceNode ? getNodeDefFor(sourceNode) : undefined;
+        const targetDef = targetNode ? getNodeDefFor(targetNode) : undefined;
         const sourceHandle = edge.sourceHandle ?? sourceDef?.outputs[0]?.id ?? 'main';
         const targetHandle = edge.targetHandle ?? targetDef?.inputs[0]?.id ?? 'main';
         const selected = edge.id === selectedEdgeId;
@@ -344,7 +344,7 @@ function CanvasInner({
           ariaLabel="Workflow overview map"
           nodeColor={(node) => {
             const domain = (node.data as { domain?: WorkflowNode } | undefined)?.domain;
-            const def = domain ? getNodeType(domain.type) : undefined;
+            const def = domain ? getNodeDefFor(domain) : undefined;
             return ACCENT_HEX[def?.accent ?? 'ink'] ?? ACCENT_HEX.ink;
           }}
           nodeStrokeColor="transparent"

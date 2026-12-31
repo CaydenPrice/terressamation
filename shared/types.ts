@@ -66,6 +66,8 @@ export interface NodeTypeDef {
   aliases?: string[];
   trigger?: boolean;
   outputHint?: string;
+  /** Present when this definition was built from a user-made custom API node. */
+  customDef?: CustomNodeDef;
 }
 
 export type ConditionOperator =
@@ -116,6 +118,8 @@ export interface WorkflowNode {
   disabled?: boolean;
   /** Reliability controls for this step. */
   settings?: NodeSettings;
+  /** Embedded definition for a user-made custom API node (`custom.<id>`). */
+  customDef?: CustomNodeDef;
 }
 
 export interface WorkflowEdge {
@@ -142,6 +146,8 @@ export interface Workflow {
   active: boolean;
   tags: string[];
   settings: WorkflowSettings;
+  /** Folder that holds this workflow. Missing or null means unfiled. */
+  folderId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -154,6 +160,63 @@ export interface WorkflowInput {
   active?: boolean;
   tags?: string[];
   settings?: WorkflowSettings;
+  folderId?: string | null;
+}
+
+/** A local folder that groups saved workflows. */
+export interface WorkflowFolder {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/* --------------------------- Custom API nodes -------------------------- */
+
+export type CustomNodeMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+export type CustomNodeAuth = 'none' | 'bearer' | 'header' | 'basic';
+export type CustomNodeContentType = 'json' | 'form' | 'none';
+export type CustomNodeFieldType = 'text' | 'textarea' | 'number' | 'boolean' | 'json' | 'select';
+
+export interface CustomNodeFieldDef {
+  key: string;
+  label: string;
+  type?: CustomNodeFieldType;
+  defaultValue?: string | number | boolean;
+  placeholder?: string;
+  help?: string;
+  required?: boolean;
+  options?: string[];
+}
+
+/**
+ * A user-made node for any HTTP API. Saved definitions live in the local
+ * workspace and a copy is embedded in each workflow node (`customDef`) so
+ * exported workflows keep working.
+ */
+export interface CustomNodeDef {
+  /** Slug used in the node type: `custom.<id>`. */
+  id: string;
+  name: string;
+  description: string;
+  method: CustomNodeMethod;
+  /** Full URL template. Supports `{fieldKey}` placeholders and `{{ expressions }}`. */
+  url: string;
+  /** JSON object text. Values support `{fieldKey}` and `{{ expressions }}`. */
+  headers?: string;
+  /** JSON object text, appended as query parameters. */
+  query?: string;
+  /** Body template. JSON object text for json/form, or empty. */
+  body?: string;
+  contentType?: CustomNodeContentType;
+  auth?: CustomNodeAuth;
+  /** Header name for `auth: 'header'`. Defaults to X-API-Key. */
+  authHeader?: string;
+  /** Dotted path in the JSON response. Arrays become one item per entry. */
+  resultKey?: string;
+  fields: CustomNodeFieldDef[];
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface WorkflowTemplate {

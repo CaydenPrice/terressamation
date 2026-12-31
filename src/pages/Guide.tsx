@@ -244,6 +244,17 @@ export function Guide() {
               );
             })}
           </div>
+          <p className="dev-section-lede">
+            Need a key or token for a service? The{' '}
+            <a
+              href="https://github.com/caydenwolfe/terressamation/blob/main/docs/CONNECTIONS.md"
+              target="_blank"
+              rel="noreferrer"
+            >
+              service setup guide
+            </a>{' '}
+            covers API keys, OAuth scopes, app-specific passwords, and custom API nodes for every integration.
+          </p>
         </section>
 
         <section className="guide-section" aria-labelledby="guide-coverage">

@@ -19,6 +19,7 @@ import type {
 import { getNodeType, newId } from '../shared/catalog';
 import { completeChat, parseJsonLoose } from './ai';
 import { executeIntegration } from './integrations';
+import { executeCustomNode } from './custom-nodes';
 import {
   createExpressionContext,
   isPlainObject,
@@ -2257,6 +2258,9 @@ async function executeNode(state: RunState): Promise<ItemsByHandle> {
       if (node.type.startsWith('app.')) {
         return { main: await executeIntegration(state) };
       }
+      if (node.type.startsWith('custom.')) {
+        return { main: await executeCustomNode(state) };
+      }
       throw new Error(
         `Unknown node type "${node.type}". This workflow may use a node from another tool. Replace or remove "${node.name}".`,
       );
@@ -2400,7 +2404,8 @@ export async function runWorkflow(workflow: Workflow, options: RunOptions = {}):
   const startedAt = runDate.toISOString();
   const mode: ExecutionMode = options.mode ?? 'manual';
   const executionId = newId('exec');
-  const fetchImpl = options.fetchImpl ?? fetch;
+  // Wrap the global fetch so browsers keep `this` bound to the global object.
+  const fetchImpl: typeof fetch = options.fetchImpl ?? ((input, init) => fetch(input, init));
   const steps: StepRun[] = [];
   let triggerNodeId: string | undefined;
   let terminalOutput: Item[] = [];

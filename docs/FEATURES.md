@@ -38,6 +38,8 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Capability | Terressamation | Status | Notes |
 | --- | --- | --- | --- |
 | Prebuilt app integrations | P | Slack and Discord incoming webhooks; everything else via HTTP Request |
+| Service setup guide | S | Step-by-step API key, OAuth scope, and app-specific password setup for all 31 app nodes, Slack, Discord, and custom APIs in [CONNECTIONS.md](CONNECTIONS.md) |
+| Custom API nodes | S | Build your own node for any HTTP API: method, URL/headers/query/body templates, auth, custom fields, embedded definition in workflows |
 | 400+ integration catalog | N | Not a goal to copy all; add high-use integrations over time |
 | Generic HTTP Request | S | Methods, headers, query, JSON/form/text bodies, timeout, encrypted header auth |
 | Pagination, batching, response-format options | N | Planned |

@@ -65,7 +65,7 @@ import {
 } from 'lucide-react';
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import type { WorkflowNode } from '../../shared/types';
-import { CATEGORY_META, describeNode, getNodeType } from '../../shared/catalog';
+import { CATEGORY_META, describeNode, getNodeDefFor } from '../../shared/catalog';
 
 export type RunStatus = 'success' | 'error' | 'skipped' | 'running';
 
@@ -158,7 +158,7 @@ const STATUS_META: Record<
  */
 export function FlowNode({ data, selected, isConnectable }: NodeProps<TerressamationFlowNode>) {
   const node = data.domain;
-  const def = getNodeType(node.type);
+  const def = getNodeDefFor(node);
   const runStatus = data.runStatus;
   const inputs = def?.inputs ?? [];
   const outputs = def?.outputs ?? [];

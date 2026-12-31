@@ -1,13 +1,21 @@
 import type {
   Condition,
   ConditionOperator,
+  CustomNodeDef,
+  NodeTypeDef,
   Workflow,
   WorkflowEdge,
   WorkflowInput,
   WorkflowNode,
 } from '../../shared/types';
 import { defaultConfigFor, getNodeType, newId } from '../../shared/catalog';
+import { customNodeTypeDef, normalizeCustomNodeInput } from '../../shared/custom-nodes';
 import { getIntegrationDef } from '../../shared/integrations/index';
+
+/** Resolve a node definition, including definitions embedded in custom API nodes. */
+function nodeTypeDef(node: WorkflowNode): NodeTypeDef | undefined {
+  return node.customDef ? customNodeTypeDef(node.customDef) : getNodeType(node.type);
+}
 
 /* ------------------------------- Public types ------------------------------ */
 
@@ -843,6 +851,19 @@ function exportNodeSpec(node: WorkflowNode): ExportSpec {
       };
 
     default: {
+      if (node.type.startsWith('custom.') && node.customDef) {
+        const custom = node.customDef;
+        return {
+          type: 'n8n-nodes-base.httpRequest',
+          typeVersion: 4.2,
+          parameters: {
+            method: custom.method,
+            url: custom.url.replace(/\{(\w+)\}/g, (_, key: string) => `={{ $json.${key} }}`),
+            options: {},
+          },
+          hint: `Terressamation custom API node "${custom.name}" exported as a generic HTTP Request. Recreate auth and body in n8n, or keep this node in Terressamation.`,
+        };
+      }
       const integration = node.type.startsWith('app.') ? getIntegrationDef(node.type) : undefined;
       if (integration) {
         const op = integration.operations.find((entry) => entry.id === String(c.operation ?? '')) ?? integration.operations[0];
@@ -892,7 +913,7 @@ export function toN8nWorkflow(workflow: Workflow): N8nWorkflowJson {
   const roundTripNodes: NonNullable<N8nWorkflowJson['meta']['terressamation']>['nodes'] = {};
 
   const nodes: N8nNodeJson[] = workflow.nodes.map((node, index) => {
-    const baseName = (node.name || getNodeType(node.type)?.label || `Node ${index + 1}`).trim() || `Node ${index + 1}`;
+    const baseName = (node.name || nodeTypeDef(node)?.label || `Node ${index + 1}`).trim() || `Node ${index + 1}`;
     let name = baseName;
     let suffix = 2;
     while (usedNames.has(name)) {
@@ -913,6 +934,7 @@ export function toN8nWorkflow(workflow: Workflow): N8nWorkflowJson {
       ...(node.settings && Object.keys(node.settings).length > 0
         ? { settings: cloneJson(node.settings) as Record<string, unknown> }
         : {}),
+      ...(node.customDef ? { customDef: cloneJson(node.customDef) } : {}),
     };
     return {
       parameters: spec.parameters,
@@ -934,8 +956,8 @@ export function toN8nWorkflow(workflow: Workflow): N8nWorkflowJson {
     const targetName = exportNameById.get(edge.target);
     if (!source || !target || !sourceName || !targetName) continue;
 
-    const sourceDef = getNodeType(source.type);
-    const targetDef = getNodeType(target.type);
+    const sourceDef = nodeTypeDef(source);
+    const targetDef = nodeTypeDef(target);
     if (!sourceDef || !targetDef || sourceDef.outputs.length === 0 || targetDef.inputs.length === 0) continue;
 
     const requestedSource = edge.sourceHandle ?? sourceDef.outputs[0].id;
@@ -987,6 +1009,7 @@ export function exportTerressamationJson(workflow: Workflow): string {
         config: sanitizeConfig(node.config ?? {}),
         ...(node.notes ? { notes: node.notes } : {}),
         ...(node.disabled ? { disabled: true } : {}),
+        ...(node.customDef ? { customDef: cloneJson(node.customDef) } : {}),
       })),
       edges: workflow.edges.map((edge) => ({
         id: edge.id,
@@ -1399,8 +1422,8 @@ function edgeWithHandles(
   warnings: string[],
   labels: { source: string; target: string },
 ): { sourceHandle: string; targetHandle: string } | null {
-  const sourceDef = getNodeType(sourceNode.type);
-  const targetDef = getNodeType(targetNode.type);
+  const sourceDef = nodeTypeDef(sourceNode);
+  const targetDef = nodeTypeDef(targetNode);
   if (!sourceDef || !targetDef) return null;
   if (sourceDef.outputs.length === 0) {
     warnings.push(`Connection from "${labels.source}" was skipped because that node has no output.`);
@@ -1432,7 +1455,18 @@ function importTerressamationWorkflow(data: Dict, opts: { name?: string }, wrapp
   asArray(root.nodes).forEach((raw, index) => {
     const entry = rec(raw);
     const type = str(entry.type);
-    const def = type ? getNodeType(type) : undefined;
+    let def = type ? getNodeType(type) : undefined;
+    let customDef: CustomNodeDef | undefined;
+    if (isRecord(entry.customDef)) {
+      try {
+        const idFromType = type.startsWith('custom.') ? type.slice('custom.'.length) : '';
+        customDef = normalizeCustomNodeInput({ ...entry.customDef, id: idFromType || entry.customDef.id });
+        def = customNodeTypeDef(customDef);
+      } catch {
+        customDef = undefined;
+        def = undefined;
+      }
+    }
     const originalName = str(entry.name) || def?.label || `Node ${index + 1}`;
     if (!def) {
       warnings.push(`"${originalName}" (${type || 'unknown type'}) was skipped because Terressamation has no matching node.`);
@@ -1442,7 +1476,8 @@ function importTerressamationWorkflow(data: Dict, opts: { name?: string }, wrapp
     const id = newId('node');
     if (oldId) idByOldId.set(oldId, id);
     const fallbackPosition = { x: (index % 4) * 320 + 80, y: Math.floor(index / 4) * 200 + 100 };
-    const config = { ...defaultConfigFor(type), ...(isRecord(entry.config) ? cloneJson(entry.config) : {}) };
+    const baseConfig = customDef ? def.defaults : defaultConfigFor(type);
+    const config = { ...baseConfig, ...(isRecord(entry.config) ? cloneJson(entry.config) : {}) };
     const imported: WorkflowNode = {
       id,
       type,
@@ -1452,6 +1487,7 @@ function importTerressamationWorkflow(data: Dict, opts: { name?: string }, wrapp
       ...(typeof entry.notes === 'string' && entry.notes ? { notes: entry.notes } : {}),
       ...(entry.disabled === true ? { disabled: true } : {}),
       ...(isRecord(entry.settings) ? { settings: cloneJson(entry.settings) as WorkflowNode['settings'] } : {}),
+      ...(customDef ? { customDef: cloneJson(customDef) } : {}),
     };
     nodes.push(imported);
   });
@@ -1532,7 +1568,20 @@ function importN8nWorkflow(data: Dict, opts: { name?: string }): ImportedWorkflo
     const originalName = str(entry.name).trim() || `${n8nType || 'Node'} ${index + 1}`;
     const roundTrip = rec(roundTripNodes[str(entry.id)]);
     const roundTripType = str(roundTrip.type);
-    const roundTripDef = roundTripType ? getNodeType(roundTripType) : undefined;
+    let roundTripDef = roundTripType ? getNodeType(roundTripType) : undefined;
+    let roundTripCustomDef: CustomNodeDef | undefined;
+    if (!roundTripDef && roundTripType.startsWith('custom.') && isRecord(roundTrip.customDef)) {
+      try {
+        roundTripCustomDef = normalizeCustomNodeInput({
+          ...roundTrip.customDef,
+          id: roundTripType.slice('custom.'.length) || roundTrip.customDef.id,
+        });
+        roundTripDef = customNodeTypeDef(roundTripCustomDef);
+      } catch {
+        roundTripCustomDef = undefined;
+        roundTripDef = undefined;
+      }
+    }
     const terressamationType = roundTripDef ? roundTripType : n8nType ? mapN8nType(n8nType) : null;
 
     if (!terressamationType) {
@@ -1546,8 +1595,9 @@ function importN8nWorkflow(data: Dict, opts: { name?: string }): ImportedWorkflo
       warnings.push(`Credentials for "${originalName}" were not imported. Reconnect them in Connections.`);
     }
 
+    const baseConfig = roundTripCustomDef && roundTripDef ? roundTripDef.defaults : defaultConfigFor(terressamationType);
     const config = roundTripDef
-      ? { ...defaultConfigFor(terressamationType), ...(isRecord(roundTrip.config) ? cloneJson(roundTrip.config) : {}) }
+      ? { ...baseConfig, ...(isRecord(roundTrip.config) ? cloneJson(roundTrip.config) : {}) }
       : { ...defaultConfigFor(terressamationType), ...configFromN8n(terressamationType, entry.parameters) };
     const id = newId('node');
     const position = pointFrom(entry.position, {
@@ -1575,6 +1625,7 @@ function importN8nWorkflow(data: Dict, opts: { name?: string }): ImportedWorkflo
       ...(roundTripDef && isRecord(roundTrip.settings)
         ? { settings: cloneJson(roundTrip.settings) as WorkflowNode['settings'] }
         : {}),
+      ...(roundTripCustomDef ? { customDef: cloneJson(roundTripCustomDef) } : {}),
     });
   });
 
@@ -1618,8 +1669,8 @@ function importN8nWorkflow(data: Dict, opts: { name?: string }): ImportedWorkflo
             warnings.push(`The self-connection on "${sourceName}" was skipped.`);
             return;
           }
-          const sourceDef = getNodeType(sourceNode.type);
-          const targetDef = getNodeType(targetNode.type);
+          const sourceDef = nodeTypeDef(sourceNode);
+          const targetDef = nodeTypeDef(targetNode);
           if (!sourceDef || sourceDef.outputs.length === 0) {
             warnings.push(`A connection from "${sourceName}" was skipped because that node has no output.`);
             return;

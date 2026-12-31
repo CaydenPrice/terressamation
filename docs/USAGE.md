@@ -58,18 +58,31 @@ In the **browser edition**, the node calls the service API directly from your br
 
 In the **server edition**, you can also pick a saved **HTTP header** connection in the node's **Saved connection** field instead of typing a token. Tokens, passwords, and API keys are stripped from Terressamation JSON, n8n JSON, and template exports.
 
+For step-by-step setup for every service (where to create keys, OAuth scopes, token lifetimes, and app-specific passwords), see [CONNECTIONS.md](CONNECTIONS.md). You can also build your own nodes for any HTTP API under **Custom API**; the guide includes a [custom API nodes walkthrough](CONNECTIONS.md#custom-api-nodes).
+
 > Reverse-engineered private or undocumented APIs can break without warning and may break a service's terms. The nodes above use the services' documented REST, GraphQL, and CalDAV APIs.
 
 ## 4. Where your data lives in the browser edition
 
 Everything you create in the browser edition stays in **this browser on this device**:
 
-- Workflows, runs, version history, and variables are saved in your browser's local storage for the site.
+- Workflows, runs, version history, variables, folders, and custom API node definitions are saved in your browser's local storage for the site.
 - Nothing is uploaded. There is no server, no account, and no tracking.
 - A different browser, device, or private window starts with fresh example data.
 - Clearing this site's data in your browser settings resets the studio. Only the latest 500 runs and 30 versions per workflow are kept; older runs are trimmed first if browser storage fills up.
-- To move or back up a workflow, **export it as JSON** from the builder and import it again later.
 - Do not type real API keys, passwords, or private data into variables, notes, or node fields in the browser edition. Use the server edition for credentials.
+
+### Folders and downloads
+
+- **Folders.** On the Studio page, click **New folder** to make a folder. Use the folder chips to filter saved workflows. Use the small pencil icon to rename a folder and the trash icon to delete it. Deleting a folder does not delete workflows; they move to **No folder**.
+- **Move a workflow.** Use the folder selector at the bottom of a workflow card to move it to a folder or to **No folder**.
+- **Download a workflow.** Click the download icon on a workflow card, or **Export** in the builder, to save the workflow as a JSON file. The file keeps custom API node definitions and strips tokens, passwords, and API keys. Import the file on another device or in the server edition to move or restore the workflow.
+
+### Privacy, cookies, and shared computers
+
+- **Per-browser, not per-account.** The browser edition has no accounts. Saved workflows, folders, and custom nodes belong to the browser profile on this device. Another person who uses the **same browser profile** on the same device can open this site and see them. For a shared computer, use a separate browser profile or clear this site's data when you are done.
+- **Why cookies are not used for saved workflows.** Cookies are small pieces of text with a limit of about 4 KB each. The browser sends them to the web server with every request, and page scripts can read them. That is too small for workflows, folders, and custom nodes, and cookies would not keep the data away from other users of the same browser. They also add no security on a static site with no server. The browser edition keeps workspace data in local storage instead, and puts nothing in cookies.
+- **Server edition.** In the server edition, workflows, folders, and custom nodes live in your data folder on your server, behind the studio access key. Use the server edition when several people need separate devices or shared access with one key.
 
 ## 5. Triggers in the browser edition
 

@@ -21,7 +21,7 @@ import {
   XCircle,
   Zap,
 } from 'lucide-react';
-import { CATEGORY_META, getNodeType, providerLabel } from '../../shared/catalog';
+import { CATEGORY_META, getNodeDefFor, getNodeType, providerLabel } from '../../shared/catalog';
 import type { FieldDef, NodeSettings, StepRun, WorkflowNode } from '../../shared/types';
 import { IconForName } from '../components/home/icons';
 import { useAppStore } from '../store/appStore';
@@ -49,7 +49,7 @@ function fieldValue(node: WorkflowNode, field: FieldDef): unknown {
   const config = node.config ?? {};
   if (config[field.key] !== undefined) return config[field.key];
   if (field.defaultValue !== undefined) return field.defaultValue;
-  return getNodeType(node.type)?.defaults[field.key] ?? '';
+  return getNodeDefFor(node)?.defaults[field.key] ?? '';
 }
 
 /* ------------------------------ Webhook card ----------------------------- */
@@ -613,7 +613,8 @@ export function Inspector({
 
   useEffect(() => {
     setTab('setup');
-    setAdvancedOpen(getNodeType(node?.type ?? '')?.category === 'ai');
+    const currentDef = node ? getNodeDefFor(node) : undefined;
+    setAdvancedOpen(currentDef?.category === 'ai');
   }, [node?.id, node?.type]);
 
   if (!node) {
@@ -622,7 +623,7 @@ export function Inspector({
     );
   }
 
-  const def = getNodeType(node.type);
+  const def = getNodeDefFor(node);
   const categoryMeta = def ? CATEGORY_META[def.category] : null;
   const accent = def?.accent ?? 'ink';
   const config = node.config ?? {};

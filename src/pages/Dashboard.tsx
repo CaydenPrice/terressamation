@@ -18,25 +18,33 @@ import {
   CheckCircle2,
   Clock3,
   Copy,
+  Download,
   ExternalLink,
   FilePlus2,
+  Folder,
+  FolderOpen,
+  FolderPlus,
   Globe,
   Heart,
   HeartHandshake,
   History,
+  Inbox,
   Layers,
   Library,
   Loader2,
   MousePointerClick,
+  Pencil,
   Play,
   Plus,
+  ShieldCheck,
   Sparkles,
   Trash2,
   TrendingUp,
+  X,
   XCircle,
   Zap,
 } from 'lucide-react';
-import type { ExecutionSummary, Workflow, WorkflowTemplate } from '../../shared/types';
+import type { ExecutionSummary, Workflow, WorkflowFolder, WorkflowTemplate } from '../../shared/types';
 import { NODE_TYPES, getNodeType } from '../../shared/catalog';
 import { AppShell } from '../components/AppShell';
 import { ImportWorkflowButton } from '../components/ImportWorkflowButton';
@@ -46,6 +54,7 @@ import { IconForName } from '../components/home/icons';
 import { useAppStore } from '../store/appStore';
 import { HOW_TO_STEPS } from '../lib/howTo';
 import { BROWSER_EDITION } from '../lib/edition';
+import { downloadWorkflowFile } from '../lib/download';
 import { SPONSOR_CTA_LABEL, SPONSOR_OFFER_URL, sponsorBoard } from '../lib/sponsors';
 import {
   formatDuration,
@@ -321,20 +330,26 @@ function HeroArt() {
 
 function WorkflowCard({
   workflow,
+  folders,
   busy,
+  moving,
   confirming,
   onAskDelete,
   onCancelDelete,
   onDuplicate,
   onDelete,
+  onMove,
 }: {
   workflow: Workflow;
+  folders: WorkflowFolder[];
   busy: boolean;
+  moving: boolean;
   confirming: boolean;
   onAskDelete: () => void;
   onCancelDelete: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  onMove: (folderId: string | null) => void;
 }) {
   const trigger = workflow.nodes.find((node) => getNodeType(node.type)?.trigger);
   const triggerDef = trigger ? getNodeType(trigger.type) : undefined;
@@ -364,6 +379,31 @@ function WorkflowCard({
         </div>
       </Link>
 
+      {folders.length > 0 ? (
+        <div className="wf-folder-row">
+          <Folder size={13} strokeWidth={2.2} aria-hidden="true" />
+          <label className="sr-only" htmlFor={`wf-folder-${workflow.id}`}>
+            Folder for {workflow.name}
+          </label>
+          <select
+            id={`wf-folder-${workflow.id}`}
+            className="wf-folder-select"
+            value={workflow.folderId ?? ''}
+            onChange={(event) => onMove(event.target.value || null)}
+            disabled={busy || moving}
+            aria-label={`Folder for ${workflow.name}`}
+          >
+            <option value="">No folder</option>
+            {folders.map((folder) => (
+              <option key={folder.id} value={folder.id}>
+                {folder.name}
+              </option>
+            ))}
+          </select>
+          {moving ? <Loader2 className="tpl-spin" size={13} aria-hidden="true" /> : null}
+        </div>
+      ) : null}
+
       <div className="wf-foot">
         {confirming ? (
           <div className="wf-confirm" role="group" aria-label={`Delete ${workflow.name}?`}>
@@ -391,6 +431,15 @@ function WorkflowCard({
               </span>
             </div>
             <div className="wf-actions">
+              <button
+                type="button"
+                className="wf-icon-btn"
+                onClick={() => downloadWorkflowFile(workflow)}
+                aria-label={`Download ${workflow.name}`}
+                title="Download workflow JSON"
+              >
+                <Download size={15} strokeWidth={2.2} aria-hidden="true" />
+              </button>
               <button
                 type="button"
                 className="wf-icon-btn"
@@ -458,6 +507,12 @@ export function Dashboard() {
   const createWorkflow = useAppStore((state) => state.createWorkflow);
   const duplicateWorkflow = useAppStore((state) => state.duplicateWorkflow);
   const deleteWorkflow = useAppStore((state) => state.deleteWorkflow);
+  const folders = useAppStore((state) => state.folders);
+  const loadFolders = useAppStore((state) => state.loadFolders);
+  const createFolder = useAppStore((state) => state.createFolder);
+  const renameFolder = useAppStore((state) => state.renameFolder);
+  const deleteFolder = useAppStore((state) => state.deleteFolder);
+  const moveWorkflow = useAppStore((state) => state.moveWorkflow);
   const toast = useAppStore((state) => state.toast);
 
   const [creatingNew, setCreatingNew] = useState(false);
@@ -466,6 +521,14 @@ export function Dashboard() {
   const [usingTemplateId, setUsingTemplateId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [folderFilter, setFolderFilter] = useState<string>('all');
+  const [newFolderOpen, setNewFolderOpen] = useState(false);
+  const [newFolderName, setNewFolderName] = useState('');
+  const [folderBusy, setFolderBusy] = useState(false);
+  const [renamingFolderId, setRenamingFolderId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState('');
+  const [pendingFolderDelete, setPendingFolderDelete] = useState<string | null>(null);
+  const [movingId, setMovingId] = useState<string | null>(null);
   const promptRef = useRef<HTMLInputElement>(null);
   const [heroUse, setHeroUse] = useState(0);
 
@@ -479,9 +542,16 @@ export function Dashboard() {
 
   useEffect(() => {
     void loadWorkflows();
+    void loadFolders();
     void loadRecentExecutions();
     void loadExecutions();
-  }, [loadWorkflows, loadRecentExecutions, loadExecutions]);
+  }, [loadWorkflows, loadFolders, loadRecentExecutions, loadExecutions]);
+
+  // If the selected folder disappears, fall back to all workflows.
+  useEffect(() => {
+    if (folderFilter === 'all' || folderFilter === 'unfiled') return;
+    if (!folders.some((folder) => folder.id === folderFilter)) setFolderFilter('all');
+  }, [folders, folderFilter]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
@@ -512,6 +582,90 @@ export function Dashboard() {
     () => [...workflows].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)),
     [workflows],
   );
+
+  const effectiveFolderFilter =
+    folderFilter !== 'all' && folderFilter !== 'unfiled' && !folders.some((folder) => folder.id === folderFilter)
+      ? 'all'
+      : folderFilter;
+
+  const visibleWorkflows = useMemo(() => {
+    if (effectiveFolderFilter === 'all') return sortedWorkflows;
+    if (effectiveFolderFilter === 'unfiled') return sortedWorkflows.filter((workflow) => !workflow.folderId);
+    return sortedWorkflows.filter((workflow) => workflow.folderId === effectiveFolderFilter);
+  }, [sortedWorkflows, effectiveFolderFilter]);
+
+  const unfiledCount = useMemo(
+    () => sortedWorkflows.filter((workflow) => !workflow.folderId).length,
+    [sortedWorkflows],
+  );
+
+  const displayedWorkflows =
+    effectiveFolderFilter === 'all' ? visibleWorkflows.slice(0, 6) : visibleWorkflows;
+
+  const folderName = (id: string | null | undefined): string =>
+    id ? folders.find((folder) => folder.id === id)?.name ?? 'folder' : 'No folder';
+
+  async function handleCreateFolder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = newFolderName.trim();
+    if (!name || folderBusy) return;
+    setFolderBusy(true);
+    const folder = await createFolder(name);
+    setFolderBusy(false);
+    if (folder) {
+      setNewFolderOpen(false);
+      setNewFolderName('');
+      toast(`Created folder “${folder.name}”.`, 'success');
+    }
+  }
+
+  function startRenameFolder(folder: WorkflowFolder) {
+    setPendingFolderDelete(null);
+    setRenamingFolderId(folder.id);
+    setRenameValue(folder.name);
+  }
+
+  async function handleRenameFolder(event: FormEvent<HTMLFormElement>, id: string) {
+    event.preventDefault();
+    const name = renameValue.trim();
+    if (!name || folderBusy) return;
+    const current = folders.find((folder) => folder.id === id);
+    if (current && current.name === name) {
+      setRenamingFolderId(null);
+      return;
+    }
+    setFolderBusy(true);
+    const folder = await renameFolder(id, name);
+    setFolderBusy(false);
+    if (folder) {
+      setRenamingFolderId(null);
+      setRenameValue('');
+      toast(`Renamed folder to “${folder.name}”.`, 'success');
+    }
+  }
+
+  async function handleDeleteFolder(id: string, name: string) {
+    if (folderBusy) return;
+    setFolderBusy(true);
+    const ok = await deleteFolder(id);
+    setFolderBusy(false);
+    setPendingFolderDelete(null);
+    if (ok) {
+      if (effectiveFolderFilter === id) setFolderFilter('all');
+      if (renamingFolderId === id) setRenamingFolderId(null);
+      toast(`Deleted folder “${name}”. Workflows inside moved to No folder.`, 'success');
+    }
+  }
+
+  async function handleMoveWorkflow(id: string, name: string, targetFolderId: string | null) {
+    if (movingId) return;
+    setMovingId(id);
+    const updated = await moveWorkflow(id, targetFolderId);
+    setMovingId(null);
+    if (updated) {
+      toast(`Moved “${name}” to “${folderName(targetFolderId)}”.`, 'success');
+    }
+  }
 
   const stats = useMemo(() => {
     const weekStart = Date.now() - WEEK_MS;
@@ -821,7 +975,11 @@ export function Dashboard() {
               <p className="section-eyebrow">Your studio</p>
               <h2 className="section-title" id="recent-title">
                 Recent workflows
-                {workflows.length > 0 ? <span className="count-pill">{workflows.length}</span> : null}
+                {workflows.length > 0 ? (
+                  <span className="count-pill">
+                    {effectiveFolderFilter === 'all' ? workflows.length : visibleWorkflows.length}
+                  </span>
+                ) : null}
               </h2>
             </div>
             <div className="ie-dash-actions">
@@ -832,6 +990,185 @@ export function Dashboard() {
               </button>
             </div>
           </div>
+
+          {workflows.length > 0 || folders.length > 0 ? (
+            <div className="wf-folders">
+              <div className="wf-folder-chips" role="group" aria-label="Filter workflows by folder">
+                <button
+                  type="button"
+                  className={`wf-folder-chip ${effectiveFolderFilter === 'all' ? 'is-active' : ''}`.trim()}
+                  aria-pressed={effectiveFolderFilter === 'all'}
+                  onClick={() => setFolderFilter('all')}
+                >
+                  <FolderOpen size={14} strokeWidth={2.2} aria-hidden="true" />
+                  All workflows
+                  <span className="wf-folder-count">{sortedWorkflows.length}</span>
+                </button>
+
+                {folders.map((folder) => {
+                  const count = sortedWorkflows.filter((workflow) => workflow.folderId === folder.id).length;
+                  if (renamingFolderId === folder.id) {
+                    return (
+                      <form
+                        key={folder.id}
+                        className="wf-folder-inline"
+                        onSubmit={(event) => void handleRenameFolder(event, folder.id)}
+                      >
+                        <input
+                          className="wf-folder-input"
+                          value={renameValue}
+                          onChange={(event) => setRenameValue(event.target.value)}
+                          maxLength={60}
+                          autoFocus
+                          aria-label={`Rename folder ${folder.name}`}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Escape') setRenamingFolderId(null);
+                          }}
+                        />
+                        <button type="submit" className="wf-folder-mini" disabled={folderBusy || !renameValue.trim()}>
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          className="wf-folder-mini"
+                          onClick={() => setRenamingFolderId(null)}
+                          disabled={folderBusy}
+                        >
+                          Cancel
+                        </button>
+                      </form>
+                    );
+                  }
+                  if (pendingFolderDelete === folder.id) {
+                    return (
+                      <span
+                        key={folder.id}
+                        className="wf-folder-confirm"
+                        role="group"
+                        aria-label={`Delete folder ${folder.name}?`}
+                      >
+                        <span>Delete folder? Workflows move to No folder.</span>
+                        <button
+                          type="button"
+                          className="wf-folder-mini wf-folder-mini--danger"
+                          onClick={() => void handleDeleteFolder(folder.id, folder.name)}
+                          disabled={folderBusy}
+                        >
+                          Delete
+                        </button>
+                        <button
+                          type="button"
+                          className="wf-folder-mini"
+                          onClick={() => setPendingFolderDelete(null)}
+                          disabled={folderBusy}
+                        >
+                          Keep
+                        </button>
+                      </span>
+                    );
+                  }
+                  const active = effectiveFolderFilter === folder.id;
+                  return (
+                    <span
+                      key={folder.id}
+                      className={`wf-folder-chip wf-folder-chip--managed ${active ? 'is-active' : ''}`.trim()}
+                    >
+                      <button
+                        type="button"
+                        className="wf-folder-pick"
+                        aria-pressed={active}
+                        onClick={() => setFolderFilter(folder.id)}
+                        title={`Show workflows in ${folder.name}`}
+                      >
+                        <Folder size={14} strokeWidth={2.2} aria-hidden="true" />
+                        <span className="wf-folder-label">{folder.name}</span>
+                        <span className="wf-folder-count">{count}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="wf-folder-icon-btn"
+                        aria-label={`Rename folder ${folder.name}`}
+                        title="Rename folder"
+                        onClick={() => startRenameFolder(folder)}
+                      >
+                        <Pencil size={12} strokeWidth={2.3} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="wf-folder-icon-btn wf-folder-icon-btn--danger"
+                        aria-label={`Delete folder ${folder.name}`}
+                        title="Delete folder"
+                        onClick={() => {
+                          setRenamingFolderId(null);
+                          setPendingFolderDelete(folder.id);
+                        }}
+                      >
+                        <X size={13} strokeWidth={2.4} aria-hidden="true" />
+                      </button>
+                    </span>
+                  );
+                })}
+
+                {unfiledCount > 0 ? (
+                  <button
+                    type="button"
+                    className={`wf-folder-chip ${effectiveFolderFilter === 'unfiled' ? 'is-active' : ''}`.trim()}
+                    aria-pressed={effectiveFolderFilter === 'unfiled'}
+                    onClick={() => setFolderFilter('unfiled')}
+                  >
+                    <Inbox size={14} strokeWidth={2.2} aria-hidden="true" />
+                    No folder
+                    <span className="wf-folder-count">{unfiledCount}</span>
+                  </button>
+                ) : null}
+
+                {newFolderOpen ? (
+                  <form className="wf-folder-inline" onSubmit={(event) => void handleCreateFolder(event)}>
+                    <input
+                      className="wf-folder-input"
+                      value={newFolderName}
+                      onChange={(event) => setNewFolderName(event.target.value)}
+                      maxLength={60}
+                      autoFocus
+                      placeholder="Folder name"
+                      aria-label="New folder name"
+                      onKeyDown={(event) => {
+                        if (event.key === 'Escape') {
+                          setNewFolderOpen(false);
+                          setNewFolderName('');
+                        }
+                      }}
+                    />
+                    <button type="submit" className="wf-folder-mini" disabled={folderBusy || !newFolderName.trim()}>
+                      Create
+                    </button>
+                    <button
+                      type="button"
+                      className="wf-folder-mini"
+                      onClick={() => {
+                        setNewFolderOpen(false);
+                        setNewFolderName('');
+                      }}
+                      disabled={folderBusy}
+                    >
+                      Cancel
+                    </button>
+                  </form>
+                ) : (
+                  <button type="button" className="wf-folder-new" onClick={() => setNewFolderOpen(true)}>
+                    <FolderPlus size={14} strokeWidth={2.2} aria-hidden="true" />
+                    New folder
+                  </button>
+                )}
+              </div>
+              {BROWSER_EDITION ? (
+                <p className="wf-folders-note">
+                  <ShieldCheck size={13} strokeWidth={2.2} aria-hidden="true" />
+                  Saved in this browser only. Other people cannot see your workflows.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           {!workflowsLoaded && workflowsLoading ? (
             <div className="wf-grid" aria-busy="true" aria-label="Loading workflows">
@@ -858,21 +1195,43 @@ export function Dashboard() {
                 <ImportWorkflowButton variant="ghost" label="Import JSON" className="ie-dash-import" />
               </div>
             </div>
+          ) : effectiveFolderFilter !== 'all' && visibleWorkflows.length === 0 ? (
+            <div className="wf-empty wf-folder-empty">
+              <span className="wf-empty-icon" aria-hidden="true">
+                <FolderOpen size={26} strokeWidth={1.9} />
+              </span>
+              <div className="wf-empty-copy">
+                <h3>This folder is empty.</h3>
+                <p>Pick this folder on a workflow card to move it here, or show every workflow.</p>
+              </div>
+              <div className="wf-empty-actions">
+                <button type="button" className="d-btn d-btn--ghost" onClick={() => setFolderFilter('all')}>
+                  Show all workflows
+                </button>
+                <button type="button" className="d-btn d-btn--primary" onClick={handleNewWorkflow} disabled={creatingNew}>
+                  <Plus size={17} strokeWidth={2.6} aria-hidden="true" />
+                  New workflow
+                </button>
+              </div>
+            </div>
           ) : (
             <div className="wf-grid">
-              {sortedWorkflows.slice(0, 6).map((workflow) => (
+              {displayedWorkflows.map((workflow) => (
                 <WorkflowCard
                   key={workflow.id}
                   workflow={workflow}
+                  folders={folders}
                   busy={busyId === workflow.id}
+                  moving={movingId === workflow.id}
                   confirming={pendingDelete === workflow.id}
                   onAskDelete={() => setPendingDelete(workflow.id)}
                   onCancelDelete={() => setPendingDelete(null)}
                   onDuplicate={() => void handleDuplicate(workflow.id, workflow.name)}
                   onDelete={() => void handleDelete(workflow.id, workflow.name)}
+                  onMove={(folderId) => void handleMoveWorkflow(workflow.id, workflow.name, folderId)}
                 />
               ))}
-              {sortedWorkflows.length < 6 ? (
+              {effectiveFolderFilter === 'all' && sortedWorkflows.length < 6 ? (
                 <button type="button" className="wf-new-card" onClick={handleNewWorkflow} disabled={creatingNew}>
                   <span className="wf-new-icon" aria-hidden="true">
                     {creatingNew ? (

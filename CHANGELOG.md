@@ -2,6 +2,30 @@
 
 All notable changes to Terressamation are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] - 2026-12-31
+
+### Added
+
+- **Workflow folders.** Studio now has folders for saved workflows. Create, rename, and delete folders inline, filter the workflow list by folder, and move a workflow with the folder selector on each card. Deleting a folder moves its workflows back to **No folder**. Folders live in browser local storage in the browser edition and in `folders.json` in the server data folder. New routes: `GET/POST /api/folders` and `PATCH/DELETE /api/folders/:id` in both editions.
+- **Workflow download.** Each workflow card has a **Download** button that saves the workflow as Terressamation JSON, ready to import on another device or in the server edition. Downloaded files keep embedded custom API node definitions and strip tokens, passwords, and API keys.
+- **Custom API nodes.** A new **Custom API** page builds reusable nodes for any HTTP API: method, URL, headers, query, and body templates with `{fieldKey}` placeholders and `{{ expressions }}`, auth (none, bearer token, API key header, basic), result key, and your own settings fields. Definitions save in this browser (or `custom-nodes.json` on the server) and appear in the builder palette under **Actions**. Each node carries a copy of its definition (`customDef`), so downloaded workflows and imports keep working, and the inspector shows the saved fields. The engine runs them with clear errors, timeouts, and result shaping. New routes: `GET/POST /api/custom-nodes` and `PUT/DELETE /api/custom-nodes/:id`.
+- **Service setup guide.** New [`docs/CONNECTIONS.md`](docs/CONNECTIONS.md) explains setup for all 31 app and integration nodes, Slack and Discord webhooks, and custom API nodes: what key or token each service needs, where to create it, OAuth scopes, token lifetimes, and an app-specific password for iCloud Calendar (Apple does not use an API key for CalDAV). Linked from the README, usage guide, feature map, and in-app Guide.
+
+### Fixed
+
+- **Browser `fetch` binding.** The engine now wraps the global `fetch` so browsers keep `this` bound to the global object. HTTP Request, app/integration nodes, and custom API nodes can call APIs from the browser edition instead of failing with "Illegal invocation".
+
+### Changed
+
+- **Saved-workflow privacy note.** Studio shows a short browser-only note explaining that saved workflows stay in this browser.
+- **Local workspace storage.** Browser local storage now also keeps folders and custom API node definitions, with older saved data kept as-is.
+- **Docs.** Usage guide explains folders, downloads, shared-computer limits, and why cookies are not used for workflow data.
+- Rebuilt the `docs/` browser edition at version 1.6.0.
+
+### Security
+
+- **No cookies for workflow data.** The browser edition does not put workflows, folders, custom API nodes, or tokens in cookies. Cookies are small (about 4 KB), are sent to the web server with every request, and can be read by page scripts. The site is static files with no server, so everything stays in this browser's local storage instead. Folder and custom-node API routes in the server edition require the studio access key, like the other studio routes.
+
 ## [1.5.1] - 2026-12-31
 
 ### Security

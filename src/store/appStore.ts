@@ -3,9 +3,11 @@ import type {
   CredentialData,
   CredentialMeta,
   CredentialType,
+  CustomNodeDef,
   Execution,
   ExecutionSummary,
   Workflow,
+  WorkflowFolder,
   WorkflowInput,
 } from '../../shared/types';
 import { TEMPLATES } from '../../shared/templates';
@@ -37,6 +39,11 @@ interface AppState {
   workflowsLoaded: boolean;
   workflowsLoading: boolean;
 
+  folders: WorkflowFolder[];
+  foldersLoaded: boolean;
+  customNodes: CustomNodeDef[];
+  customNodesLoaded: boolean;
+
   credentials: CredentialMeta[];
   credentialsLoaded: boolean;
   credentialsLoading: boolean;
@@ -60,6 +67,16 @@ interface AppState {
   duplicateWorkflow: (id: string) => Promise<Workflow | null>;
   setWorkflowActive: (id: string, active: boolean) => Promise<Workflow | null>;
   upsertWorkflow: (workflow: Workflow) => void;
+
+  loadFolders: (force?: boolean) => Promise<void>;
+  createFolder: (name: string) => Promise<WorkflowFolder | null>;
+  renameFolder: (id: string, name: string) => Promise<WorkflowFolder | null>;
+  deleteFolder: (id: string) => Promise<boolean>;
+  moveWorkflow: (workflowId: string, folderId: string | null) => Promise<Workflow | null>;
+
+  loadCustomNodes: (force?: boolean) => Promise<void>;
+  saveCustomNode: (def: CustomNodeDef) => Promise<CustomNodeDef | null>;
+  deleteCustomNode: (id: string) => Promise<boolean>;
 
   addCredential: (input: CredentialInput) => Promise<CredentialMeta | null>;
   removeCredential: (id: string) => Promise<boolean>;
@@ -94,6 +111,11 @@ export const useAppStore = create<AppState>((set, get) => ({
   workflows: [],
   workflowsLoaded: false,
   workflowsLoading: false,
+
+  folders: [],
+  foldersLoaded: false,
+  customNodes: [],
+  customNodesLoaded: false,
 
   credentials: [],
   credentialsLoaded: false,
@@ -216,6 +238,108 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setWorkflowActive: async (id, active) => {
     return get().saveWorkflow(id, { active });
+  },
+
+  loadFolders: async (force = false) => {
+    if (get().foldersLoaded && !force) return;
+    try {
+      const folders = await api.listFolders();
+      set({ folders, foldersLoaded: true });
+    } catch (err) {
+      set({ foldersLoaded: true });
+      get().toast(errorMessage(err), 'error');
+    }
+  },
+
+  createFolder: async (name) => {
+    try {
+      const folder = await api.createFolder(name);
+      set((state) => ({
+        folders: [...state.folders.filter((f) => f.id !== folder.id), folder].sort((a, b) => a.name.localeCompare(b.name)),
+        foldersLoaded: true,
+      }));
+      return folder;
+    } catch (err) {
+      get().toast(errorMessage(err), 'error');
+      return null;
+    }
+  },
+
+  renameFolder: async (id, name) => {
+    try {
+      const folder = await api.renameFolder(id, name);
+      set((state) => ({
+        folders: state.folders.map((f) => (f.id === folder.id ? folder : f)).sort((a, b) => a.name.localeCompare(b.name)),
+      }));
+      return folder;
+    } catch (err) {
+      get().toast(errorMessage(err), 'error');
+      return null;
+    }
+  },
+
+  deleteFolder: async (id) => {
+    try {
+      await api.deleteFolder(id);
+      set((state) => ({
+        folders: state.folders.filter((folder) => folder.id !== id),
+        workflows: state.workflows.map((workflow) =>
+          workflow.folderId === id ? { ...workflow, folderId: null } : workflow,
+        ),
+      }));
+      return true;
+    } catch (err) {
+      get().toast(errorMessage(err), 'error');
+      return false;
+    }
+  },
+
+  moveWorkflow: async (workflowId, folderId) => {
+    try {
+      const workflow = await api.saveWorkflow(workflowId, { folderId });
+      get().upsertWorkflow(workflow);
+      return workflow;
+    } catch (err) {
+      get().toast(errorMessage(err), 'error');
+      return null;
+    }
+  },
+
+  loadCustomNodes: async (force = false) => {
+    if (get().customNodesLoaded && !force) return;
+    try {
+      const customNodes = await api.listCustomNodes();
+      set({ customNodes, customNodesLoaded: true });
+    } catch (err) {
+      set({ customNodesLoaded: true });
+      get().toast(errorMessage(err), 'error');
+    }
+  },
+
+  saveCustomNode: async (def) => {
+    try {
+      const exists = get().customNodes.some((node) => node.id === def.id);
+      const node = exists ? await api.updateCustomNode(def.id, def) : await api.createCustomNode(def);
+      set((state) => ({
+        customNodes: [...state.customNodes.filter((n) => n.id !== node.id), node].sort((a, b) => a.name.localeCompare(b.name)),
+        customNodesLoaded: true,
+      }));
+      return node;
+    } catch (err) {
+      get().toast(errorMessage(err), 'error');
+      return null;
+    }
+  },
+
+  deleteCustomNode: async (id) => {
+    try {
+      await api.deleteCustomNode(id);
+      set((state) => ({ customNodes: state.customNodes.filter((node) => node.id !== id) }));
+      return true;
+    } catch (err) {
+      get().toast(errorMessage(err), 'error');
+      return false;
+    }
   },
 
   addCredential: async (input) => {

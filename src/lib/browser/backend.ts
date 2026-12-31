@@ -17,7 +17,7 @@ import {
   type StorageLike,
 } from './store';
 
-export const BROWSER_EDITION_VERSION = '1.5.1';
+export const BROWSER_EDITION_VERSION = '1.6.0';
 const STORAGE_KEY = 'terressamation.browser.v1';
 
 export class BrowserRequestError extends Error {
@@ -80,7 +80,7 @@ function assertEdges(value: unknown): asserts value is Record<string, unknown>[]
   }
 }
 
-function validatePatch(raw: Record<string, unknown>): Partial<WorkflowInput> {
+function validatePatch(store: BrowserStore, raw: Record<string, unknown>): Partial<WorkflowInput> {
   const patch: Partial<WorkflowInput> = {};
   if ('name' in raw) {
     if (typeof raw.name !== 'string') throw new BrowserInputError('Workflow name must be text.');
@@ -132,6 +132,10 @@ function validatePatch(raw: Record<string, unknown>): Partial<WorkflowInput> {
     }
     patch.settings = settings;
   }
+  if ('folderId' in raw) {
+    const folderId = store.resolveFolderId(raw.folderId);
+    if (folderId !== undefined) patch.folderId = folderId;
+  }
   return patch;
 }
 
@@ -142,6 +146,8 @@ function createWorkflowFromBody(store: BrowserStore, body: Record<string, unknow
     const workflow = instantiateTemplate(template, newId('wf'));
     if (typeof body.name === 'string' && body.name.trim()) workflow.name = body.name.trim().slice(0, 120);
     if (typeof body.description === 'string') workflow.description = body.description.slice(0, 600);
+    const folderId = store.resolveFolderId(body.folderId);
+    if (folderId) workflow.folderId = folderId;
     return store.createWorkflow(workflow);
   }
   if (isRecord(body.workflow)) {
@@ -158,6 +164,7 @@ function createWorkflowFromBody(store: BrowserStore, body: Record<string, unknow
         : typeof raw.description === 'string'
           ? raw.description
           : '';
+    const folderId = 'folderId' in body ? store.resolveFolderId(body.folderId) : store.resolveFolderId(raw.folderId);
     return store.createWorkflow({
       ...(raw as Partial<Workflow>),
       id: newId('wf'),
@@ -168,11 +175,14 @@ function createWorkflowFromBody(store: BrowserStore, body: Record<string, unknow
       edges: Array.isArray(raw.edges) ? (raw.edges as Workflow['edges']) : [],
       tags: Array.isArray(raw.tags) ? raw.tags.filter((t): t is string => typeof t === 'string') : [],
       settings: isRecord(raw.settings) ? raw.settings : {},
+      folderId: folderId ?? null,
     });
   }
   const workflow = blankWorkflow(newId('wf'));
   if (typeof body.name === 'string' && body.name.trim()) workflow.name = body.name.trim().slice(0, 120);
   if (typeof body.description === 'string') workflow.description = body.description.slice(0, 600);
+  const folderId = store.resolveFolderId(body.folderId);
+  if (folderId) workflow.folderId = folderId;
   return store.createWorkflow(workflow);
 }
 
@@ -505,6 +515,8 @@ export class BrowserBackend {
     const [, area, ...rest] = segments;
 
     if (area === 'workflows') return this.workflowRoutes(method, rest, body);
+    if (area === 'folders') return this.folderRoutes(method, rest, body);
+    if (area === 'custom-nodes') return this.customNodeRoutes(method, rest, body);
     if (area === 'executions') return this.executionRoutes(method, rest, query, body);
     if (area === 'variables') return this.variableRoutes(method, rest, body);
     if (area === 'credentials') {
@@ -527,6 +539,44 @@ export class BrowserBackend {
     throw new BrowserRequestError('Not found.', 404);
   }
 
+  private folderRoutes(method: string, rest: string[], body: Record<string, unknown>): unknown {
+    if (rest.length === 0) {
+      if (method === 'GET') return { folders: this.store.listFolders() };
+      if (method === 'POST') return { folder: this.store.createFolder(body) };
+    }
+    if (rest.length === 1) {
+      if (method === 'PATCH' || method === 'PUT') {
+        const folder = this.store.renameFolder(rest[0], body);
+        if (!folder) throw new BrowserRequestError('Folder not found.', 404);
+        return { folder };
+      }
+      if (method === 'DELETE') {
+        if (!this.store.deleteFolder(rest[0])) throw new BrowserRequestError('Folder not found.', 404);
+        return { ok: true };
+      }
+    }
+    throw new BrowserRequestError('Not found.', 404);
+  }
+
+  private customNodeRoutes(method: string, rest: string[], body: Record<string, unknown>): unknown {
+    if (rest.length === 0) {
+      if (method === 'GET') return { nodes: this.store.listCustomNodes() };
+      if (method === 'POST') return { node: this.store.createCustomNode(body) };
+    }
+    if (rest.length === 1) {
+      if (method === 'PUT' || method === 'PATCH') {
+        const node = this.store.updateCustomNode(rest[0], body);
+        if (!node) throw new BrowserRequestError('Custom node not found.', 404);
+        return { node };
+      }
+      if (method === 'DELETE') {
+        if (!this.store.deleteCustomNode(rest[0])) throw new BrowserRequestError('Custom node not found.', 404);
+        return { ok: true };
+      }
+    }
+    throw new BrowserRequestError('Not found.', 404);
+  }
+
   private async workflowRoutes(
     method: string,
     rest: string[],
@@ -546,7 +596,7 @@ export class BrowserBackend {
       }
       if (method === 'PUT') {
         if (!this.store.getWorkflow(id)) throw new BrowserRequestError('Workflow not found.', 404);
-        const patch = validatePatch(body);
+        const patch = validatePatch(this.store, body);
         const workflow = this.store.saveWorkflow(id, patch);
         return { workflow };
       }

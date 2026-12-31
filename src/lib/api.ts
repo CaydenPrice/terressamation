@@ -4,11 +4,13 @@ import type {
   CredentialData,
   CredentialMeta,
   CredentialType,
+  CustomNodeDef,
   Execution,
   ExecutionSummary,
   FormFieldDef,
   Variable,
   Workflow,
+  WorkflowFolder,
   WorkflowInput,
   WorkflowVersionSummary,
 } from '../../shared/types';
@@ -263,6 +265,56 @@ export const api = {
 
   async clearWorkflowExecutions(id: string): Promise<void> {
     await request(`/api/workflows/${encodeURIComponent(id)}/executions`, { method: 'DELETE' });
+  },
+
+  async listFolders(): Promise<WorkflowFolder[]> {
+    const res = await request<{ folders: WorkflowFolder[] }>('/api/folders');
+    return res.folders;
+  },
+
+  async createFolder(name: string): Promise<WorkflowFolder> {
+    const res = await request<{ folder: WorkflowFolder }>('/api/folders', {
+      method: 'POST',
+      ...jsonBody({ name }),
+    });
+    return res.folder;
+  },
+
+  async renameFolder(id: string, name: string): Promise<WorkflowFolder> {
+    const res = await request<{ folder: WorkflowFolder }>(`/api/folders/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      ...jsonBody({ name }),
+    });
+    return res.folder;
+  },
+
+  async deleteFolder(id: string): Promise<void> {
+    await request(`/api/folders/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+
+  async listCustomNodes(): Promise<CustomNodeDef[]> {
+    const res = await request<{ nodes: CustomNodeDef[] }>('/api/custom-nodes');
+    return res.nodes;
+  },
+
+  async createCustomNode(def: CustomNodeDef): Promise<CustomNodeDef> {
+    const res = await request<{ node: CustomNodeDef }>('/api/custom-nodes', {
+      method: 'POST',
+      ...jsonBody(def),
+    });
+    return res.node;
+  },
+
+  async updateCustomNode(id: string, def: CustomNodeDef): Promise<CustomNodeDef> {
+    const res = await request<{ node: CustomNodeDef }>(`/api/custom-nodes/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      ...jsonBody(def),
+    });
+    return res.node;
+  },
+
+  async deleteCustomNode(id: string): Promise<void> {
+    await request(`/api/custom-nodes/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
 
   async listExecutions(filters: ExecutionFilters = {}): Promise<ExecutionSummary[]> {

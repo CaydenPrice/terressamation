@@ -212,7 +212,7 @@ function assertEdges(value: unknown): asserts value is Record<string, unknown>[]
   }
 }
 
-function validatePatch(raw: Record<string, unknown>): Partial<WorkflowInput> {
+function validatePatch(store: Store, raw: Record<string, unknown>): Partial<WorkflowInput> {
   const patch: Partial<WorkflowInput> = {};
   if ('name' in raw) {
     if (typeof raw.name !== 'string') throw new InputError('Workflow name must be text.');
@@ -263,6 +263,10 @@ function validatePatch(raw: Record<string, unknown>): Partial<WorkflowInput> {
       settings.errorWorkflowId = raw.settings.errorWorkflowId.trim().slice(0, 80);
     }
     patch.settings = settings;
+  }
+  if ('folderId' in raw) {
+    const folderId = store.resolveFolderId(raw.folderId);
+    if (folderId !== undefined) patch.folderId = folderId;
   }
   return patch;
 }
@@ -440,6 +444,8 @@ function createWorkflowFromBody(store: Store, body: Record<string, unknown>): Wo
     const workflow = instantiateTemplate(template, newId('wf'));
     if (typeof body.name === 'string' && body.name.trim()) workflow.name = body.name.trim().slice(0, 120);
     if (typeof body.description === 'string') workflow.description = body.description.slice(0, 600);
+    const folderId = store.resolveFolderId(body.folderId);
+    if (folderId) workflow.folderId = folderId;
     return store.createWorkflow(workflow);
   }
   if (isRecord(body.workflow)) {
@@ -456,6 +462,7 @@ function createWorkflowFromBody(store: Store, body: Record<string, unknown>): Wo
         : typeof raw.description === 'string'
           ? raw.description
           : '';
+    const folderId = 'folderId' in body ? store.resolveFolderId(body.folderId) : store.resolveFolderId(raw.folderId);
     return store.createWorkflow({
       ...raw,
       id: newId('wf'),
@@ -466,11 +473,14 @@ function createWorkflowFromBody(store: Store, body: Record<string, unknown>): Wo
       edges: Array.isArray(raw.edges) ? raw.edges : [],
       tags: Array.isArray(raw.tags) ? raw.tags.filter((t): t is string => typeof t === 'string') : [],
       settings: isRecord(raw.settings) ? raw.settings : {},
+      folderId: folderId ?? null,
     });
   }
   const workflow = blankWorkflow(newId('wf'));
   if (typeof body.name === 'string' && body.name.trim()) workflow.name = body.name.trim().slice(0, 120);
   if (typeof body.description === 'string') workflow.description = body.description.slice(0, 600);
+  const folderId = store.resolveFolderId(body.folderId);
+  if (folderId) workflow.folderId = folderId;
   return store.createWorkflow(workflow);
 }
 
@@ -556,7 +566,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
 
   /* -------------------------------- Health ------------------------------- */
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'terressamation', version: '1.5.1', time: new Date().toISOString() });
+    res.json({ ok: true, service: 'terressamation', version: '1.6.0', time: new Date().toISOString() });
   });
 
   /* ------------------------------- Session ------------------------------- */
@@ -642,7 +652,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
         res.status(404).json({ error: 'Workflow not found.' });
         return;
       }
-      const patch = validatePatch(bodyOf(req));
+      const patch = validatePatch(store, bodyOf(req));
       const workflow = store.saveWorkflow(param(req, 'id'), patch);
       res.json({ workflow });
     }),
@@ -1180,7 +1190,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
         res.status(404).json({ error: 'Workflow not found.' });
         return;
       }
-      const workflow = store.saveWorkflow(param(req, 'id'), validatePatch(bodyOf(req)));
+      const workflow = store.saveWorkflow(param(req, 'id'), validatePatch(store, bodyOf(req)));
       res.json({ workflow });
     }),
   );
@@ -1290,6 +1300,70 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
 
   app.get('/api/v1/nodes', (_req, res) => {
     res.json({ nodes: NODE_TYPES });
+  });
+
+  /* ------------------------------- Folders ------------------------------- */
+  app.get('/api/folders', (_req, res) => {
+    res.json({ folders: store.listFolders() });
+  });
+
+  app.post(
+    '/api/folders',
+    wrap((req, res) => {
+      res.status(201).json({ folder: store.createFolder(bodyOf(req)) });
+    }),
+  );
+
+  app.patch(
+    '/api/folders/:id',
+    wrap((req, res) => {
+      const folder = store.renameFolder(param(req, 'id'), bodyOf(req));
+      if (!folder) {
+        res.status(404).json({ error: 'Folder not found.' });
+        return;
+      }
+      res.json({ folder });
+    }),
+  );
+
+  app.delete('/api/folders/:id', (req, res) => {
+    if (!store.deleteFolder(param(req, 'id'))) {
+      res.status(404).json({ error: 'Folder not found.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  /* ---------------------------- Custom API nodes -------------------------- */
+  app.get('/api/custom-nodes', (_req, res) => {
+    res.json({ nodes: store.listCustomNodes() });
+  });
+
+  app.post(
+    '/api/custom-nodes',
+    wrap((req, res) => {
+      res.status(201).json({ node: store.createCustomNode(bodyOf(req)) });
+    }),
+  );
+
+  app.put(
+    '/api/custom-nodes/:id',
+    wrap((req, res) => {
+      const node = store.updateCustomNode(param(req, 'id'), bodyOf(req));
+      if (!node) {
+        res.status(404).json({ error: 'Custom node not found.' });
+        return;
+      }
+      res.json({ node });
+    }),
+  );
+
+  app.delete('/api/custom-nodes/:id', (req, res) => {
+    if (!store.deleteCustomNode(param(req, 'id'))) {
+      res.status(404).json({ error: 'Custom node not found.' });
+      return;
+    }
+    res.json({ ok: true });
   });
 
   /* ------------------------- Unknown API + static SPA -------------------- */

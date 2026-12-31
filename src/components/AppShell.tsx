@@ -13,6 +13,7 @@ export type ShellSection =
   | 'connections'
   | 'variables'
   | 'developers'
+  | 'custom'
   | 'guide';
 
 interface AppShellProps {

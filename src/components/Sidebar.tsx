@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   BookOpen,
   Braces,
+  Code2,
   Globe,
   History,
   LayoutGrid,
@@ -26,6 +27,7 @@ type ShellSection =
   | 'connections'
   | 'variables'
   | 'developers'
+  | 'custom'
   | 'guide';
 
 interface SidebarProps {
@@ -41,6 +43,7 @@ const NAV_ITEMS: { id: ShellSection; label: string; to: string; icon: typeof Lay
   { id: 'connections', label: 'Connections', to: '/connections', icon: Plug },
   { id: 'variables', label: 'Variables', to: '/variables', icon: Variable },
   { id: 'developers', label: 'Developers', to: '/developers', icon: Braces },
+  { id: 'custom', label: 'Custom API', to: '/custom-api', icon: Code2 },
   { id: 'guide', label: 'Guide', to: '/guide', icon: BookOpen },
 ];
 
@@ -182,7 +185,7 @@ export function Sidebar({ active, mobileOpen, onClose }: SidebarProps) {
           <div className="promo-top">
             <Logo size={26} markOnly />
             <span className="promo-title">Always free</span>
-            <span className="promo-badge">v1.5</span>
+            <span className="promo-badge">v1.6</span>
           </div>
           <p className="promo-copy">No account. No seat limits. No paywall. Every run is yours.</p>
           <div className="promo-foot">
