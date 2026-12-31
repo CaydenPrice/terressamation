@@ -418,6 +418,305 @@ const chatEdges: WorkflowEdge[] = [
   edge('chat-e2', 'chat-agent', 'chat-set'),
 ];
 
+const reviewResponderNodes: WorkflowNode[] = [
+  node('review-trigger', 'trigger.webhook', 'New review', { x: 0, y: 190 }, {
+    path: 'new-review',
+    method: 'POST',
+    sampleBody: JSON.stringify(
+      {
+        author: 'Elena Park',
+        rating: 2,
+        product: 'Pour-over kettle',
+        message:
+          'The kettle arrived with a dent and support has not replied for four days. I am frustrated and disappointed with this order.',
+      },
+      null,
+      2,
+    ),
+  }),
+  node('review-sentiment', 'ai.sentiment', 'Read the mood', { x: 320, y: 190 }, {
+    text: '{{ $json.body.message }}',
+    outputField: 'sentiment',
+    ...metrics,
+  }),
+  node('review-if', 'logic.if', 'Unhappy reviewer?', { x: 640, y: 190 }, {
+    combinator: 'AND',
+    conditions: [{ left: '{{ $json.sentiment }}', operator: 'equals', right: 'negative' }],
+  }),
+  node('review-agent', 'ai.agent', 'Draft recovery reply', { x: 960, y: 30 }, {
+    systemPrompt:
+      'You are a warm, accountable customer care lead. Own the problem, avoid excuses, and give one clear next step.',
+    prompt:
+      'Write a short support reply for {{ $json.body.author }}. Their issue: {{ $json.body.message }}',
+    outputField: 'reply',
+    ...metrics,
+  }),
+  node('review-escalate', 'core.set', 'Send to customer care', { x: 1280, y: 30 }, {
+    fields: [
+      { name: 'priority', value: 'P1' },
+      { name: 'status', value: 'recovery reply drafted' },
+      { name: 'owner', value: 'Customer care' },
+    ],
+    includeOtherFields: true,
+  }),
+  node('review-thanks', 'core.set', 'Thank the reviewer', { x: 960, y: 360 }, {
+    fields: [
+      { name: 'priority', value: 'P3' },
+      { name: 'status', value: 'ready to publish' },
+      { name: 'owner', value: 'Community team' },
+      {
+        name: 'reply',
+        value:
+          'Thanks so much for the kind words, {{ $json.body.author }}! We are glad the {{ $json.body.product }} is a hit. — The Terressamation team',
+      },
+    ],
+    includeOtherFields: true,
+  }),
+];
+
+const reviewResponderEdges: WorkflowEdge[] = [
+  edge('review-e1', 'review-trigger', 'review-sentiment'),
+  edge('review-e2', 'review-sentiment', 'review-if'),
+  edge('review-e3', 'review-if', 'review-agent', 'true'),
+  edge('review-e4', 'review-if', 'review-thanks', 'false'),
+  edge('review-e5', 'review-agent', 'review-escalate'),
+];
+
+const applicantFormFields = JSON.stringify(
+  [
+    { name: 'name', label: 'Full name', type: 'text', required: true },
+    { name: 'email', label: 'Email', type: 'email', required: true },
+    { name: 'role', label: 'Role you are applying for', type: 'text', required: true },
+    { name: 'experience', label: 'Relevant experience', type: 'textarea', required: true },
+  ],
+  null,
+  2,
+);
+
+const applicantScreenerNodes: WorkflowNode[] = [
+  node('applicant-trigger', 'trigger.form', 'Application form', { x: 0, y: 200 }, {
+    path: 'job-application',
+    title: 'Apply for this role',
+    description: 'Tell us who you are and why this role fits.',
+    fields: applicantFormFields,
+    submitLabel: 'Send application',
+    successMessage: 'Thanks — your application is in. We will reply soon.',
+    sampleBody: JSON.stringify(
+      {
+        name: 'Priya Shah',
+        email: 'priya@shah.dev',
+        role: 'Senior React Engineer',
+        experience:
+          'Six years building React dashboards and design systems. I led a team of four and cut page load time by half.',
+      },
+      null,
+      2,
+    ),
+  }),
+  node('applicant-extract', 'ai.extract', 'Read the application', { x: 320, y: 200 }, {
+    text: 'Name: {{ $json.body.name }}\nEmail: {{ $json.body.email }}',
+    schema: 'name, email',
+    outputField: 'candidate',
+    ...metrics,
+  }),
+  node('applicant-classify', 'ai.classify', 'Score the fit', { x: 640, y: 200 }, {
+    text: '{{ $json.body.role }}. {{ $json.body.experience }}',
+    categories: 'strong match, maybe, not a fit',
+    outputField: 'category',
+    ...metrics,
+  }),
+  node('applicant-if', 'logic.if', 'Move forward?', { x: 960, y: 200 }, {
+    combinator: 'AND',
+    conditions: [{ left: '{{ $json.category }}', operator: 'equals', right: 'strong match' }],
+  }),
+  node('applicant-agent', 'ai.agent', 'Draft interview invite', { x: 1280, y: 40 }, {
+    systemPrompt:
+      'You are a friendly hiring coordinator. Write a short, warm email that proposes a 30-minute intro call.',
+    prompt:
+      'Write a short interview invite for {{ $json.candidate.name }} for the {{ $json.body.role }} role.',
+    outputField: 'reply',
+    ...metrics,
+  }),
+  node('applicant-invite', 'core.set', 'Invite to interview', { x: 1600, y: 40 }, {
+    fields: [
+      { name: 'stage', value: 'interview' },
+      { name: 'status', value: 'invite ready' },
+      { name: 'owner', value: 'Hiring manager' },
+    ],
+    includeOtherFields: true,
+  }),
+  node('applicant-hold', 'core.set', 'Keep on file', { x: 1280, y: 360 }, {
+    fields: [
+      { name: 'stage', value: 'talent pool' },
+      { name: 'status', value: 'holding reply ready' },
+      { name: 'owner', value: 'Recruiting' },
+      {
+        name: 'reply',
+        value:
+          'Thanks for applying, {{ $json.candidate.name }}. We are not moving forward with the {{ $json.body.role }} role right now, but we will keep your details for future openings.',
+      },
+    ],
+    includeOtherFields: true,
+  }),
+];
+
+const applicantScreenerEdges: WorkflowEdge[] = [
+  edge('applicant-e1', 'applicant-trigger', 'applicant-extract'),
+  edge('applicant-e2', 'applicant-extract', 'applicant-classify'),
+  edge('applicant-e3', 'applicant-classify', 'applicant-if'),
+  edge('applicant-e4', 'applicant-if', 'applicant-agent', 'true'),
+  edge('applicant-e5', 'applicant-if', 'applicant-hold', 'false'),
+  edge('applicant-e6', 'applicant-agent', 'applicant-invite'),
+];
+
+const bugFormFields = JSON.stringify(
+  [
+    { name: 'name', label: 'Your name', type: 'text', required: true },
+    { name: 'email', label: 'Email', type: 'email', required: true },
+    { name: 'summary', label: 'What went wrong?', type: 'text', required: true },
+    { name: 'steps', label: 'Steps to reproduce', type: 'textarea', required: true },
+  ],
+  null,
+  2,
+);
+
+const bugTriageNodes: WorkflowNode[] = [
+  node('bug-trigger', 'trigger.form', 'Bug report form', { x: 0, y: 220 }, {
+    path: 'bug-report',
+    title: 'Report a bug',
+    description: 'Tell us what broke and how to reproduce it.',
+    fields: bugFormFields,
+    submitLabel: 'Send bug report',
+    successMessage: 'Thanks — our team has your report.',
+    sampleBody: JSON.stringify(
+      {
+        name: 'Jordan Lee',
+        email: 'jordan@northwind.co',
+        summary: 'Export button crashes with a 500 error',
+        steps:
+          'Open any workflow, click Export, and pick n8n JSON. The page crashes and the file never downloads. This is urgent for our team.',
+      },
+      null,
+      2,
+    ),
+  }),
+  node('bug-classify', 'ai.classify', 'Sort the report', { x: 320, y: 220 }, {
+    text: '{{ $json.body.summary }}. {{ $json.body.steps }}',
+    categories: 'critical bug, bug, feature request, question',
+    outputField: 'category',
+    ...metrics,
+  }),
+  node('bug-switch', 'logic.switch', 'Route the report', { x: 640, y: 220 }, {
+    value: '{{ $json.category }}',
+    case1: 'critical bug',
+    case2: 'bug',
+    case3: 'feature request',
+  }),
+  node('bug-agent', 'ai.agent', 'Draft urgent reply', { x: 960, y: 20 }, {
+    systemPrompt:
+      'You are a calm, helpful support lead. Acknowledge the problem and give one clear next step.',
+    prompt:
+      'Write a short support reply for {{ $json.body.name }}. Their issue: {{ $json.body.summary }}',
+    outputField: 'reply',
+    ...metrics,
+  }),
+  node('bug-escalate', 'core.set', 'Page on-call', { x: 1280, y: 20 }, {
+    fields: [
+      { name: 'priority', value: 'P1' },
+      { name: 'status', value: 'escalated' },
+      { name: 'owner', value: 'On-call engineering' },
+    ],
+    includeOtherFields: true,
+  }),
+  node('bug-backlog', 'core.set', 'Add to bug backlog', { x: 960, y: 220 }, {
+    fields: [
+      { name: 'priority', value: 'P2' },
+      { name: 'status', value: 'in backlog' },
+      { name: 'owner', value: 'Engineering' },
+    ],
+    includeOtherFields: true,
+  }),
+  node('bug-product', 'core.set', 'Share with product', { x: 960, y: 410 }, {
+    fields: [
+      { name: 'priority', value: 'P3' },
+      { name: 'status', value: 'in roadmap review' },
+      { name: 'owner', value: 'Product team' },
+    ],
+    includeOtherFields: true,
+  }),
+  node('bug-review', 'core.set', 'Needs review', { x: 960, y: 600 }, {
+    fields: [
+      { name: 'priority', value: 'P3' },
+      { name: 'status', value: 'needs review' },
+      { name: 'owner', value: 'Triage' },
+    ],
+    includeOtherFields: true,
+  }),
+];
+
+const bugTriageEdges: WorkflowEdge[] = [
+  edge('bug-e1', 'bug-trigger', 'bug-classify'),
+  edge('bug-e2', 'bug-classify', 'bug-switch'),
+  edge('bug-e3', 'bug-switch', 'bug-agent', 'case1'),
+  edge('bug-e4', 'bug-switch', 'bug-backlog', 'case2'),
+  edge('bug-e5', 'bug-switch', 'bug-product', 'case3'),
+  edge('bug-e6', 'bug-switch', 'bug-review', 'fallback'),
+  edge('bug-e7', 'bug-agent', 'bug-escalate'),
+];
+
+const contractNodes: WorkflowNode[] = [
+  node('contract-trigger', 'trigger.manual', 'Paste contract', { x: 0, y: 200 }, {
+    samplePayload: JSON.stringify(
+      {
+        document:
+          'Northwind Studio will design and build the new marketing site. The work starts on 5 January and ends on 20 February. The team will share weekly design reviews and a final handoff session.\n\nVendor: Northwind Studio\nContract: MSA-118\nRenewal: 2027-03-01\nValue: 18000\nNotice: 60 days',
+      },
+      null,
+      2,
+    ),
+  }),
+  node('contract-extract', 'ai.extract', 'Pull the key terms', { x: 320, y: 200 }, {
+    text: '{{ $json.document }}',
+    schema: 'vendor, contract, renewal, value, notice',
+    outputField: 'terms',
+    ...metrics,
+  }),
+  node('contract-summarize', 'ai.summarize', 'Summarize the scope', { x: 640, y: 200 }, {
+    text: '{{ $json.document }}',
+    maxWords: 35,
+    outputField: 'summary',
+    ...metrics,
+  }),
+  node('contract-if', 'logic.if', 'Big contract?', { x: 960, y: 200 }, {
+    combinator: 'AND',
+    conditions: [{ left: '{{ $json.terms.value }}', operator: 'gte', right: '10000' }],
+  }),
+  node('contract-legal', 'core.set', 'Send to legal', { x: 1280, y: 40 }, {
+    fields: [
+      { name: 'status', value: 'needs legal review' },
+      { name: 'owner', value: 'Legal lead' },
+      { name: 'priority', value: 'high' },
+    ],
+    includeOtherFields: true,
+  }),
+  node('contract-file', 'core.set', 'File the contract', { x: 1280, y: 350 }, {
+    fields: [
+      { name: 'status', value: 'filed' },
+      { name: 'owner', value: 'Operations' },
+      { name: 'priority', value: 'standard' },
+    ],
+    includeOtherFields: true,
+  }),
+];
+
+const contractEdges: WorkflowEdge[] = [
+  edge('contract-e1', 'contract-trigger', 'contract-extract'),
+  edge('contract-e2', 'contract-extract', 'contract-summarize'),
+  edge('contract-e3', 'contract-summarize', 'contract-if'),
+  edge('contract-e4', 'contract-if', 'contract-legal', 'true'),
+  edge('contract-e5', 'contract-if', 'contract-file', 'false'),
+];
+
 export const TEMPLATES: WorkflowTemplate[] = [
   {
     id: 'lead-qualifier',
@@ -510,6 +809,50 @@ export const TEMPLATES: WorkflowTemplate[] = [
     prompts: ['Add a chat page to my workflow', 'Answer visitor questions with AI'],
     nodes: chatNodes,
     edges: chatEdges,
+  },
+  {
+    id: 'review-responder',
+    name: 'Review Responder',
+    description: 'Read incoming reviews, draft a recovery reply for unhappy customers, and thank happy ones.',
+    category: 'Support',
+    icon: 'MessageCircle',
+    accent: 'rose',
+    prompts: ['Reply to customer reviews', 'Recover unhappy reviewers'],
+    nodes: reviewResponderNodes,
+    edges: reviewResponderEdges,
+  },
+  {
+    id: 'applicant-screener',
+    name: 'Applicant Screener',
+    description: 'Read job applications, score the fit, and draft an interview invite for strong candidates.',
+    category: 'Hiring',
+    icon: 'ScanText',
+    accent: 'iris',
+    prompts: ['Screen job applications', 'Draft interview invites'],
+    nodes: applicantScreenerNodes,
+    edges: applicantScreenerEdges,
+  },
+  {
+    id: 'bug-report-triage',
+    name: 'Bug Report Triage',
+    description: 'Sort bug reports by severity, escalate critical ones, and route the rest to the right queue.',
+    category: 'Engineering',
+    icon: 'Bug',
+    accent: 'coral',
+    prompts: ['Triage bug reports', 'Sort incoming bug reports'],
+    nodes: bugTriageNodes,
+    edges: bugTriageEdges,
+  },
+  {
+    id: 'contract-reviewer',
+    name: 'Contract Reviewer',
+    description: 'Pull contract terms, summarize the scope, and flag big deals for legal review.',
+    category: 'Operations',
+    icon: 'ScrollText',
+    accent: 'teal',
+    prompts: ['Review a contract', 'Extract contract terms and summarize'],
+    nodes: contractNodes,
+    edges: contractEdges,
   },
 ];
 

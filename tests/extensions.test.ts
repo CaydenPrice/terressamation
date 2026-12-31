@@ -427,7 +427,7 @@ describe('versions, variables, keys, and the public API', () => {
     expect(runs.body.executions.length).toBeGreaterThanOrEqual(2);
 
     const templates = await request(app).get('/api/v1/templates').set(bearer);
-    expect(templates.body.templates.length).toBe(8);
+    expect(templates.body.templates.length).toBe(12);
     const nodes = await request(app).get('/api/v1/nodes').set(bearer);
     expect(nodes.body.nodes.length).toBeGreaterThanOrEqual(32);
 

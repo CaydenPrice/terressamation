@@ -245,7 +245,7 @@
   min-width: 0;
 }
 .hero-title {
-  margin: 20px 0 22px;
+  margin: 20px 0 16px;
   font-family: var(--font-sans);
   font-size: clamp(42px, 5.1vw, 72px);
   font-weight: 650;
@@ -262,6 +262,14 @@
   line-height: 1.06;
   padding-right: 0.06em;
 }
+.hero-word {
+  display: inline-block;
+}
+.hero-word-inner {
+  display: inline-block;
+  animation: heroWordUp 0.78s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 80ms);
+}
 .hero-hl {
   position: relative;
   display: inline-block;
@@ -275,10 +283,71 @@
   right: -0.02em;
   bottom: 0.085em;
   height: 0.32em;
-  background: var(--lime);
+  background: linear-gradient(100deg, var(--lime) 0%, var(--lime-strong) 45%, var(--lime) 68%, var(--lime) 100%);
+  background-size: 240% 100%;
   border-radius: 4px;
   transform: rotate(-1.1deg);
+  transform-origin: left center;
+  animation:
+    heroSwipe 0.7s var(--ease) 0.42s both,
+    heroShine 5.6s ease-in-out 1.4s infinite;
   z-index: -1;
+}
+.dash-hero .hero-eyebrow {
+  animation: heroRise 0.55s var(--ease) both;
+}
+.dash-hero .hero-eyebrow-mark {
+  animation: heroDotPulse 3.4s ease-in-out 0.9s infinite;
+}
+.hero-rotator {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  margin: 0 0 20px;
+  padding: 0 14px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  animation: heroRise 0.6s var(--ease) 0.38s both;
+}
+.hero-rotator-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.hero-rotator-label::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lime);
+  border: 1px solid var(--ink);
+  flex: 0 0 auto;
+}
+.hero-rotator-window {
+  display: inline-flex;
+  align-items: center;
+  height: 1.5em;
+  min-width: 9.5em;
+  overflow: hidden;
+}
+.hero-rotator-word {
+  display: inline-block;
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+  animation: heroWordCycle 0.5s var(--ease) both;
 }
 .hero-sub {
   margin: 0 0 28px;
@@ -287,12 +356,14 @@
   line-height: 1.6;
   color: var(--muted);
   letter-spacing: -0.005em;
+  animation: heroRise 0.6s var(--ease) 0.6s both;
 }
 .hero-ctas {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
+  animation: heroRise 0.6s var(--ease) 0.72s both;
 }
 .hero-trust {
   display: flex;
@@ -302,6 +373,7 @@
   list-style: none;
   margin: 26px 0 0;
   padding: 0;
+  animation: heroRise 0.6s var(--ease) 0.84s both;
 }
 .hero-trust li {
   display: inline-flex;
@@ -2959,6 +3031,68 @@
     background-position: -100% 0;
   }
 }
+@keyframes heroWordUp {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(0.52em) rotate(1.5deg) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) rotate(0) scale(1);
+  }
+}
+@keyframes heroWordCycle {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(0.9em);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes heroSwipe {
+  from {
+    opacity: 0.4;
+    transform: rotate(-1.1deg) scaleX(0.02);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-1.1deg) scaleX(1);
+  }
+}
+@keyframes heroShine {
+  0%,
+  100% {
+    background-position: 0% 0;
+  }
+  50% {
+    background-position: 100% 0;
+  }
+}
+@keyframes heroDotPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.22);
+  }
+}
 
 /* ------------------------------ Responsive ------------------------------ */
 @media (max-width: 1120px) {
@@ -3381,7 +3515,16 @@
   .tpl-modal,
   .tpl-modal-backdrop,
   .tpl-spin,
-  .wf-skeleton .skeleton {
+  .wf-skeleton .skeleton,
+  .dash-hero .hero-eyebrow,
+  .dash-hero .hero-eyebrow-mark,
+  .hero-word-inner,
+  .hero-rotator,
+  .hero-rotator-word,
+  .hero-sub,
+  .hero-ctas,
+  .hero-trust,
+  .hero-hl::before {
     animation: none !important;
   }
   .hero-board,

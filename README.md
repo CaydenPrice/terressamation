@@ -138,7 +138,7 @@ Branches use named outputs (`true` / `false`, `kept` / `discarded`, `case1`–`c
 - **Step testing:** run the whole workflow or inspect any step's input, output, logs, and timing. Skipped and failed nodes are marked on the canvas.
 - **Reliability:** per-node **retry on fail** (max tries and wait), per-node **continue on error**, workflow error mode, and a workflow setting to run an **error workflow** when a run fails.
 - **Version history:** every save snapshots the previous version. Browse and restore earlier versions from the builder; the current state is snapshotted before a restore.
-- **Templates:** a gallery of editable, runnable blueprints. Start from one with a click or describe your task in the prompt bar on the Studio page.
+- **Templates:** a gallery of 12 editable, runnable blueprints across sales, support, research, marketing, finance, productivity, hiring, engineering, and operations. Start from one with a click or describe your task in the prompt bar on the Studio page.
 - **Connections:** AI and HTTP header credentials encrypted at rest with AES-256-GCM. Test AI connections from the Connections page.
 - **Runs:** searchable, filterable history with a step timeline and copyable JSON. Re-run any execution with the original trigger input.
 - **Variables:** instance-level values read with `{{ $vars.name }}` in any expression.

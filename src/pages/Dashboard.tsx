@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useMemo,
   useRef,
@@ -160,6 +161,17 @@ const MODE_LABEL: Record<ExecutionSummary['mode'], string> = {
 
 const HOW_TO_ICONS = [Library, MousePointerClick, Play, Globe];
 const HOW_TO_ACCENTS = ['coral', 'iris', 'amber', 'teal'];
+
+const HERO_LINE_ONE = ['Automate', 'the', 'busywork.'];
+const HERO_LINE_TWO = ['Amplify', 'the', 'thinking.'];
+const HERO_USES = [
+  'support triage',
+  'lead scoring',
+  'invoice checks',
+  'daily briefs',
+  'review replies',
+  'meeting recaps',
+];
 
 function StatCard({
   icon,
@@ -454,6 +466,7 @@ export function Dashboard() {
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const promptRef = useRef<HTMLInputElement>(null);
+  const [heroUse, setHeroUse] = useState(0);
 
   const sponsorSlots = useMemo(() => sponsorBoard(), []);
   const openSponsorSlots = sponsorSlots.filter((slot) => slot === null).length;
@@ -468,6 +481,15 @@ export function Dashboard() {
     void loadRecentExecutions();
     void loadExecutions();
   }, [loadWorkflows, loadRecentExecutions, loadExecutions]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const timer = window.setInterval(() => {
+      setHeroUse((index) => (index + 1) % HERO_USES.length);
+    }, 2800);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const featuredTemplates = useMemo(() => {
     const featured = templates.filter((template) => template.featured);
@@ -585,12 +607,39 @@ export function Dashboard() {
             </p>
 
             <h1 className="hero-title" id="dash-title">
-              Automate the busywork.
+              {HERO_LINE_ONE.map((word, index) => (
+                <Fragment key={word}>
+                  <span className="hero-word" style={{ '--i': index } as CSSProperties}>
+                    <span className="hero-word-inner">{word}</span>
+                  </span>{' '}
+                </Fragment>
+              ))}
               <br />
               <em>
-                <span className="hero-hl">Amplify the thinking.</span>
+                <span className="hero-hl">
+                  {HERO_LINE_TWO.map((word, index) => (
+                    <Fragment key={word}>
+                      <span
+                        className="hero-word"
+                        style={{ '--i': index + HERO_LINE_ONE.length } as CSSProperties}
+                      >
+                        <span className="hero-word-inner">{word}</span>
+                      </span>
+                      {index < HERO_LINE_TWO.length - 1 ? ' ' : null}
+                    </Fragment>
+                  ))}
+                </span>
               </em>
             </h1>
+
+            <p className="hero-rotator">
+              <span className="hero-rotator-label">Use it for</span>
+              <span className="hero-rotator-window" aria-live="off">
+                <span key={HERO_USES[heroUse]} className="hero-rotator-word">
+                  {HERO_USES[heroUse]}
+                </span>
+              </span>
+            </p>
 
             <p className="hero-sub">
               Build AI workflows on a visual canvas. Run them free, on your own machine. No account,

@@ -439,12 +439,12 @@ async function main() {
       const v1List = await request('/api/v1/workflows', { headers: auth });
       check('GET /api/v1/workflows accepts a Bearer key', v1List.status === 200 && Array.isArray(v1List.json?.workflows), `status=${v1List.status}`);
       const v1Templates = await request('/api/v1/templates', { headers: auth });
-      check('GET /api/v1/templates lists 8 templates', v1Templates.status === 200 && v1Templates.json?.templates?.length === 8, `count=${v1Templates.json?.templates?.length}`);
+      check('GET /api/v1/templates lists 12 templates', v1Templates.status === 200 && v1Templates.json?.templates?.length === 12, `count=${v1Templates.json?.templates?.length}`);
       const v1Nodes = await request('/api/v1/nodes', { headers: { 'X-API-Key': rawKey } });
       check('GET /api/v1/nodes accepts X-API-Key', v1Nodes.status === 200 && v1Nodes.json?.nodes?.length >= 32, `status=${v1Nodes.status}`);
     } else {
       check('GET /api/v1/workflows accepts a Bearer key', false, 'no key was created');
-      check('GET /api/v1/templates lists 8 templates', false, 'no key was created');
+      check('GET /api/v1/templates lists 12 templates', false, 'no key was created');
       check('GET /api/v1/nodes accepts X-API-Key', false, 'no key was created');
     }
 

@@ -1027,6 +1027,13 @@ function demoAgentReply(params: { systemPrompt: string; prompt: string; json: Re
     return `${greeting},\n\nThanks for a productive meeting. Here's the quick recap and who owns what:\n\n${bullets}\n\nNext step: reply-all with anything I missed, and I'll check in before the end of the week to confirm everything is on track.\n\nBest,\nThe Project Team`;
   }
 
+  const interview = /Write a short interview invite for\s+([\s\S]+?)\s+for the\s+([\s\S]+?)\s+role\./i.exec(prompt);
+  if (interview) {
+    const first = (interview[1].trim().split(/\s+/)[0] || interview[1].trim()).replace(/[.,]$/, '');
+    const role = interview[2].trim();
+    return `Hi ${first},\n\nThanks for applying for the ${role} role. Your experience stood out, and we would like to talk.\n\nWe would love to invite you to a 30-minute intro call this week. Would Tuesday or Wednesday work for you?\n\nBest,\nThe Hiring Team`;
+  }
+
   const stories = [...prompt.matchAll(/^\s*\d+\.\s+(.+?)\s+\((\d+)\s+points?\)\s*$/gim)].map((m) => ({
     title: m[1].trim(),
     score: m[2].trim(),

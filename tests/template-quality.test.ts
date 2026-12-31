@@ -409,6 +409,142 @@ describe('shipped templates: polished, honest final outputs', () => {
     expect(email).not.toMatch(PLACEHOLDER_RE);
     expect(email).not.toMatch(/Demo AI/i);
   });
+
+  it('Review Responder: an unhappy review gets an accountable reply and a P1 follow-up', async () => {
+    const execution = await runTemplate('review-responder');
+    expect(execution.status, execution.error).toBe('success');
+    const out = firstJson(execution.output);
+    expect(out.sentiment).toBe('negative');
+    expect(out.priority).toBe('P1');
+    expect(out.status).toBe('recovery reply drafted');
+    expect(out.owner).toBe('Customer care');
+    const reply = String(out.reply);
+    expect(reply).toMatch(/^Hi Elena,/);
+    expect(reply).toMatch(/sorry for the trouble/i);
+    expect(reply).not.toMatch(PLACEHOLDER_RE);
+    const byName = stepsByName(execution);
+    expect(byName['Send to customer care'].status).toBe('success');
+    expect(byName['Thank the reviewer'].status).toBe('skipped');
+
+    const happy = await runTemplate('review-responder', {
+      triggerData: {
+        author: 'Noah Williams',
+        rating: 5,
+        product: 'Pour-over kettle',
+        message: 'Love the kettle! It works perfectly and arrived early. Thank you!',
+      },
+    });
+    expect(happy.status, happy.error).toBe('success');
+    const happyOut = firstJson(happy.output);
+    expect(happyOut.sentiment).toBe('positive');
+    expect(happyOut.status).toBe('ready to publish');
+    expect(String(happyOut.reply)).toContain('Noah Williams');
+    expect(String(happyOut.reply)).toContain('Pour-over kettle');
+    expect(stepsByName(happy)['Draft recovery reply'].status).toBe('skipped');
+    expect(stepsByName(happy)['Thank the reviewer'].status).toBe('success');
+  });
+
+  it('Applicant Screener: a strong candidate gets an interview invite; a weak fit stays on file', async () => {
+    const execution = await runTemplate('applicant-screener');
+    expect(execution.status, execution.error).toBe('success');
+    const out = firstJson(execution.output);
+    expect(out.candidate).toEqual({
+      name: 'Priya Shah',
+      email: 'priya@shah.dev',
+    });
+    expect(out.category).toBe('strong match');
+    expect(out.stage).toBe('interview');
+    expect(out.status).toBe('invite ready');
+    const reply = String(out.reply);
+    expect(reply).toMatch(/^Hi Priya,/);
+    expect(reply).toContain('Senior React Engineer');
+    expect(reply).toMatch(/30-minute intro call/);
+    expect(reply).not.toMatch(PLACEHOLDER_RE);
+    expect(stepsByName(execution)['Keep on file'].status).toBe('skipped');
+
+    const hold = await runTemplate('applicant-screener', {
+      triggerData: {
+        body: {
+          name: 'Alex Kim',
+          email: 'alex@example.test',
+          role: 'Senior React Engineer',
+          experience: 'I have no experience yet and I am not a fit for a senior role.',
+        },
+      },
+    });
+    expect(hold.status, hold.error).toBe('success');
+    const holdOut = firstJson(hold.output);
+    expect(holdOut.category).toBe('not a fit');
+    expect(holdOut.stage).toBe('talent pool');
+    expect(String(holdOut.reply)).toContain('Alex Kim');
+    expect(stepsByName(hold)['Draft interview invite'].status).toBe('skipped');
+    expect(stepsByName(hold)['Keep on file'].status).toBe('success');
+  });
+
+  it('Bug Report Triage: a crash report escalates with a drafted reply; feature ideas go to product', async () => {
+    const execution = await runTemplate('bug-report-triage');
+    expect(execution.status, execution.error).toBe('success');
+    const out = firstJson(execution.output);
+    expect(out.category).toBe('critical bug');
+    expect(out.priority).toBe('P1');
+    expect(out.owner).toBe('On-call engineering');
+    const reply = String(out.reply);
+    expect(reply).toMatch(/^Hi Jordan,/);
+    expect(reply).toMatch(/sorry for the trouble/i);
+    expect(reply).not.toMatch(PLACEHOLDER_RE);
+    expect(stepsByName(execution)['Add to bug backlog'].status).toBe('skipped');
+
+    const feature = await runTemplate('bug-report-triage', {
+      triggerData: {
+        body: {
+          name: 'Sam Rivera',
+          email: 'sam@example.test',
+          summary: 'Please add a dark mode',
+          steps: 'It would be great to have a dark theme. I would love a toggle in settings.',
+        },
+      },
+    });
+    expect(feature.status, feature.error).toBe('success');
+    const featureOut = firstJson(feature.output);
+    expect(featureOut.category).toBe('feature request');
+    expect(featureOut.owner).toBe('Product team');
+    expect(featureOut.priority).toBe('P3');
+    expect(stepsByName(feature)['Draft urgent reply'].status).toBe('skipped');
+    expect(stepsByName(feature)['Share with product'].status).toBe('success');
+  });
+
+  it('Contract Reviewer: pulls terms, summarizes the scope, and sends big deals to legal', async () => {
+    const execution = await runTemplate('contract-reviewer');
+    expect(execution.status, execution.error).toBe('success');
+    const out = firstJson(execution.output);
+    expect(out.terms).toMatchObject({
+      vendor: 'Northwind Studio',
+      contract: 'MSA-118',
+      renewal: '2027-03-01',
+      value: 18000,
+      notice: '60 days',
+    });
+    const summary = String(out.summary);
+    expect(summary).toMatch(/^Northwind Studio will design and build the new marketing site/);
+    expect(words(summary).length).toBeLessThanOrEqual(35);
+    expect(out.status).toBe('needs legal review');
+    expect(out.owner).toBe('Legal lead');
+    expect(stepsByName(execution)['File the contract'].status).toBe('skipped');
+
+    const small = await runTemplate('contract-reviewer', {
+      triggerData: {
+        document:
+          'Tiny Tools will supply monthly coffee for the studio. Delivery starts on 3 February.\n\nVendor: Tiny Tools\nContract: PO-77\nRenewal: 2027-06-01\nValue: 900\nNotice: 14 days',
+      },
+    });
+    expect(small.status, small.error).toBe('success');
+    const smallOut = firstJson(small.output);
+    expect(smallOut.terms).toMatchObject({ value: 900 });
+    expect(smallOut.status).toBe('filed');
+    expect(smallOut.owner).toBe('Operations');
+    expect(stepsByName(small)['Send to legal'].status).toBe('skipped');
+    expect(stepsByName(small)['File the contract'].status).toBe('success');
+  });
 });
 
 /* ----------------------------- Demo AI quality --------------------------- */

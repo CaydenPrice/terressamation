@@ -2,6 +2,18 @@
 
 All notable changes to Terressamation are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-31
+
+### Added
+
+- **Animated front-page hero.** The Studio headline reveals word by word, the lime highlighter sweeps in behind "Amplify the thinking.", and a small line cycles through real use cases. Motion turns off for visitors who prefer reduced motion.
+- **Four new preset workflows** (12 total): Review Responder, Applicant Screener, Bug Report Triage, and Contract Reviewer. Each one runs in Demo AI mode with sample data.
+- **Demo AI interview invite.** The Applicant Screener template drafts a short interview invite without an API key.
+
+### Changed
+
+- Version bumped to 1.3.0.
+
 ## [1.2.0] - 2026-12-31
 
 ### Added
