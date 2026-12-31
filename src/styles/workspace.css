@@ -2899,3 +2899,27 @@ select.pub-input {
     transition: none;
   }
 }
+
+/* --------------------------- Browser edition note ------------------------ */
+
+.browser-edition-bar {
+  margin: 18px clamp(16px, 3vw, 34px) 0;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--lime-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.browser-edition-bar strong {
+  color: var(--ink);
+}
+
+@media print {
+  .browser-edition-bar {
+    display: none;
+  }
+}

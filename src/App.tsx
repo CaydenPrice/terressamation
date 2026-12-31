@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BROWSER_EDITION } from './lib/edition';
 import { Dashboard } from './pages/Dashboard';
 import { Templates } from './pages/Templates';
 import { Executions } from './pages/Executions';
@@ -14,9 +15,13 @@ import { Toaster } from './components/Toaster';
 import './styles/pages.css';
 import './styles/workspace.css';
 
+// The browser edition is a static site (GitHub Pages), so it uses hash routes
+// that work under any sub-path without server rewrites.
+const Router = BROWSER_EDITION ? HashRouter : BrowserRouter;
+
 export default function App() {
   return (
-    <BrowserRouter>
+    <Router>
       <AccessGate>
         <Routes>
           <Route path="/" element={<Dashboard />} />
@@ -33,6 +38,6 @@ export default function App() {
         </Routes>
       </AccessGate>
       <Toaster />
-    </BrowserRouter>
+    </Router>
   );
 }

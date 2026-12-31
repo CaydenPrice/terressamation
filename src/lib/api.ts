@@ -12,6 +12,7 @@ import type {
   WorkflowInput,
   WorkflowVersionSummary,
 } from '../../shared/types';
+import { BROWSER_EDITION } from './edition';
 
 export class ApiError extends Error {
   status: number;
@@ -54,7 +55,32 @@ export function setStoredAccessKey(key: string): void {
   }
 }
 
+async function browserRequestLocal<T>(path: string, init: RequestInit): Promise<T> {
+  const { browserRequest, BrowserRequestError } = await import('./browser/backend');
+  let payload: unknown;
+  if (typeof init.body === 'string') {
+    try {
+      payload = JSON.parse(init.body);
+    } catch {
+      payload = undefined;
+    }
+  }
+  try {
+    const data = await browserRequest(init.method ?? 'GET', path, payload);
+    return data as T;
+  } catch (err) {
+    if (err instanceof BrowserRequestError) {
+      if (err.status === 401 && err.code === 'access_key_required' && path !== '/api/session') {
+        window.dispatchEvent(new Event(LOCK_EVENT));
+      }
+      throw new ApiError(err.message, err.status);
+    }
+    throw new ApiError(err instanceof Error ? err.message : String(err ?? 'Something went wrong'), 500);
+  }
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (BROWSER_EDITION) return browserRequestLocal<T>(path, init);
   const accessKey = getStoredAccessKey();
   let response: Response;
   try {
@@ -135,7 +161,7 @@ export interface PublicChat {
 }
 
 export const api = {
-  health(): Promise<{ ok: boolean; service: string; version: string; time: string }> {
+  health(): Promise<{ ok: boolean; service: string; version: string; time: string; edition?: string }> {
     return request('/api/health');
   },
 

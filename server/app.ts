@@ -556,7 +556,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
 
   /* -------------------------------- Health ------------------------------- */
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'terressamation', version: '1.3.0', time: new Date().toISOString() });
+    res.json({ ok: true, service: 'terressamation', version: '1.4.0', time: new Date().toISOString() });
   });
 
   /* ------------------------------- Session ------------------------------- */

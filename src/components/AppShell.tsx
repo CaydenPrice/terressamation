@@ -4,6 +4,7 @@ import { Menu } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { Logo } from './Logo';
 import { IosInstallHint } from './IosInstallHint';
+import { BROWSER_EDITION } from '../lib/edition';
 
 export type ShellSection =
   | 'studio'
@@ -69,6 +70,13 @@ export function AppShell({ children, active }: AppShellProps) {
           <Logo size={27} />
         </header>
         <IosInstallHint />
+        {BROWSER_EDITION && (
+          <div className="browser-edition-bar" role="note">
+            <strong>Browser edition.</strong> Runs in this browser with Demo AI. Workflows and runs stay in
+            this browser. Webhooks, forms, chat, schedules, API keys, and saved provider keys need the
+            self-hosted server.
+          </div>
+        )}
         {children}
       </div>
     </div>

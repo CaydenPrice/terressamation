@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   BookOpen,
   Braces,
+  Globe,
   History,
   LayoutGrid,
   Library,
@@ -16,6 +17,7 @@ import {
 import { Logo } from './Logo';
 import { useAppStore } from '../store/appStore';
 import { workflowTriggerLabel } from '../lib/workflow';
+import { BROWSER_EDITION } from '../lib/edition';
 
 type ShellSection =
   | 'studio'
@@ -180,12 +182,16 @@ export function Sidebar({ active, mobileOpen, onClose }: SidebarProps) {
           <div className="promo-top">
             <Logo size={26} markOnly />
             <span className="promo-title">Always free</span>
-            <span className="promo-badge">v1.3</span>
+            <span className="promo-badge">v1.4</span>
           </div>
           <p className="promo-copy">No account. No seat limits. No paywall. Every run is yours.</p>
           <div className="promo-foot">
-            <Server size={13} aria-hidden="true" />
-            <span>Self-hosted on your machine</span>
+            {BROWSER_EDITION ? (
+              <Globe size={13} aria-hidden="true" />
+            ) : (
+              <Server size={13} aria-hidden="true" />
+            )}
+            <span>{BROWSER_EDITION ? 'Runs in your browser' : 'Self-hosted on your machine'}</span>
           </div>
         </div>
       </div>

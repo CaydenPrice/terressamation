@@ -266,7 +266,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Code sandboxing / task runners | N | Code runs in-process |
 | UI path / sub-path hosting (`BASE_PATH`) | N | Planned |
 | Blocking specific nodes | N | Planned |
-| Backup and restore guide | S | `docs/DEPLOYMENT.md` |
+| Backup and restore guide | S | `docs/USAGE.md` (export / import and browser data notes) |
 | Health endpoint | S | `GET /api/health` |
 | API key management | S | Create, list, revoke; hash-only storage |
 

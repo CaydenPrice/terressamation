@@ -45,6 +45,7 @@ import { TemplateCard } from '../components/home/TemplateCard';
 import { IconForName } from '../components/home/icons';
 import { useAppStore } from '../store/appStore';
 import { HOW_TO_STEPS } from '../lib/howTo';
+import { BROWSER_EDITION } from '../lib/edition';
 import { SPONSOR_OFFER_URL, sponsorBoard } from '../lib/sponsors';
 import {
   formatDuration,
@@ -642,8 +643,9 @@ export function Dashboard() {
             </p>
 
             <p className="hero-sub">
-              Build AI workflows on a visual canvas. Run them free, on your own machine. No account,
-              no seat limits, no paywall between you and your logs.
+              {BROWSER_EDITION
+                ? 'Build AI workflows on a visual canvas. Run them free, right in your browser. No account, no install, no paywall between you and your logs.'
+                : 'Build AI workflows on a visual canvas. Run them free, on your own machine. No account, no seat limits, no paywall between you and your logs.'}
             </p>
 
             <div className="hero-ctas">
@@ -668,7 +670,7 @@ export function Dashboard() {
               </li>
               <li>
                 <Check size={14} strokeWidth={2.8} aria-hidden="true" />
-                Self-hosted
+                {BROWSER_EDITION ? 'Runs in your browser' : 'Self-hosted'}
               </li>
               <li>
                 <Check size={14} strokeWidth={2.8} aria-hidden="true" />

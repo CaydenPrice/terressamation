@@ -156,7 +156,7 @@ The scheduler polls every 15 seconds (configurable in tests). For each Live sche
 | Code node | In-process, trusted code only; not a sandbox |
 | Outbound HTTP | Unrestricted; no SSRF/egress allowlist yet |
 
-See [`SECURITY.md`](../SECURITY.md) and [`DEPLOYMENT.md`](DEPLOYMENT.md) for operator guidance.
+See [`SECURITY.md`](../SECURITY.md) and [`USAGE.md`](USAGE.md) for security and usage guidance.
 
 ## Testing strategy
 

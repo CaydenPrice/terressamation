@@ -2,6 +2,27 @@
 
 All notable changes to Terressamation are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-12-31
+
+### Added
+
+- **Working browser edition on GitHub Pages.** The published site at <https://caydenprice.github.io/terressamation/> is now the real Terressamation studio, not a static preview page. The workflow engine, Demo AI, and a browser-local store run entirely in the visitor's browser, with seeded example workflows and runs on first load. Workflows, runs, version history, and variables save in local storage. A top bar explains what stays local and what needs the server edition.
+- **Usage guide.** New [`docs/USAGE.md`](docs/USAGE.md) covers using the studio in the browser, the iPhone Home Screen web clip, browser data, triggers, AI, troubleshooting, and the optional server edition.
+- **Browser edition build.** `npm run build:web` typechecks and builds the static browser app into `docs/` with relative paths and hash routing for GitHub Pages.
+- **Browser edition tests.** New tests cover the in-browser backend (seeding, template runs, version history, retry, variables, forms, storage errors) and check the browser crypto stand-in against Node's crypto for MD5, SHA-1, SHA-256, SHA-512, and HMAC.
+
+### Changed
+
+- **README refreshed** with the logo, a direct link to the live studio, browser-versus-server comparison, screenshots, and the usage guide in place of the deployment guide.
+- **Deployment guide replaced by the usage guide.** `docs/DEPLOYMENT.md` was removed; self-hosting notes now live in `docs/USAGE.md`.
+- **Dashboard wording adapts in the browser edition** ("Runs in your browser" instead of "Self-hosted on your machine").
+- The web app manifest now uses relative paths so the installable app works from a GitHub Pages sub-path.
+- Version bumped to 1.4.0.
+
+### Removed
+
+- The static HTML and CSS preview page in `docs/` (`site.css` and the old launch page) is replaced by the built browser edition.
+
 ## [1.3.0] - 2026-12-31
 
 ### Added

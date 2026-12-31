@@ -1,6 +1,6 @@
 {
   "name": "terressamation",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "type": "module",
   "description": "Terressamation — a free, self-hosted AI automation studio.",
@@ -9,6 +9,7 @@
     "dev:api": "tsx watch server/index.ts",
     "dev:web": "vite --host 0.0.0.0 --port 3000",
     "build": "tsc --noEmit && vite build",
+    "build:web": "node scripts/build-web.mjs",
     "start": "tsx server/index.ts --prod",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
