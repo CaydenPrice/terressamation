@@ -19,7 +19,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Enable / disable a node | S | Inspector toggle; disabled nodes pass items through |
 | Rename nodes and workflows | S | Inline in the builder top bar and inspector |
 | Workflow description, tags, settings | P | Description, tags (API/import), error mode, error workflow, timezone display planned |
-| Live / Draft publishing | S | Webhooks, forms, chat, and schedules accept traffic only while Live |
+| Live / Draft publishing | S | Webhooks, forms, chat, and schedules accept traffic only while Live. Browser edition runs local demo triggers only in this browser; server edition runs public and always-on triggers |
 | Autosave and save status | S | Debounced save with Saved / Saving / Unsaved / Failed status |
 | Keyboard shortcuts and discoverable help | S | `?` opens the shortcut panel; `Ctrl/⌘+S`, `Ctrl/⌘+Enter`, `N`, `/`, undo/redo, delete |
 | Execution markers on the canvas | S | Success, error, skipped, and running states |
@@ -40,6 +40,8 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Prebuilt app integrations | P | Slack and Discord incoming webhooks; everything else via HTTP Request |
 | Service setup guide | S | Step-by-step API key, OAuth scope, and app-specific password setup for all 31 app nodes, Slack, Discord, and custom APIs in [CONNECTIONS.md](CONNECTIONS.md) |
 | Custom API nodes | S | Build your own node for any HTTP API: method, URL/headers/query/body templates, auth, custom fields, embedded definition in workflows |
+| Node reference and Documentation tab | S | In-app **Documentation** tab at `#/documentation` with a searchable reference for every node, how each works in code, local demo steps, and privacy; same reference in [NODES.md](NODES.md) |
+| Privacy statement | S | [PRIVACY.md](PRIVACY.md) and in-app notices: work data and keys stay in your browser in the browser edition and are never sent to GitHub or any Terressamation server; no cookies for work data |
 | 400+ integration catalog | N | Not a goal to copy all; add high-use integrations over time |
 | Generic HTTP Request | S | Methods, headers, query, JSON/form/text bodies, timeout, encrypted header auth |
 | Pagination, batching, response-format options | N | Planned |
@@ -66,12 +68,12 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Capability | Terressamation | Status | Notes |
 | --- | --- | --- | --- |
 | Manual trigger | S | Sample payload, Run button, API runs |
-| Webhook trigger | S | `ANY`/GET/POST/PUT/PATCH/DELETE, sample body, CORS; Live only |
-| Webhook auth | P | Optional single header-token check; no Basic, JWT, or OAuth |
+| Webhook trigger | S | `ANY`/GET/POST/PUT/PATCH/DELETE, sample body, CORS; Live only. Browser local demo: local webhook tester at `#/webhooks/<path>`; external `/api/webhooks/<path>` URLs need the server edition |
+| Webhook auth | P | Optional single header-token check; no Basic, JWT, or OAuth. Works in the local tester and on the server |
 | Webhook custom response | S | Via Respond to Webhook node |
-| Schedule trigger | P | Every N minutes/hours or daily at a 24h time using server local time; no cron expressions, seconds, weeks, or per-workflow timezone yet |
-| Form trigger and hosted form page | S | JSON field definitions, validation, success message, `/forms/<path>`, Live only |
-| Chat trigger and hosted chat page | S | `/chat/<path>`, session id, reply extracted from the workflow's final output, Live only |
+| Schedule trigger | P | Every N minutes/hours or daily at a 24h time using local time; no cron expressions, seconds, weeks, or per-workflow timezone yet. Browser local demo fires while the site is open in a tab; always-on runs need the server edition |
+| Form trigger and hosted form page | S | JSON field definitions, validation, success message, `/forms/<path>`, Live only. Browser local demo link `#/forms/<path>` works on this device; public links need the server edition |
+| Chat trigger and hosted chat page | S | `/chat/<path>`, session id, reply extracted from the workflow's final output, Live only. Browser local demo link `#/chat/<path>` works on this device; public links need the server edition |
 | App triggers (Gmail, Slack, GitHub, RSS, IMAP, etc.) | N | Use webhooks or schedules plus HTTP Request |
 | Error Trigger node | P | Implemented as the **Error workflow** workflow setting instead of a node |
 | Execute Workflow Trigger | P | Sub-workflows are called directly; the entry receives the caller's item as trigger data |
@@ -123,11 +125,12 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 
 | Capability | Terressamation | Status | Notes |
 | --- | --- | --- | --- |
-| Encrypted credential store | S | AES-256-GCM, key from env or generated `secret.key` (mode 600) |
-| No secret values returned to browser | S | Only name, type, hint, and timestamps |
-| Connection test | S | AI connections send a test prompt; HTTP header connections confirm saved |
-| AI connections | S | Ollama, OpenAI-compatible |
-| HTTP header auth | S | Encrypted header map attached to HTTP Request |
+| Encrypted credential store | S | Server edition: AES-256-GCM, key from env or generated `secret.key` (mode 600) |
+| Browser local demo connections | S | Ollama, OpenAI-compatible, HTTP headers saved in this browser's localStorage; masked hints in API responses, left out of exports; not passcode-encrypted; never uploaded |
+| No secret values returned to browser | S | Only name, type, hint, and timestamps from list routes; API key secrets are stored only as hashes |
+| Connection test | S | AI connections send a test prompt; HTTP header connections confirm saved. Works in the browser local demo (provider CORS and mixed-content limits apply) and on the server |
+| AI connections | S | Ollama, OpenAI-compatible; server edition also supports AI Horde provider |
+| HTTP header auth | S | Header map attached to HTTP Request; encrypted on the server, local in the browser demo |
 | App-specific credential types | P | No OAuth1/OAuth2, JWT, Basic, AWS, Google, or Azure auth types |
 | External secret managers | N | Planned; use env-backed connections for now |
 | Credential sharing / roles | N | Single-user app |
@@ -191,7 +194,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Ollama provider | S | Local `/api/chat`, free |
 | OpenAI-compatible provider | S | Chat completions with configurable base URL |
 | AI Horde provider | S | No key; anonymous community priority |
-| Provider connections and test | S | Connections page |
+| Provider connections and test | S | Connections page. Browser edition: local demo saved in this browser, never uploaded; server edition: encrypted at rest |
 | Agents with tools and tool calling | N | Planned |
 | Memory, vector stores, embeddings, RAG | N | Planned |
 | Chat model as sub-node / cluster nodes | N | Providers are configured inside each AI node |
@@ -204,11 +207,11 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 
 | Capability | Terressamation | Status | Notes |
 | --- | --- | --- | --- |
-| Hosted chat page | S | `/chat/<path>`, Live only, simple message history in the browser |
+| Hosted chat page | S | `/chat/<path>`, Live only, simple message history in the browser. Browser edition: local demo page `#/chat/<path>` on this device; public page needs the server edition |
 | Chat trigger | S | Emits `{ message, sessionId }` |
 | Embeddable chat widget | N | Planned |
 | Wait node | P | Short pause only |
-| Form trigger / hosted forms | S | Public intake forms |
+| Form trigger / hosted forms | S | Public intake forms; browser edition has a local demo form `#/forms/<path>` on this device |
 | Approval buttons (send and wait for response) | N | Planned |
 | Form ending / multi-page forms | N | Single-page forms now; success message configurable |
 
@@ -243,7 +246,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Comments, approvals, change requests | N | Planned |
 | Audit log | N | Planned |
 | Sharing workflows and credentials | N | Export JSON and API access exist; no sharing model |
-| API keys for programmatic access | S | Developers page, stored hashed, revocable |
+| API keys for programmatic access | S | Developers page, stored hashed (SHA-256), revocable. Browser edition: local demo keys work with in-browser `/api/v1` and the **Try it locally** console; server edition: keys for outside apps |
 
 ## 17. Self-hosting, security, and operations
 
@@ -255,7 +258,10 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Mobile layout and iPhone web clip | S | Responsive layouts, web app manifest, Apple touch icon, standalone display, and an Add to Home Screen tip for iPhone and iPad |
 | Open to sponsors | S | Contact for sponsorship email link, `FUNDING.yml`, and three in-app sponsor slots |
 | SQLite / Postgres storage | N | Atomic JSON files in `TERRESSAMATION_DATA_DIR` |
-| Encryption at rest for credentials | S | AES-256-GCM |
+| Encryption at rest for credentials | S | Server edition: AES-256-GCM. Browser local demo connections are stored in this browser's localStorage |
+| Privacy and local data | S | No cookies for work data; browser edition keeps workflows, runs, keys, API key hashes, replies, and schedule state in this browser and never sends them to GitHub or a Terressamation server; full statement and data map in [PRIVACY.md](PRIVACY.md) |
+| Browser local data isolation checks | S | `tests/browser-local-demo.test.ts` and `tests/backend-isolation.test.ts`: no network calls for local API routes, no `document.cookie`, secrets masked, public triggers reject drafts and wrong paths, studio routes need the access key |
+| GitHub Pages limits | S | Documented in [PRIVACY.md](PRIVACY.md#github-pages-limits): 1 GB site, 100 GB/month soft bandwidth, 10 builds/hour soft limit, 10-minute deploy timeout; site is about 2 MB and nothing writes to GitHub servers or the repo |
 | Built-in authentication | S | One shared studio access key locks the UI and internal API in production (`TERRESSAMATION_ACCESS_KEY` or generated `access-key.txt`); development is open unless a key is set |
 | Access-key rate limiting | S | 8 wrong tries per 5 minutes per IP (in memory) |
 | Request rate limits | S | Per-IP limits on API, webhooks, forms, chat, and API v1 |
@@ -268,7 +274,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Code sandboxing / task runners | N | Code runs in-process |
 | UI path / sub-path hosting (`BASE_PATH`) | N | Planned |
 | Blocking specific nodes | N | Planned |
-| Backup and restore guide | S | `docs/USAGE.md` (export / import and browser data notes) |
+| Backup and restore guide | S | `docs/USAGE.md` (export / import and browser data notes; clearing site data removes browser connections and keys) |
 | Health endpoint | S | `GET /api/health` |
 | API key management | S | Create, list, revoke; hash-only storage |
 
@@ -288,12 +294,12 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 
 | Capability | Terressamation | Status | Notes |
 | --- | --- | --- | --- |
-| Public REST API v1 | S | Workflows, activate/deactivate, run, executions, templates, nodes |
-| API key authentication | S | Bearer token or `X-API-Key` |
+| Public REST API v1 | S | Server edition: workflows, activate/deactivate, run, executions, templates, nodes. Browser edition: local demo `/api/v1` with the same workflow, execution, template, and node routes plus the **Try it locally** console |
+| API key authentication | S | Bearer token or `X-API-Key`; local browser demo keys are verified against SHA-256 hashes in this browser |
 | In-app REST API for the UI | S | `/api/*`; sends the studio access key when the studio is locked |
 | Web app manifest and icons | S | `/manifest.webmanifest`, `/apple-touch-icon.png`, and 192px, 512px, and maskable icons |
-| Webhook endpoints | S | `/api/webhooks/<path>` |
-| Public form and chat endpoints | S | `/api/forms/<path>`, `/api/chat/<path>` |
+| Webhook endpoints | S | Server edition: `/api/webhooks/<path>`. Browser edition: local webhook tester `#/webhooks/<path>` runs active matching triggers in this browser |
+| Public form and chat endpoints | S | Server edition: `/api/forms/<path>`, `/api/chat/<path>`. Browser edition: local form and chat pages on this device |
 | CLI for import/export/execute | N | Planned |
 | OpenAPI specification | N | Planned |
 | SDKs | N | Planned |

@@ -4,6 +4,7 @@ import { AlertCircle, ArrowLeft, CheckCircle2, Send } from 'lucide-react';
 import type { FormFieldDef } from '../../shared/types';
 import { api, errorMessage, type PublicForm as PublicFormConfig } from '../lib/api';
 import { Logo } from '../components/Logo';
+import { BROWSER_EDITION } from '../lib/edition';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -143,11 +144,20 @@ export function PublicForm() {
         </Link>
         <span className="pub-made">
           <span className="pub-made-dot" aria-hidden="true" />
-          Hosted by Terressamation
+          {BROWSER_EDITION ? 'Local browser demo' : 'Hosted by Terressamation'}
         </span>
       </header>
 
       <main className="pub-main">
+        {BROWSER_EDITION ? (
+          <div className="local-banner" role="note">
+            <AlertCircle size={15} aria-hidden="true" />
+            <span>
+              Local demo: this form runs in this browser only. Responses stay on this device. A public link
+              for other people needs the server edition.
+            </span>
+          </div>
+        ) : null}
         {loading ? (
           <section className="pub-card" aria-busy="true">
             <div className="pub-skeleton">
@@ -168,7 +178,9 @@ export function PublicForm() {
             <h1>{notFound ? 'This form is not open' : 'Could not load this form'}</h1>
             <p>
               {notFound
-                ? 'The link may be wrong, or the workflow behind it is still in draft. Ask the owner to flip it Live and share the link again.'
+                ? BROWSER_EDITION
+                  ? 'This local form is not open. Check the link, or flip the workflow Live in this browser.'
+                  : 'The link may be wrong, or the workflow behind it is still in draft. Ask the owner to flip it Live and share the link again.'
                 : loadError ?? 'Something went wrong. Try again in a moment.'}
             </p>
             <Link to="/" className="btn btn-outline">

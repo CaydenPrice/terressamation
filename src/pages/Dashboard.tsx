@@ -48,6 +48,7 @@ import type { ExecutionSummary, Workflow, WorkflowFolder, WorkflowTemplate } fro
 import { NODE_TYPES, getNodeType } from '../../shared/catalog';
 import { AppShell } from '../components/AppShell';
 import { ImportWorkflowButton } from '../components/ImportWorkflowButton';
+import { PrivacyNotice } from '../components/PrivacyNotice';
 import { MiniFlow } from '../components/home/MiniFlow';
 import { TemplateCard } from '../components/home/TemplateCard';
 import { IconForName } from '../components/home/icons';
@@ -798,7 +799,7 @@ export function Dashboard() {
 
             <p className="hero-sub">
               {BROWSER_EDITION
-                ? 'Build AI workflows on a visual canvas. Run them free, right in your browser. No account, no install, no paywall between you and your logs.'
+                ? 'Build AI workflows on a visual canvas. Run them free, right in your browser. Local webhooks, forms, chat, schedules, API keys, and saved provider keys all stay in this browser. No account, no install, no paywall between you and your logs.'
                 : 'Build AI workflows on a visual canvas. Run them free, on your own machine. No account, no seat limits, no paywall between you and your logs.'}
             </p>
 
@@ -991,6 +992,8 @@ export function Dashboard() {
             </div>
           </div>
 
+          <PrivacyNotice compact />
+
           {workflows.length > 0 || folders.length > 0 ? (
             <div className="wf-folders">
               <div className="wf-folder-chips" role="group" aria-label="Filter workflows by folder">
@@ -1164,7 +1167,8 @@ export function Dashboard() {
               {BROWSER_EDITION ? (
                 <p className="wf-folders-note">
                   <ShieldCheck size={13} strokeWidth={2.2} aria-hidden="true" />
-                  Saved in this browser only. Other people cannot see your workflows.
+                  Saved in this browser only. Other people cannot see your work, and it is never sent to GitHub
+                  or any server.
                 </p>
               ) : null}
             </div>

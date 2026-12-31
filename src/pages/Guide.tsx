@@ -8,6 +8,7 @@ import {
   CircleDashed,
   CircleSlash,
   Clock3,
+  FileText,
   GitBranch,
   KeyRound,
   Layers,
@@ -33,7 +34,11 @@ const AVAILABLE: Coverage[] = [
   },
   {
     area: 'Triggers',
-    detail: 'Manual, webhook, schedule, public form page, and public chat page. Webhooks add optional header-token auth and custom responses.',
+    detail: 'Manual, webhook, schedule, form, and chat. The browser edition runs local demo triggers in this browser: a webhook tester, local form and chat pages, and schedules while the site is open in a tab. Public links and always-on schedules need the server edition.',
+  },
+  {
+    area: 'Privacy and documentation',
+    detail: 'Browser work data, saved provider keys, API key hashes, replies, and schedule state stay in this browser and are never sent to GitHub or a Terressamation server. No cookies are used for work data. The Documentation tab explains every node and how it works in code, and PRIVACY.md lists the data map and GitHub Pages limits.',
   },
   {
     area: 'AI without a bill',
@@ -57,11 +62,11 @@ const AVAILABLE: Coverage[] = [
   },
   {
     area: 'Workspace and API',
-    detail: 'Shared $vars values, encrypted Connections, REST API v1 with hashed API keys, and public form and chat links.',
+    detail: 'Shared $vars values; Connections (local demo in the browser, encrypted at rest on the server); API keys (local demo keys and a Try it locally console in the browser, external REST API keys on the server); and public form and chat links on the server.',
   },
   {
     area: 'Security',
-    detail: 'Production requires one studio access key. Security headers, a strict CSP, public-route rate limits, secret header redaction in runs, and cross-origin write blocking are built in.',
+    detail: 'Production requires one studio access key. Security headers, a strict CSP, public-route rate limits, secret header redaction in runs, cross-origin write blocking, and browser isolation checks (no network calls for local API routes, no cookies for work data, masked secrets) are built in.',
   },
   {
     area: 'Phone and web clip',
@@ -80,11 +85,11 @@ const PARTIAL: Coverage[] = [
   },
   {
     area: 'Scheduling',
-    detail: 'Every N minutes or hours, or daily at a set time using server local time. Cron syntax, seconds, and per-workflow timezones are planned.',
+    detail: 'Every N minutes or hours, or daily at a set time using local time. Browser schedules run only while the site is open in a tab; always-on schedules need the server edition. Cron syntax, seconds, and per-workflow timezones are planned.',
   },
   {
     area: 'Credentials',
-    detail: 'AI providers and encrypted HTTP header auth. OAuth2, Basic auth, and app-specific connection types are planned.',
+    detail: 'AI providers and HTTP header auth. In the browser edition, saved connections are a local demo kept in this browser only; the server edition encrypts them at rest. OAuth2, Basic auth, and app-specific connection types are planned.',
   },
   {
     area: 'App integrations',
@@ -121,11 +126,18 @@ const PLANNED: string[] = [
 
 const RESOURCE_CARDS = [
   {
+    title: 'Documentation',
+    copy: 'Every node, how it works in code, local demo steps, privacy, and setup links.',
+    to: '/documentation',
+    icon: FileText,
+    accent: 'teal',
+  },
+  {
     title: 'Connections',
-    copy: 'Add Ollama, an OpenAI-compatible endpoint, or HTTP header auth. Secrets are encrypted at rest.',
+    copy: 'Add Ollama, an OpenAI-compatible endpoint, or HTTP header auth. Browser local demo stays in this browser; server connections are encrypted at rest.',
     to: '/connections',
     icon: Plug,
-    accent: 'teal',
+    accent: 'amber',
   },
   {
     title: 'Variables',
@@ -254,6 +266,26 @@ export function Guide() {
               service setup guide
             </a>{' '}
             covers API keys, OAuth scopes, app-specific passwords, and custom API nodes for every integration.
+          </p>
+          <p className="dev-section-lede">
+            For every node and how it runs in code, open the{' '}
+            <Link to="/documentation">Documentation</Link> tab or read the{' '}
+            <a
+              href="https://github.com/caydenwolfe/terressamation/blob/main/docs/NODES.md"
+              target="_blank"
+              rel="noreferrer"
+            >
+              node reference
+            </a>
+            . For privacy, cookies, and GitHub Pages limits, see{' '}
+            <a
+              href="https://github.com/caydenwolfe/terressamation/blob/main/docs/PRIVACY.md"
+              target="_blank"
+              rel="noreferrer"
+            >
+              the privacy guide
+            </a>
+            .
           </p>
         </section>
 
@@ -389,9 +421,10 @@ export function Guide() {
               </span>
               <h3>No account, no cloud</h3>
               <p>
-                Workflows, runs, variables, and keys stay in your data folder. There is no cloud account
-                and no telemetry. Production asks for one studio access key: set TERRESSAMATION_ACCESS_KEY, or
-                read the generated access-key.txt in the data folder.
+                In the server edition, workflows, runs, variables, and keys stay in your data folder. In the
+                browser edition, work data, saved provider keys, API key hashes, replies, and schedule state
+                stay in this browser and are never sent to GitHub or any Terressamation server. There is no
+                cloud account and no telemetry. Server production asks for one studio access key.
               </p>
             </article>
             <article className="card guide-note">
@@ -400,8 +433,9 @@ export function Guide() {
               </span>
               <h3>Live means Live</h3>
               <p>
-                Webhooks, forms, chat, and schedules accept traffic only while a workflow is Live. Drafts
-                still run from the builder and API so you can test safely.
+                Webhooks, forms, chat, and schedules run only while a workflow is Live. In the browser edition
+                they are local demo triggers that work only in this browser; public links and always-on
+                schedules need the server edition. Drafts still run from the builder so you can test safely.
               </p>
             </article>
             <article className="card guide-note">
@@ -410,8 +444,10 @@ export function Guide() {
               </span>
               <h3>Secrets stay in Connections</h3>
               <p>
-                Connection secrets are encrypted and never sent back to the browser. Variables are plain
-                text for settings only. Exported files strip secret-named fields automatically.
+                On the server edition, connection secrets are encrypted at rest and never sent back to the
+                browser. In the browser edition, saved connections stay in this browser's local storage and
+                are never uploaded; they are masked in the app but not passcode-encrypted. Variables are
+                plain text for settings only. Exported files strip secret-named fields automatically.
               </p>
             </article>
             <article className="card guide-note">

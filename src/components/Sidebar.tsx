@@ -5,6 +5,7 @@ import {
   BookOpen,
   Braces,
   Code2,
+  FileText,
   Globe,
   History,
   LayoutGrid,
@@ -28,7 +29,8 @@ type ShellSection =
   | 'variables'
   | 'developers'
   | 'custom'
-  | 'guide';
+  | 'guide'
+  | 'docs';
 
 interface SidebarProps {
   active: ShellSection;
@@ -45,6 +47,7 @@ const NAV_ITEMS: { id: ShellSection; label: string; to: string; icon: typeof Lay
   { id: 'developers', label: 'Developers', to: '/developers', icon: Braces },
   { id: 'custom', label: 'Custom API', to: '/custom-api', icon: Code2 },
   { id: 'guide', label: 'Guide', to: '/guide', icon: BookOpen },
+  { id: 'docs', label: 'Documentation', to: '/documentation', icon: FileText },
 ];
 
 export function Sidebar({ active, mobileOpen, onClose }: SidebarProps) {
@@ -185,7 +188,7 @@ export function Sidebar({ active, mobileOpen, onClose }: SidebarProps) {
           <div className="promo-top">
             <Logo size={26} markOnly />
             <span className="promo-title">Always free</span>
-            <span className="promo-badge">v1.6</span>
+            <span className="promo-badge">v1.7</span>
           </div>
           <p className="promo-copy">No account. No seat limits. No paywall. Every run is yours.</p>
           <div className="promo-foot">

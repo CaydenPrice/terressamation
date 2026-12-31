@@ -288,7 +288,7 @@ async function callOpenAiCompatible(
  * Demo AI is offline. Ollama needs no key. OpenAI-compatible uses a saved key.
  */
 export async function completeChat(request: ChatRequest): Promise<ChatResult> {
-  const fetchImpl = request.fetchImpl ?? fetch;
+  const fetchImpl: typeof fetch = request.fetchImpl ?? ((input, init) => fetch(input, init));
   const provider = request.provider;
   if (provider === 'demo') {
     return { text: demoReply(request.messages), model: 'terressamation-demo', provider: 'demo' };

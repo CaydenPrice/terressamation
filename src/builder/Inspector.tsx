@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -25,6 +26,7 @@ import { CATEGORY_META, getNodeDefFor, getNodeType, providerLabel } from '../../
 import type { FieldDef, NodeSettings, StepRun, WorkflowNode } from '../../shared/types';
 import { IconForName } from '../components/home/icons';
 import { useAppStore } from '../store/appStore';
+import { BROWSER_EDITION } from '../lib/edition';
 import { formatDuration } from '../lib/workflow';
 import { FieldControl } from './inspector/FieldControl';
 import { CopyButton, JsonView } from './inspector/JsonView';
@@ -58,7 +60,48 @@ function WebhookEndpoint({ node, active }: { node: WorkflowNode; active: boolean
   const rawPath = String(node.config.path ?? '').replace(/^\/+/, '');
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const url = rawPath ? `${origin}/api/webhooks/${rawPath}` : '';
+  const localUrl = rawPath ? `#/webhooks/${rawPath}` : '';
   const method = String(node.config.method ?? 'POST');
+
+  if (BROWSER_EDITION) {
+    return (
+      <div className="webhook-card">
+        <div className="webhook-head">
+          <span className="webhook-label">
+            <Webhook size={13} aria-hidden="true" />
+            Local webhook tester
+          </span>
+          <span className="webhook-method">{method === 'ANY' ? 'ANY METHOD' : method}</span>
+        </div>
+        <div className="webhook-url-row">
+          {rawPath ? (
+            <>
+              <code className="webhook-url" title={localUrl}>
+                {localUrl}
+              </code>
+              <Link to={`/webhooks/${encodeURIComponent(rawPath)}`} className="btn btn-outline btn-sm">
+                Open local tester
+              </Link>
+            </>
+          ) : (
+            <span className="webhook-url is-empty">Add a webhook path below to finish the link.</span>
+          )}
+        </div>
+        <p className={`webhook-note${active ? ' is-live' : ''}`}>
+          <span className="webhook-dot" aria-hidden="true" />
+          <span>
+            {active
+              ? 'Live — open the local tester to run this workflow in this browser.'
+              : 'Draft — flip Live in the top bar to use the local tester.'}
+          </span>
+        </p>
+        <p className="webhook-public-hint">
+          Local demo: test requests stay in this browser. An external webhook URL for other apps needs the server
+          edition.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="webhook-card">
@@ -99,14 +142,22 @@ function PublicTriggerCard({ node, active }: { node: WorkflowNode; active: boole
   const isForm = node.type === 'trigger.form';
   const rawPath = String(node.config.path ?? '').replace(/^\/+/, '');
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
   const base = isForm ? 'forms' : 'chat';
-  const url = rawPath ? `${origin}/${base}/${rawPath}` : '';
+  const localUrl = rawPath ? `${origin}${pathname}#/${base}/${rawPath}` : '';
+  const url = rawPath ? (BROWSER_EDITION ? localUrl : `${origin}/${base}/${rawPath}`) : '';
   return (
     <div className="webhook-card webhook-card--public">
       <div className="webhook-head">
         <span className="webhook-label">
           {isForm ? <ClipboardList size={13} aria-hidden="true" /> : <MessagesSquare size={13} aria-hidden="true" />}
-          {isForm ? 'Public form link' : 'Public chat link'}
+          {isForm
+            ? BROWSER_EDITION
+              ? 'Local form link'
+              : 'Public form link'
+            : BROWSER_EDITION
+              ? 'Local chat link'
+              : 'Public chat link'}
         </span>
         <span className="webhook-method">{isForm ? 'FORM' : 'CHAT'}</span>
       </div>
@@ -116,6 +167,11 @@ function PublicTriggerCard({ node, active }: { node: WorkflowNode; active: boole
             <code className="webhook-url" title={url}>
               {url}
             </code>
+            {BROWSER_EDITION && (
+              <a href={`#/${base}/${rawPath}`} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
+                Open
+              </a>
+            )}
             <CopyButton text={url} label="Copy" title={`Copy ${isForm ? 'form' : 'chat'} link`} />
           </>
         ) : (
@@ -126,8 +182,12 @@ function PublicTriggerCard({ node, active }: { node: WorkflowNode; active: boole
         <span className="webhook-dot" aria-hidden="true" />
         <span>
           {active
-            ? `Live — open this link to ${isForm ? 'fill in the form' : 'chat with the workflow'}.`
-            : `Draft — flip Live in the top bar to open this ${isForm ? 'form' : 'chat'}.`}
+            ? BROWSER_EDITION
+              ? `Live — open this local link in this browser to ${isForm ? 'fill in the form' : 'chat with the workflow'}.`
+              : `Live — open this link to ${isForm ? 'fill in the form' : 'chat with the workflow'}.`
+            : BROWSER_EDITION
+              ? `Draft — flip Live in the top bar to open this local ${isForm ? 'form' : 'chat'}.`
+              : `Draft — flip Live in the top bar to open this ${isForm ? 'form' : 'chat'}.`}
         </span>
       </p>
       {isForm && (
@@ -138,6 +198,12 @@ function PublicTriggerCard({ node, active }: { node: WorkflowNode; active: boole
       {!isForm && (
         <p className="webhook-public-hint">
           Each message arrives as <code>{'{{ $json.message }}'}</code>. Return a field called <code>reply</code> or <code>text</code> for the answer.
+        </p>
+      )}
+      {BROWSER_EDITION && (
+        <p className="webhook-public-hint">
+          Local demo: this link works on this device in this browser. A public link for other people needs the
+          server edition.
         </p>
       )}
     </div>

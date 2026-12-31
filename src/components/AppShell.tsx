@@ -14,7 +14,8 @@ export type ShellSection =
   | 'variables'
   | 'developers'
   | 'custom'
-  | 'guide';
+  | 'guide'
+  | 'docs';
 
 interface AppShellProps {
   children: ReactNode;
@@ -73,9 +74,10 @@ export function AppShell({ children, active }: AppShellProps) {
         <IosInstallHint />
         {BROWSER_EDITION && (
           <div className="browser-edition-bar" role="note">
-            <strong>Browser edition.</strong> Runs in this browser with Demo AI. Workflows and runs stay in
-            this browser. Webhooks, forms, chat, schedules, API keys, and saved provider keys need the
-            self-hosted server.
+            <strong>Browser edition.</strong> Runs in this browser with Demo AI. Workflows, runs, saved
+            provider keys, API keys, and form or chat replies stay in this browser and are never sent to
+            GitHub or any server. Local webhooks, forms, chat, and schedules work on this device; public
+            links for other people and always-on schedules need the server edition.
           </div>
         )}
         {children}

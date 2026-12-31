@@ -18,8 +18,10 @@ import {
 import type { CredentialMeta, CredentialType } from '../../shared/types';
 import { AppShell } from '../components/AppShell';
 import { Modal } from '../components/Modal';
+import { PrivacyNotice } from '../components/PrivacyNotice';
 import { CopyButton } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
+import { BROWSER_EDITION } from '../lib/edition';
 import { formatRelativeTime } from '../lib/workflow';
 import { useAppStore, type CredentialInput } from '../store/appStore';
 
@@ -62,7 +64,7 @@ const KINDS: KindMeta[] = [
     label: 'HTTP headers',
     kicker: 'Header auth',
     badge: 'Header auth',
-    description: 'Store encrypted headers for HTTP Request nodes. Send them without pasting tokens into each workflow.',
+    description: 'Store reusable headers for HTTP Request nodes. Send them without pasting tokens into each workflow.',
     icon: KeyRound,
     tone: 'amber',
     defaultName: 'HTTP headers',
@@ -411,11 +413,20 @@ export function Connections() {
               Connections
             </p>
             <h1 className="display">
-              Your keys, <em className="hl">locked on your server.</em>
+              {BROWSER_EDITION ? (
+                <>
+                  Your keys, <em className="hl">kept in this browser.</em>
+                </>
+              ) : (
+                <>
+                  Your keys, <em className="hl">locked on your server.</em>
+                </>
+              )}
             </h1>
             <p className="page-lede">
-              Bring your own model or run one locally for free. Connections are encrypted at rest, and the API
-              only ever returns a masked hint of what you saved.
+              {BROWSER_EDITION
+                ? 'Bring your own model or run one locally for free. Saved connections stay in this browser on this device and are never sent to GitHub or any Terressamation server. A provider is contacted only when you click Test or run a workflow.'
+                : 'Bring your own model or run one locally for free. Connections are encrypted at rest, and the API only ever returns a masked hint of what you saved.'}
             </p>
           </div>
           <div className="page-head-actions">
@@ -425,6 +436,8 @@ export function Connections() {
             </button>
           </div>
         </header>
+
+        <PrivacyNotice />
 
         <div className="connections-layout">
           <section className="connections-main" aria-label="Saved connections">
@@ -485,8 +498,19 @@ export function Connections() {
             <div className="security-note">
               <ShieldCheck size={18} aria-hidden="true" />
               <p>
-                <strong>Private by default.</strong> Secrets are encrypted with AES-256-GCM before they touch
-                disk. They stay on this server and are never written into exported workflows.
+                {BROWSER_EDITION ? (
+                  <>
+                    <strong>Private by default.</strong> Saved connections stay in this browser's local
+                    storage. They are never uploaded to GitHub or any server, never encrypted with a server
+                    key, and never written into downloaded workflows. Use test or limited keys on a shared
+                    computer.
+                  </>
+                ) : (
+                  <>
+                    <strong>Private by default.</strong> Secrets are encrypted with AES-256-GCM before they touch
+                    disk. They stay on this server and are never written into exported workflows.
+                  </>
+                )}
               </p>
             </div>
           </section>
@@ -640,6 +664,9 @@ export function Connections() {
                 <span>
                   Start Ollama on this machine and pull a model with <code>ollama pull gemma4:e2b</code>, then
                   press Test.
+                  {BROWSER_EDITION
+                    ? ' On the HTTPS website, your browser may block calls to http://127.0.0.1. If that happens, use an OpenAI-compatible HTTPS endpoint or the server edition.'
+                    : ''}
                 </span>
               </div>
             </>
@@ -695,7 +722,11 @@ export function Connections() {
               </div>
               <div className="modal-note">
                 <ShieldCheck size={15} aria-hidden="true" />
-                <span>The key goes straight to this Terressamation server and is stored encrypted. It is never shown again.</span>
+                <span>
+                  {BROWSER_EDITION
+                    ? "The key stays in this browser's local storage and goes only to the API endpoint you choose. It is never sent to GitHub or any Terressamation server, and it is never shown again."
+                    : 'The key goes straight to this Terressamation server and is stored encrypted. It is never shown again.'}
+                </span>
               </div>
             </>
           )}
@@ -718,6 +749,14 @@ export function Connections() {
                 Sent with every HTTP Request node that selects this connection. Headers set on the node take
                 priority.
               </p>
+            </div>
+          )}
+
+          {BROWSER_EDITION && (
+            <div className="conn-browser-note">
+              Saved in this browser's local storage, not encrypted with a server key, and never uploaded.
+              Do not use production keys on a shared computer. Only the Test button and workflow runs send
+              the key to the provider you entered.
             </div>
           )}
 

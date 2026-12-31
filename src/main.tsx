@@ -7,9 +7,21 @@ import '@fontsource-variable/jetbrains-mono';
 import './styles/tokens.css';
 import './styles/base.css';
 import App from './App';
+import { BROWSER_EDITION } from './lib/edition';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
   </StrictMode>,
 );
+
+// The browser edition runs due schedules locally while this tab is open.
+if (BROWSER_EDITION && typeof window !== 'undefined') {
+  void import('./lib/browser/scheduler').then(({ startBrowserScheduler }) => {
+    const handle = startBrowserScheduler();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) void handle.tick();
+    });
+    if (import.meta.hot) import.meta.hot.dispose(() => handle.stop());
+  });
+}

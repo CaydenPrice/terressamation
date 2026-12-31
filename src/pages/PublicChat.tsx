@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, ArrowUp, MessagesSquare, RotateCcw } from 'lucide-react';
 import { api, errorMessage, type PublicChat as PublicChatConfig } from '../lib/api';
 import { Logo } from '../components/Logo';
+import { BROWSER_EDITION } from '../lib/edition';
 
 interface ChatMessage {
   id: string;
@@ -187,11 +188,20 @@ export function PublicChat() {
         </Link>
         <span className="pub-made">
           <span className="pub-made-dot" aria-hidden="true" />
-          Live chat page
+          {BROWSER_EDITION ? 'Local browser demo' : 'Live chat page'}
         </span>
       </header>
 
       <main className="pub-chat-main">
+        {BROWSER_EDITION ? (
+          <div className="local-banner local-banner--wide" role="note">
+            <AlertCircle size={15} aria-hidden="true" />
+            <span>
+              Local demo: this chat runs in this browser only. Messages stay on this device. A public link for
+              other people needs the server edition.
+            </span>
+          </div>
+        ) : null}
         {loading ? (
           <section className="pub-chat-shell" aria-busy="true">
             <div className="pub-chat-loading">
@@ -209,7 +219,9 @@ export function PublicChat() {
             <h1>{notFound ? 'This chat is not open' : 'Could not load this chat'}</h1>
             <p>
               {notFound
-                ? 'The link may be wrong, or the workflow behind it is still in draft. Ask the owner to flip it Live and share the link again.'
+                ? BROWSER_EDITION
+                  ? 'This local chat is not open. Check the link, or flip the workflow Live in this browser.'
+                  : 'The link may be wrong, or the workflow behind it is still in draft. Ask the owner to flip it Live and share the link again.'
                 : loadError ?? 'Something went wrong. Try again in a moment.'}
             </p>
             <Link to="/" className="btn btn-outline">

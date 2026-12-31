@@ -1,4 +1,10 @@
 import type {
+  ApiKeyCreated,
+  ApiKeyMeta,
+  CredentialData,
+  CredentialMeta,
+  CredentialSecret,
+  CredentialType,
   CustomNodeDef,
   Execution,
   ExecutionSummary,
@@ -13,6 +19,7 @@ import type {
 } from '../../../shared/types';
 import { getNodeType, newId } from '../../../shared/catalog';
 import { normalizeCustomNodeInput } from '../../../shared/custom-nodes';
+import { createHash } from './crypto';
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -43,6 +50,18 @@ interface StoredVersion {
   workflow: Workflow;
 }
 
+interface StoredCredential {
+  meta: CredentialMeta;
+  /** Kept only in this browser's local storage and never returned by listCredentials. */
+  data: CredentialData;
+}
+
+interface StoredApiKey {
+  meta: ApiKeyMeta;
+  /** SHA-256 hex of the secret. The raw key is shown once and never stored. */
+  hash: string;
+}
+
 interface BrowserState {
   version: 1;
   seeded: boolean;
@@ -52,12 +71,18 @@ interface BrowserState {
   variables: Variable[];
   folders: WorkflowFolder[];
   customNodes: CustomNodeDef[];
+  credentials: StoredCredential[];
+  apiKeys: StoredApiKey[];
+  scheduleRuns: Record<string, string>;
 }
 
 const STORAGE_KEY = 'terressamation.browser.v1';
 const VERSION_LIMIT = 30;
 const EXECUTION_LIMIT = 500;
 const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const CREDENTIAL_TYPES: CredentialType[] = ['ai-openai', 'ai-ollama', 'http'];
+const CREDENTIAL_LIMIT = 20;
+const API_KEY_LIMIT = 20;
 
 function emptyState(): BrowserState {
   return {
@@ -69,7 +94,93 @@ function emptyState(): BrowserState {
     variables: [],
     folders: [],
     customNodes: [],
+    credentials: [],
+    apiKeys: [],
+    scheduleRuns: {},
   };
+}
+
+function cleanCredentialData(type: CredentialType, raw: Record<string, unknown>): CredentialData {
+  if (type === 'ai-openai') {
+    const data: CredentialData = {};
+    if (typeof raw.apiKey === 'string' && raw.apiKey.trim()) data.apiKey = raw.apiKey.trim();
+    if (typeof raw.baseUrl === 'string' && raw.baseUrl.trim()) data.baseUrl = raw.baseUrl.trim().replace(/\/+$/, '');
+    return data;
+  }
+  if (type === 'ai-ollama') {
+    const data: CredentialData = {};
+    if (typeof raw.baseUrl === 'string' && raw.baseUrl.trim()) data.baseUrl = raw.baseUrl.trim().replace(/\/+$/, '');
+    return data;
+  }
+  const headers: Record<string, string> = {};
+  if (isRecord(raw.headers)) {
+    for (const [key, value] of Object.entries(raw.headers)) {
+      if (typeof value === 'string') headers[key] = value;
+    }
+  }
+  return { headers };
+}
+
+function cleanCredentialInput(input: unknown): { name: string; type: CredentialType; data: CredentialData } {
+  if (!isRecord(input)) throw new BrowserInputError('Connection details are required.');
+  const name = asString(input.name).trim();
+  if (!name) throw new BrowserInputError('Connection name is required.');
+  if (name.length > 80) throw new BrowserInputError('Connection name must be 80 characters or fewer.');
+  const type = input.type as CredentialType;
+  if (!CREDENTIAL_TYPES.includes(type)) {
+    throw new BrowserInputError('Connection type must be ai-openai, ai-ollama, or http.');
+  }
+  const rawData = isRecord(input.data) ? input.data : {};
+  if (type === 'ai-openai') {
+    const apiKey = asString(rawData.apiKey).trim();
+    if (!apiKey) throw new BrowserInputError('An API key is required for an OpenAI-compatible connection.');
+    const baseUrl = asString(rawData.baseUrl).trim().replace(/\/+$/, '');
+    if (baseUrl && !/^https?:\/\//i.test(baseUrl)) {
+      throw new BrowserInputError('Base URL must start with http:// or https://.');
+    }
+    return { name, type, data: { apiKey, ...(baseUrl ? { baseUrl } : {}) } };
+  }
+  if (type === 'ai-ollama') {
+    const baseUrl = asString(rawData.baseUrl).trim().replace(/\/+$/, '');
+    if (baseUrl && !/^https?:\/\//i.test(baseUrl)) {
+      throw new BrowserInputError('Base URL must start with http:// or https://.');
+    }
+    return { name, type, data: baseUrl ? { baseUrl } : {} };
+  }
+  if (!isRecord(rawData.headers)) {
+    throw new BrowserInputError('Header auth needs a headers object with at least one header.');
+  }
+  const headers: Record<string, string> = {};
+  for (const [key, value] of Object.entries(rawData.headers)) {
+    const headerName = key.trim();
+    if (!headerName) continue;
+    if (typeof value !== 'string') throw new BrowserInputError(`Header "${headerName}" must be a text value.`);
+    if (/[\r\n]/.test(headerName) || /[\r\n]/.test(value)) {
+      throw new BrowserInputError('Header names and values cannot contain line breaks.');
+    }
+    headers[headerName] = value;
+  }
+  if (Object.keys(headers).length === 0) throw new BrowserInputError('Header auth needs at least one header.');
+  return { name, type, data: { headers } };
+}
+
+function credentialHint(type: CredentialType, data: CredentialData): string {
+  if (type === 'ai-openai') return `••••${(data.apiKey ?? '').slice(-4)}`;
+  if (type === 'ai-ollama') return data.baseUrl || 'http://127.0.0.1:11434';
+  const count = Object.keys(data.headers ?? {}).length;
+  return `${count} header${count === 1 ? '' : 's'}`;
+}
+
+function randomBytes(count: number): Uint8Array {
+  const bytes = new Uint8Array(count);
+  globalThis.crypto.getRandomValues(bytes);
+  return bytes;
+}
+
+function base64url(bytes: Uint8Array): string {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 export function memoryStorage(): StorageLike {
@@ -309,8 +420,9 @@ function cleanVariable(input: { name?: unknown; value?: unknown }, allowMissingV
 }
 
 /**
- * Browser-local store: workflows, runs, versions, and variables live in this
- * browser's localStorage. No server, no network, no credentials.
+ * Browser-local store: workflows, runs, versions, variables, folders, custom
+ * nodes, saved provider keys, API keys, and schedule state live only in this
+ * browser's localStorage. No server and no cookies.
  */
 export class BrowserStore {
   private storage: StorageLike;
@@ -389,7 +501,66 @@ export class BrowserStore {
           workflow.folderId = null;
         }
       }
-      return { version: 1, seeded: source.seeded === true, workflows, executions, versions, variables, folders, customNodes };
+      const credentials: StoredCredential[] = [];
+      for (const entry of Array.isArray(source.credentials) ? source.credentials : []) {
+        if (!isRecord(entry) || !isRecord(entry.meta)) continue;
+        const meta = entry.meta;
+        const type = meta.type as CredentialType;
+        if (typeof meta.id !== 'string' || typeof meta.name !== 'string' || !CREDENTIAL_TYPES.includes(type)) continue;
+        const data = cleanCredentialData(type, isRecord(entry.data) ? entry.data : {});
+        credentials.push({
+          meta: {
+            id: meta.id,
+            name: meta.name,
+            type,
+            createdAt: asString(meta.createdAt) || new Date().toISOString(),
+            hint: asString(meta.hint) || credentialHint(type, data),
+          },
+          data,
+        });
+      }
+      const apiKeys: StoredApiKey[] = [];
+      for (const entry of Array.isArray(source.apiKeys) ? source.apiKeys : []) {
+        if (!isRecord(entry) || !isRecord(entry.meta)) continue;
+        const meta = entry.meta;
+        if (
+          typeof meta.id !== 'string' ||
+          typeof meta.name !== 'string' ||
+          typeof entry.hash !== 'string' ||
+          !/^[0-9a-f]{64}$/i.test(entry.hash)
+        ) {
+          continue;
+        }
+        apiKeys.push({
+          meta: {
+            id: meta.id,
+            name: meta.name,
+            prefix: asString(meta.prefix),
+            createdAt: asString(meta.createdAt) || new Date().toISOString(),
+            ...(typeof meta.lastUsedAt === 'string' && meta.lastUsedAt ? { lastUsedAt: meta.lastUsedAt } : {}),
+          },
+          hash: entry.hash.toLowerCase(),
+        });
+      }
+      const scheduleRuns: Record<string, string> = {};
+      if (isRecord(source.scheduleRuns)) {
+        for (const [key, value] of Object.entries(source.scheduleRuns)) {
+          if (typeof value === 'string' && value) scheduleRuns[key] = value;
+        }
+      }
+      return {
+        version: 1,
+        seeded: source.seeded === true,
+        workflows,
+        executions,
+        versions,
+        variables,
+        folders,
+        customNodes,
+        credentials: credentials.slice(0, CREDENTIAL_LIMIT),
+        apiKeys: apiKeys.slice(0, API_KEY_LIMIT),
+        scheduleRuns,
+      };
     } catch {
       return emptyState();
     }
@@ -672,6 +843,9 @@ export class BrowserStore {
     if (this.state.workflows.length === before) return false;
     this.state.versions = this.state.versions.filter((v) => v.workflowId !== id);
     this.state.executions = this.state.executions.filter((e) => e.workflowId !== id);
+    for (const key of Object.keys(this.state.scheduleRuns)) {
+      if (key.startsWith(`${id}:`)) delete this.state.scheduleRuns[key];
+    }
     this.persist();
     return true;
   }
@@ -808,5 +982,128 @@ export class BrowserStore {
     if (this.state.variables.length === before) return false;
     this.persist();
     return true;
+  }
+
+  /* ---------------------------- Connections ------------------------------ */
+
+  listCredentials(): CredentialMeta[] {
+    return clone(
+      [...this.state.credentials]
+        .sort((a, b) => (a.meta.createdAt < b.meta.createdAt ? 1 : a.meta.createdAt > b.meta.createdAt ? -1 : 0))
+        .map((entry) => entry.meta),
+    );
+  }
+
+  addCredential(input: unknown): CredentialMeta {
+    if (this.state.credentials.length >= CREDENTIAL_LIMIT) {
+      throw new BrowserInputError(`You can keep up to ${CREDENTIAL_LIMIT} connections. Remove one first.`);
+    }
+    const { name, type, data } = cleanCredentialInput(input);
+    const meta: CredentialMeta = {
+      id: newId('cred'),
+      name,
+      type,
+      createdAt: new Date().toISOString(),
+      hint: credentialHint(type, data),
+    };
+    this.state.credentials.push({ meta, data });
+    this.persist();
+    return clone(meta);
+  }
+
+  deleteCredential(id: string): boolean {
+    const before = this.state.credentials.length;
+    this.state.credentials = this.state.credentials.filter((entry) => entry.meta.id !== id);
+    if (this.state.credentials.length === before) return false;
+    this.persist();
+    return true;
+  }
+
+  getCredentialSecret(id: string): CredentialSecret | undefined {
+    const found = this.state.credentials.find((entry) => entry.meta.id === id);
+    if (!found) return undefined;
+    return { id: found.meta.id, name: found.meta.name, type: found.meta.type, data: clone(found.data) };
+  }
+
+  getCredentialSecrets(): Record<string, CredentialSecret> {
+    const result: Record<string, CredentialSecret> = {};
+    for (const entry of this.state.credentials) {
+      result[entry.meta.id] = {
+        id: entry.meta.id,
+        name: entry.meta.name,
+        type: entry.meta.type,
+        data: clone(entry.data),
+      };
+    }
+    return result;
+  }
+
+  /* ------------------------------ API keys ------------------------------- */
+
+  listApiKeys(): ApiKeyMeta[] {
+    return clone(
+      [...this.state.apiKeys]
+        .sort((a, b) => (a.meta.createdAt < b.meta.createdAt ? 1 : a.meta.createdAt > b.meta.createdAt ? -1 : 0))
+        .map((entry) => entry.meta),
+    );
+  }
+
+  createApiKey(input: unknown): ApiKeyCreated {
+    if (!isRecord(input)) throw new BrowserInputError('API key details are required.');
+    const name = asString(input.name).trim();
+    if (!name) throw new BrowserInputError('API key name is required.');
+    if (name.length > 80) throw new BrowserInputError('API key name must be 80 characters or fewer.');
+    if (this.state.apiKeys.length >= API_KEY_LIMIT) {
+      throw new BrowserInputError(`You can keep up to ${API_KEY_LIMIT} API keys. Remove an old key first.`);
+    }
+    const secret = `trm_${base64url(randomBytes(24))}`;
+    const meta: ApiKeyMeta = {
+      id: newId('key'),
+      name,
+      prefix: secret.slice(0, 12),
+      createdAt: new Date().toISOString(),
+    };
+    this.state.apiKeys.push({ meta, hash: createHash('sha256').update(secret).digest('hex') });
+    this.persist();
+    return { key: secret, meta: clone(meta) };
+  }
+
+  deleteApiKey(id: string): boolean {
+    const before = this.state.apiKeys.length;
+    this.state.apiKeys = this.state.apiKeys.filter((entry) => entry.meta.id !== id);
+    if (this.state.apiKeys.length === before) return false;
+    this.persist();
+    return true;
+  }
+
+  verifyApiKey(raw: string): ApiKeyMeta | undefined {
+    const value = raw.trim();
+    if (!value.startsWith('trm_')) return undefined;
+    const digest = createHash('sha256').update(value).digest('hex');
+    const found = this.state.apiKeys.find((entry) => {
+      if (entry.hash.length !== digest.length) return false;
+      let diff = 0;
+      for (let i = 0; i < digest.length; i += 1) diff |= entry.hash.charCodeAt(i) ^ digest.charCodeAt(i);
+      return diff === 0;
+    });
+    if (!found) return undefined;
+    const nowMs = Date.now();
+    const lastMs = found.meta.lastUsedAt ? Date.parse(found.meta.lastUsedAt) : 0;
+    if (!Number.isFinite(lastMs) || nowMs - lastMs > 60_000) {
+      found.meta.lastUsedAt = new Date(nowMs).toISOString();
+      this.persist();
+    }
+    return clone(found.meta);
+  }
+
+  /* ------------------------------ Schedules ------------------------------ */
+
+  getScheduleState(): Record<string, string> {
+    return { ...this.state.scheduleRuns };
+  }
+
+  setScheduleState(state: Record<string, string>): void {
+    this.state.scheduleRuns = { ...state };
+    this.persist();
   }
 }

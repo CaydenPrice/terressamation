@@ -4,21 +4,24 @@ This guide shows how to connect each Terressamation integration node to its serv
 
 It covers all 31 app and integration nodes, the built-in Slack and Discord webhook nodes, and custom API nodes.
 
+Your keys and tokens stay yours. In the browser edition, whatever you type in node settings or save on **Connections** stays in this browser on this device. It goes only to the service you call when you click Test or run a workflow, and it is never sent to GitHub or any Terressamation server. Read [PRIVACY.md](PRIVACY.md) for the full statement and the in-app **Documentation** tab (`#/documentation`) for how each node works in code; the complete node reference is in [NODES.md](NODES.md).
+
 > Links point to each provider's own console or documentation. Provider menus change over time. If a label looks different, look for the same feature in the provider's settings or developer console.
 
 ## Before you start
 
 ### Where credentials go
 
-Integration nodes read credentials from the node settings, or from a saved connection in the server edition:
+Integration nodes read credentials from the node settings, or from a saved connection:
 
 | Edition | How auth works | Where secrets are stored |
 | --- | --- | --- |
-| Browser edition | Type the token, API key, or email and password in the node settings | This browser's local storage for this site, inside the workflow |
-| Server edition | Type the token in the node settings, or pick a saved HTTP header connection in the **Saved connection** field | Node fields in the workflow config or data folder; saved connections encrypted on the server |
+| Browser edition | Type the token, API key, or email and password in the node settings, or save a connection on **Connections** (local demo) and pick it in the node | This browser's local storage for this site, inside the workflow or saved connection. Never uploaded. Masked in the app, left out of exports. |
+| Server edition | Type the token in the node settings, or pick a saved connection in the **Saved connection** field | Node fields in the workflow config or data folder; saved connections encrypted at rest with AES-256-GCM on the server |
 
-- In the server edition you can add an **HTTP header** connection under **Connections** (for example `Authorization: Bearer …`) and select it in the node's **Saved connection** field. Some services need extra headers, such as `Notion-Version`, so a token field is usually simpler.
-- The browser edition calls the service API directly from your browser. The service must allow cross-origin requests (CORS). Some providers block browser calls. Use the server edition for those.
+- In both editions you can add an **HTTP header** connection under **Connections** (for example `Authorization: Bearer …`) and select it in the node's **Saved connection** field. In the browser edition it is a local demo connection kept in this browser only; the server edition encrypts it at rest. Some services need extra headers, such as `Notion-Version`, so a token field is usually simpler.
+- The browser edition calls the service API directly from your browser. The service must allow cross-origin requests (CORS). Some providers block browser calls. Use the server edition for those. For the AI connections on **Connections**, Ollama at `http://localhost` may also be blocked by the browser on an HTTPS page.
+- Saved provider keys in the browser edition stay in local storage without a passcode. Do not use production keys on a shared computer; use a separate browser profile or the server edition.
 - Fields named `token`, `password`, or `apiKey` are stripped from Terressamation JSON, n8n JSON, and template exports. Webhook URLs (Slack, Discord) are not stripped, so do not share workflows that contain them.
 
 ### Token lifetime

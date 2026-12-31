@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { Execution } from '../../shared/types';
 import { api, errorMessage } from '../lib/api';
+import { BROWSER_EDITION } from '../lib/edition';
 import { exportN8nJson, exportTerressamationJson, type WorkflowFileFormat } from '../lib/n8n';
 import { useAppStore } from '../store/appStore';
 import { Modal } from '../components/Modal';
@@ -250,8 +251,12 @@ export function Builder() {
     if (ok) {
       toast(
         next
-          ? 'Workflow is live. Webhooks and schedules are now active.'
-          : 'Workflow moved to draft. Webhooks and schedules are paused.',
+          ? BROWSER_EDITION
+            ? 'Workflow is live. Local form and chat links, the webhook tester, and schedules while this tab is open are now active.'
+            : 'Workflow is live. Webhooks and schedules are now active.'
+          : BROWSER_EDITION
+            ? 'Workflow moved to draft. Local triggers and schedules are paused.'
+            : 'Workflow moved to draft. Webhooks and schedules are paused.',
         'success',
       );
     }

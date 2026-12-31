@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import type { Execution, ExecutionSummary, Workflow, WorkflowVersionSummary } from '../../shared/types';
 import { api, errorMessage } from '../lib/api';
+import { BROWSER_EDITION } from '../lib/edition';
 import { formatDuration, formatRelativeTime } from '../lib/workflow';
 import { useAppStore } from '../store/appStore';
 import { Logo } from '../components/Logo';
@@ -253,8 +254,12 @@ export function BuilderTopbar({
   };
 
   const liveTitle = workflow.active
-    ? 'Live: webhooks and schedules are active. Click to move to draft.'
-    : 'Draft: triggers are paused. Publish to accept webhooks and schedules.';
+    ? BROWSER_EDITION
+      ? 'Live: local form and chat links, the webhook tester, and schedules while this tab is open are active. Click to move to draft.'
+      : 'Live: webhooks and schedules are active. Click to move to draft.'
+    : BROWSER_EDITION
+      ? 'Draft: local triggers are paused. Publish to use the webhook tester, local links, and schedules.'
+      : 'Draft: triggers are paused. Publish to accept webhooks and schedules.';
 
   return (
     <header className="builder-topbar">

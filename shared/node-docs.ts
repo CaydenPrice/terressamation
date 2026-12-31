@@ -1,0 +1,868 @@
+/**
+ * Documentation data for every built-in node, every app integration, and
+ * custom API nodes. The in-app Documentation page and tests read this list;
+ * docs/NODES.md carries the same reference for people reading the repo.
+ */
+
+import { NODE_TYPES } from './catalog';
+import type { NodeTypeDef } from './types';
+
+export type NodeDocCategory =
+  | 'trigger'
+  | 'ai'
+  | 'core'
+  | 'logic'
+  | 'data'
+  | 'action'
+  | 'integration'
+  | 'custom';
+
+export interface NodeDocField {
+  /** Config key in the node settings. */
+  key: string;
+  label: string;
+  description?: string;
+  required?: boolean;
+}
+
+export interface NodeDocEntry {
+  /** Catalog node type, for example `core.http`, `app.google-calendar`, or `custom` for custom API nodes. */
+  type: string;
+  name: string;
+  category: NodeDocCategory;
+  categoryLabel: string;
+  /** Optional grouping label, for example Google, Microsoft, Core, or Developer tools. */
+  group?: string;
+  /** One or two plain sentences about what the node does. */
+  summary: string;
+  /** Plain explanation of what happens at run time. */
+  howItWorks: string;
+  /** How the node is implemented in code: files, functions, and the mechanism. */
+  code: string;
+  fields?: NodeDocField[];
+  outputs?: string;
+  tips?: string[];
+  keywords?: string[];
+}
+
+/** Category order and labels used by the Documentation tab and Markdown docs. */
+export const NODE_DOC_CATEGORIES: { id: NodeDocCategory; label: string }[] = [
+  { id: 'trigger', label: 'Triggers' },
+  { id: 'ai', label: 'AI' },
+  { id: 'core', label: 'Core' },
+  { id: 'logic', label: 'Logic' },
+  { id: 'data', label: 'Data' },
+  { id: 'action', label: 'Actions' },
+  { id: 'integration', label: 'Integrations' },
+  { id: 'custom', label: 'Custom API' },
+];
+
+const CATEGORY_LABEL: Record<NodeDocCategory, string> = Object.fromEntries(
+  NODE_DOC_CATEGORIES.map((entry) => [entry.id, entry.label]),
+) as Record<NodeDocCategory, string>;
+
+interface NodeDocText {
+  group: string;
+  summary: string;
+  howItWorks: string;
+  code: string;
+  outputs: string;
+  tips: string[];
+  keywords: string[];
+  extraFields?: NodeDocField[];
+}
+
+/** Shared code note for app integration nodes. */
+function integrationCode(file: string, extra = ''): string {
+  const base =
+    `shared/integrations/${file} defines this service (base URL, auth, operations, fields). ` +
+    'shared/integrations/index.ts builds the app.* catalog node from that definition. ' +
+    'server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, ' +
+    'applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() ' +
+    'and shapes results with resultKey or emitArray.';
+  const browser =
+    ' The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.';
+  return `${base}${extra ? ` ${extra}` : ''}${browser}`;
+}
+
+const DOC_TEXT: Record<string, NodeDocText> = {
+  /* ------------------------------- Triggers ------------------------------ */
+  'trigger.manual': {
+    group: 'Triggers',
+    summary: 'Start the workflow by hand from the editor or a test run.',
+    howItWorks:
+      'Emits one item. A live run uses the trigger data supplied by the caller, such as the test payload; otherwise it reads the Sample payload JSON from the node settings. If the payload is not an object, it is wrapped as { data: value }.',
+    code:
+      'shared/catalog.ts defines trigger.manual with samplePayload. server/engine.ts executeNode case "trigger.manual" picks options.triggerData or parses samplePayload with parseJsonValue() and returns one main item. runWorkflow() starts here when no startNodeId is given.',
+    outputs: 'main: one item with the payload object.',
+    tips: ['Use the Sample payload tab in the inspector to set test data.', 'Paste any object to simulate the input of the next steps.'],
+    keywords: ['manual', 'start', 'run', 'test', 'payload', 'button'],
+  },
+  'trigger.webhook': {
+    group: 'Triggers',
+    summary: 'Run when an HTTP request hits the workflow webhook path.',
+    howItWorks:
+      'Emits one item with { body, query, headers, method }. When a request carries body, query, headers, or method fields, those become the trigger item. Optional header auth compares a shared secret in the chosen header. Headers and auth values are redacted before the run is saved. In the server edition the endpoint is /api/webhooks/<path>; in the browser edition a local tester page (#/webhooks/<path>) calls the in-browser backend, and external URLs need the server edition.',
+    code:
+      'shared/catalog.ts defines path, method, sampleBody, auth, authHeader and authToken. server/engine.ts case "trigger.webhook" shapes the trigger item. server/app.ts handles /api/webhooks/:path: finds active workflows with a matching enabled node, checks method and safeEqual() header auth, then runs runWorkflowWithStore() with mode "webhook". The browser uses webhookRoutes() in src/lib/browser/backend.ts and src/pages/WebhookTester.tsx.',
+    outputs: 'main: one item with { body, query, headers, method }.',
+    tips: ['Flip Live in the top bar before sending requests.', 'Add header auth for a simple shared secret.'],
+    keywords: ['webhook', 'http', 'endpoint', 'request', 'post', 'trigger', 'local tester'],
+  },
+  'trigger.schedule': {
+    group: 'Triggers',
+    summary: 'Run on a repeating interval or once a day at a set time.',
+    howItWorks:
+      'Emits one item with executedAt and scheduledAt ISO times. The server edition polls active workflows every 15 seconds; the first time a trigger is seen its clock starts at now, then it runs when getNextScheduleRun() says it is due. The browser edition does the same while the site is open in a tab. Missed runs run once when the tab or server is available again.',
+    code:
+      'shared/schedule.ts exports getNextScheduleRun() and describeSchedule(). server/engine.ts case "trigger.schedule" builds the timestamp item. server/scheduler.ts startScheduler() drives the server edition (started in server/index.ts) and stores state in schedules.json. src/lib/browser/scheduler.ts startBrowserScheduler() drives the browser edition (started in src/main.tsx) and stores state in browser scheduleRuns.',
+    outputs: 'main: one item with { executedAt, scheduledAt }.',
+    tips: ['Browser schedules run only while a tab with the site is open.', 'Times use the server local timezone for daily schedules.'],
+    keywords: ['schedule', 'timer', 'cron', 'daily', 'interval', 'every', 'repeat'],
+  },
+  'trigger.form': {
+    group: 'Triggers',
+    summary: 'Show a hosted form page and run when someone submits it.',
+    howItWorks:
+      'Emits one item with { body, query, headers, method }, where body holds the validated answers. Required fields, email format, number values, and select options are checked before the workflow runs. A Respond to Webhook node can send a custom reply. In the browser edition the form link (#/forms/<path>) is local to this browser and works while the workflow is Live; a public link for other people needs the server edition.',
+    code:
+      'shared/catalog.ts stores fields as JSON. src/lib/browser/backend.ts formSchemaFor() and validateSubmission() parse and check fields. server/app.ts serves GET and POST /api/forms/:path in the server edition; src/lib/browser/backend.ts formRoutes() runs the same logic locally. src/pages/PublicForm.tsx renders the page.',
+    outputs: 'main: one item with { body, query, headers, method }.',
+    tips: ['Fields is a JSON array with name, label, type, and required.', 'Add Respond to Webhook after the trigger to control the thank-you reply.'],
+    keywords: ['form', 'hosted', 'submit', 'feedback', 'public', 'trigger'],
+  },
+  'trigger.chat': {
+    group: 'Triggers',
+    summary: 'Give the workflow a chat page that runs on each message.',
+    howItWorks:
+      'Emits one item with { message, sessionId, history }. The reply comes from the execution response body, a field named reply, text, answer, message, or output, or the matching field on the first output item. In the browser edition the chat link (#/chat/<path>) works locally in this browser while Live; a public page for other people needs the server edition.',
+    code:
+      'shared/catalog.ts defines path, title, greeting, placeholder, and sampleMessage. server/engine.ts case "trigger.chat" shapes the message item. server/app.ts handles GET and POST /api/chat/:path; src/lib/browser/backend.ts chatRoutes() and replyFromExecution() run it locally. src/pages/PublicChat.tsx renders the page.',
+    outputs: 'main: one item with { message, sessionId, history }.',
+    tips: ['Return a field called reply or text for a clean chat answer.', 'History keeps the last messages from the same session.'],
+    keywords: ['chat', 'message', 'assistant', 'public', 'bot', 'trigger'],
+  },
+
+  /* ---------------------------------- AI --------------------------------- */
+  'ai.agent': {
+    group: 'AI',
+    summary: 'Write, draft, or reason with a prompt and the incoming data.',
+    howItWorks:
+      'For each item it resolves the system prompt and prompt with expressions. In Demo AI mode it builds a deterministic reply from the item data; with Ollama, an OpenAI-compatible connection, or AI Horde it sends the messages to completeChat(). The answer is saved in the output field on a copy of the item.',
+    code:
+      'shared/catalog.ts defines ai.agent fields. server/engine.ts case "ai.agent" resolves prompts with resolveText()/resolveValue(), calls demoAgentReply() for Demo AI or callAi() otherwise. aiSettings() reads provider, model, temperature, and the credentialId lookup from state.options.credentials. callAi() delegates to completeChat() in server/ai.ts.',
+    outputs: 'main: each item with the answer saved in outputField (default "text").',
+    tips: ['Demo AI is free and offline; pick a saved connection for real model output.', 'If the prompt is empty, the whole item JSON is sent.'],
+    keywords: ['ai', 'agent', 'llm', 'openai', 'ollama', 'horde', 'prompt', 'generate'],
+  },
+  'ai.summarize': {
+    group: 'AI',
+    summary: 'Turn long text into a short, clear summary.',
+    howItWorks:
+      'Resolves the text expression, then either uses the built-in extractive summarizer in Demo AI mode or asks the chosen model for a summary within Max words. It adds the summary field and keeps the other item fields.',
+    code:
+      'server/engine.ts case "ai.summarize" uses demoSummarize() and wordCount() for Demo AI or callAi() with a summarizer system message. server/ai.ts completeChat() handles real providers.',
+    outputs: 'main: each item with the summary saved in outputField (default "summary").',
+    tips: ['Set Max words to control length.', 'Great after HTTP, Gmail, or form nodes.'],
+    keywords: ['summarize', 'summary', 'shorten', 'text', 'ai'],
+  },
+  'ai.classify': {
+    group: 'AI',
+    summary: 'Sort text into one of your categories.',
+    howItWorks:
+      'Splits the Categories text on commas. Demo AI scores keywords for each label; real models return JSON that is checked against the allowed labels. Each item gets the chosen category, a confidence from 0 to 1, and a short reason.',
+    code:
+      'server/engine.ts case "ai.classify" calls demoClassify() for Demo AI or parseAiObject() on the model reply; it matches the label case-insensitively and clamps confidence. Categories come from configValue("categories").',
+    outputs: 'main: each item plus category (outputField), confidence, and reason.',
+    tips: ['Use two to ten clear labels.', 'Keep labels short and different from each other.'],
+    keywords: ['classify', 'category', 'route', 'label', 'triage', 'ai'],
+  },
+  'ai.extract': {
+    group: 'AI',
+    summary: 'Pull structured fields out of messy text.',
+    howItWorks:
+      'Reads a comma-separated list of field names from Fields to extract. Demo AI matches names, emails, dates, amounts, and similar values with rules; real models return a JSON object. The object is saved in the output field on the item.',
+    code:
+      'server/engine.ts case "ai.extract" calls demoExtract() in Demo AI mode or parseAiObject() with callAi() for real providers; keys come from splitting schema on commas.',
+    outputs: 'main: each item with an object in outputField (default "data").',
+    tips: ['Use simple key names like name, email, company, priority.', 'Missing values are left out of the extracted object.'],
+    keywords: ['extract', 'parse', 'fields', 'structured', 'json', 'ai'],
+  },
+  'ai.sentiment': {
+    group: 'AI',
+    summary: 'Read the mood of a message as positive, neutral, or negative.',
+    howItWorks:
+      'Demo AI uses a word-scoring function; real models return JSON with sentiment, score, and reason. The result adds the sentiment label, a score from -1 to 1, and a reason to each item.',
+    code:
+      'server/engine.ts case "ai.sentiment" uses demoClassifySentiment() for Demo AI or parseAiObject() with callAi(); score is clamped to -1..1 and the label falls back from the score when needed.',
+    outputs: 'main: each item plus sentiment (outputField), score, and reason.',
+    tips: ['Use it to flag angry replies before routing.', 'Score near zero means neutral.'],
+    keywords: ['sentiment', 'mood', 'positive', 'negative', 'feeling', 'ai'],
+  },
+  'ai.translate': {
+    group: 'AI',
+    summary: 'Translate text into another language.',
+    howItWorks:
+      'Resolves the text and Target language, then asks the chosen model for a translation that keeps meaning and tone. Demo AI cannot translate and returns a note plus the original text, so connect a model provider for real translations.',
+    code:
+      'server/engine.ts case "ai.translate" builds a translator system prompt and calls callAi(); the reply is stored in outputField. Demo mode returns a fixed explanation string.',
+    outputs: 'main: each item with the translation in outputField (default "translation").',
+    tips: ['Connect Ollama or an OpenAI-compatible provider for real output.', 'Language names like Spanish or Japanese work well.'],
+    keywords: ['translate', 'language', 'localize', 'ai'],
+  },
+
+  /* --------------------------------- Logic -------------------------------- */
+  'logic.if': {
+    group: 'Logic',
+    summary: 'Send each item down a true or false path.',
+    howItWorks:
+      'Checks every item against the condition list. With Match set to AND every condition must pass; with OR one is enough. Matching items go to true and the rest go to false. Left and right values support expressions and operators such as equals, contains, gt, exists, and regex.',
+    code:
+      'shared/catalog.ts defines combinator and conditions. server/engine.ts case "logic.if" calls evaluateConditions() (which calls evaluateCondition() and looseEquals()) per item and returns { true, false } outputs. The workflow runner only runs nodes connected to a handle that received items.',
+    outputs: 'true and false: two lists of items.',
+    tips: ['Both branches are optional; connect only the one you need.', 'Use {{ $json.field }} on either side of a condition.'],
+    keywords: ['if', 'condition', 'branch', 'true', 'false', 'logic'],
+  },
+  'logic.filter': {
+    group: 'Logic',
+    summary: 'Keep only the items that match a condition.',
+    howItWorks:
+      'Runs the same condition checks as IF on each item. Matching items leave on kept; the others leave on discarded so you can handle or ignore them separately.',
+    code:
+      'server/engine.ts case "logic.filter" calls evaluateConditions() per item and returns { kept, discarded }. Condition helpers live in the same file (evaluateCondition, looseEquals, isEmptyValue).',
+    outputs: 'kept and discarded: two lists of items.',
+    tips: ['Connect discarded if you want to log rejected items.', 'Use exists or isNotEmpty to drop blank values.'],
+    keywords: ['filter', 'where', 'keep', 'condition', 'logic'],
+  },
+  'logic.switch': {
+    group: 'Logic',
+    summary: 'Route items to one of several cases.',
+    howItWorks:
+      'Compares the Value to check with each case value using loose equality. The first match wins; items that match no case go to fallback. Each case value is a full expression, so you can write a fixed word or a value from the item.',
+    code:
+      'server/engine.ts case "logic.switch" loops cases case1..case3 and pushes items to outputs case1, case2, case3, or fallback based on looseEquals().',
+    outputs: 'case1, case2, case3, and fallback lists.',
+    tips: ['Case values are expressions: use text for constants or {{ $json.x }} for dynamic values.', 'Leave a case blank if you do not need it.'],
+    keywords: ['switch', 'case', 'route', 'branch', 'logic'],
+  },
+
+  /* --------------------------------- Core --------------------------------- */
+  'core.http': {
+    group: 'Core',
+    summary: 'Call any REST API, with no code.',
+    howItWorks:
+      'For each item it resolves the URL, query parameters, headers, and body with expressions, then sends the request with a timeout. A saved HTTP headers connection can add auth headers without pasting tokens. JSON responses become fields on the output item with _http.statusCode; other responses are stored in data. Non-2xx responses stop the node with the status and a short body.',
+    code:
+      'shared/catalog.ts defines method, url, headers, query, bodyType, body, credentialId, timeout. server/engine.ts case "core.http" calls executeHttp(), which merges credential headers from state.options.credentials, builds the URL, encodes JSON or form bodies, uses AbortController for the timeout, and shapes outputs. The browser uses the same engine with bound fetch().',
+    outputs: 'main: one item per input item with response fields and _http.statusCode (or { data, _http }).',
+    tips: ['Use {{ $json.field }} inside the URL, headers, or body.', 'Pick a saved HTTP headers connection for tokens instead of typing them into the node.'],
+    keywords: ['http', 'request', 'rest', 'api', 'fetch', 'webhook', 'curl'],
+  },
+  'core.set': {
+    group: 'Core',
+    summary: 'Add or overwrite values on each item.',
+    howItWorks:
+      'For every item it resolves each field value with expressions and writes it to the item. Keep incoming fields controls whether the old fields stay. Values can be text, numbers, booleans, JSON, or expressions.',
+    code:
+      'server/engine.ts case "core.set" normalizes the fields array from configValue("fields") with normalizeKv(), resolves each value with resolveValue(), and returns new items. Undefined results become null.',
+    outputs: 'main: each item with the configured fields set.',
+    tips: ['Turn off Keep incoming fields to send only the new shape.', 'Use it to rename or tidy data before a database or API step.'],
+    keywords: ['set', 'edit', 'fields', 'map', 'transform', 'assign'],
+  },
+  'core.code': {
+    group: 'Core',
+    summary: 'Shape data with JavaScript for full control.',
+    howItWorks:
+      'Your code runs in an async function with $input ($input.all(), $input.first(), $input.last(), $input.item), $json, $itemIndex, $now, input, console, and fetch. Return an array of objects, a single object, or { json: {...} } items. In each mode it runs once per item; in all mode it runs once with every item. Console lines appear in the step logs.',
+    code:
+      'shared/catalog.ts defines mode and code. server/engine.ts compileCode() builds an AsyncFunction with the allowed arguments and executeCode() calls it, converts results with entriesToItems(), and makes console logs through makeLogConsole(). In each mode a null result drops the item and undefined keeps the original item.',
+    outputs: 'main: items built from the code return value.',
+    tips: ['Code is trusted JavaScript; only run workflows you wrote or reviewed.', 'Use all mode for sorting or grouping across every item.'],
+    keywords: ['code', 'javascript', 'function', 'custom', 'script', 'js'],
+  },
+  'core.merge': {
+    group: 'Core',
+    summary: 'Join two branches back together.',
+    howItWorks:
+      'Append mode joins input1 items then input2 items. Combine by position mode pairs items by index and merges their fields, with input2 winning on key clashes, until the longer input runs out.',
+    code:
+      'shared/catalog.ts defines inputs input1 and input2. server/engine.ts case "core.merge" reads inputByHandle and returns appended or index-combined items.',
+    outputs: 'main: merged items.',
+    tips: ['Use Append after two parallel branches.', 'Combine by position needs both branches to produce items in the same order.'],
+    keywords: ['merge', 'join', 'combine', 'append', 'union'],
+  },
+  'core.wait': {
+    group: 'Core',
+    summary: 'Pause the workflow for a short time.',
+    howItWorks:
+      'Sleeps between 0 and 60 seconds, then passes the input items through unchanged. Tests replace the sleep with a fake timer so they stay fast.',
+    code:
+      'server/engine.ts case "core.wait" clamps the seconds value, uses state.options.sleep when provided, otherwise sleepReal(), then returns inputItems.',
+    outputs: 'main: the original input items.',
+    tips: ['Short waits help with rate limits between API calls.', 'For long waits, use a schedule trigger instead.'],
+    keywords: ['wait', 'delay', 'sleep', 'pause'],
+  },
+  'core.splitOut': {
+    group: 'Data',
+    summary: 'Turn a list inside one item into separate items.',
+    howItWorks:
+      'Resolves the array field and creates one output item per entry. Objects keep their fields; simple values become { value }. If the field is not an array, the node stops with a clear error.',
+    code:
+      'server/engine.ts case "core.splitOut" resolves the field expression with resolveValue() and loops entries into items.',
+    outputs: 'main: one item per array entry.',
+    tips: ['Use it after an API list or an Aggregate collect step.', 'The field must be an array, not a JSON string; parse JSON first if needed.'],
+    keywords: ['split', 'array', 'list', 'explode', 'items'],
+  },
+  'core.aggregate': {
+    group: 'Data',
+    summary: 'Collect many items into one result.',
+    howItWorks:
+      'Collect puts every item JSON into one array field. Count returns the number of items. Sum adds a numeric expression. Join builds text from an expression with a separator. First returns the first item. The output field name sets where the result is saved.',
+    code:
+      'server/engine.ts case "core.aggregate" handles modes collect, count, sum, join, and first; sum uses toFiniteNumber() and rounds to 10 decimals; join uses stringifyValue().',
+    outputs: 'main: one item with the result in outputField.',
+    tips: ['Great before sending a digest email or a chat summary.', 'Use Join with {{ $json.title }} to build a bullet list.'],
+    keywords: ['aggregate', 'collect', 'sum', 'count', 'join', 'combine'],
+  },
+
+  'core.limit': {
+    group: 'Data',
+    summary: 'Keep only the first or last items.',
+    howItWorks:
+      'Takes at most Max items from the start or the end of the list. A Max of zero or less returns an empty list.',
+    code:
+      'server/engine.ts case "core.limit" slices inputItems with Array.slice() after clamping max and checking the from setting.',
+    outputs: 'main: up to Max items.',
+    tips: ['Use it to cap API results or top-N lists.', 'Choose Last items to grab the newest entries.'],
+    keywords: ['limit', 'first', 'last', 'top', 'slice', 'take'],
+  },
+  'core.sort': {
+    group: 'Data',
+    summary: 'Order items by any value.',
+    howItWorks:
+      'Resolves the sort expression on each item. Numbers sort numerically and text sorts naturally, ignoring case. Equal values keep their original order. Order controls ascending or descending.',
+    code:
+      'server/engine.ts case "core.sort" maps items to { item, index, key } using resolveValue(), compares with toFiniteNumber() or localeCompare(), and returns items in sorted order.',
+    outputs: 'main: sorted items.',
+    tips: ['Sort by score with descending order for leaderboards.', 'Sort before Limit to get the top items.'],
+    keywords: ['sort', 'order', 'ascending', 'descending', 'rank'],
+  },
+  'core.dedupe': {
+    group: 'Data',
+    summary: 'Drop repeated items based on a value.',
+    howItWorks:
+      'Resolves the compare expression for each item and keeps the first item for each unique value. Objects and arrays are compared by their JSON text; text, numbers, and booleans are compared by type and value.',
+    code:
+      'server/engine.ts case "core.dedupe" builds a Set of keys from resolveValue() results with safeJson() for objects and returns the first item for each key.',
+    outputs: 'main: unique items in their original order.',
+    tips: ['Compare by email or id to remove duplicate leads.', 'Try {{ $json.email }} or {{ $json.id }}.'],
+    keywords: ['dedupe', 'unique', 'duplicates', 'distinct'],
+  },
+  'core.json': {
+    group: 'Data',
+    summary: 'Parse a JSON string or turn a value into JSON text.',
+    howItWorks:
+      'Parse reads a JSON string into a value and saves it in the output field; a non-string value passes through. Stringify converts any value into compact JSON text. The other item fields stay.',
+    code:
+      'server/engine.ts case "core.json" resolves the value with resolveValue(), calls JSON.parse() or JSON.stringify(), and saves the result under outField().',
+    outputs: 'main: each item plus the result in outputField (default "data").',
+    tips: ['Use Parse after a Code or HTTP step that returns a JSON string.', 'Use Stringify before sending an object in a text field.'],
+    keywords: ['json', 'parse', 'stringify', 'encode', 'decode'],
+  },
+  'core.dateTime': {
+    group: 'Core',
+    summary: 'Format, shift, or read the current date and time.',
+    howItWorks:
+      'Format turns a date into text with tokens YYYY, MM, DD, HH, mm, and ss in UTC. Add shifts a date by minutes, hours, days, or weeks and returns an ISO time. Now returns the run start time as ISO. A missing or invalid date stops the node.',
+    code:
+      'server/engine.ts case "core.dateTime" parses the value with new Date(), uses state.runDate for now, formats with token replacement in UTC, and adds unitMs offsets.',
+    outputs: 'main: each item plus the result in outputField (default "date").',
+    tips: ['Formatting uses UTC; check the time for local reports.', 'Add days then Format to build due dates.'],
+    keywords: ['date', 'time', 'format', 'now', 'add', 'timestamp'],
+  },
+  'core.crypto': {
+    group: 'Core',
+    summary: 'Hash text, sign with HMAC, or create a UUID.',
+    howItWorks:
+      'Hash creates a digest of the value with sha256, sha512, sha1, or md5 in hex or base64. HMAC uses a secret and the same algorithms. UUID creates a random identifier per item. The result is saved in the output field.',
+    code:
+      'server/engine.ts case "core.crypto" calls createHash(), createHmac(), or randomUUID() from node:crypto; the browser build aliases node:crypto to src/lib/browser/crypto.ts.',
+    outputs: 'main: each item plus hash, signature, or UUID in outputField.',
+    tips: ['Never store passwords with plain MD5 or SHA; use a real password hash.', 'HMAC helps verify webhook signatures.'],
+    keywords: ['crypto', 'hash', 'hmac', 'sha256', 'md5', 'uuid', 'sign'],
+  },
+  'core.csv': {
+    group: 'Data',
+    summary: 'Parse CSV text into items or turn items into CSV.',
+    howItWorks:
+      'Parse reads CSV text, uses the first row as column names when enabled, handles quotes and commas inside quotes, and emits one item per data row. Stringify collects every key across items as headers, escapes cells, and returns one csv text field.',
+    code:
+      'server/engine.ts case "core.csv" uses parseCsvRows() for parsing and an escapeCell() helper for stringify; values resolve with resolveText().',
+    outputs: 'Parse: one item per row. Stringify: one item with csv text in outputField.',
+    tips: ['CSV parse is handy for form exports and reports.', 'Change the delimiter for semicolon or tab files.'],
+    keywords: ['csv', 'table', 'rows', 'spreadsheet', 'parse', 'export'],
+  },
+  'core.subworkflow': {
+    group: 'Core',
+    summary: 'Run another workflow and use its result.',
+    howItWorks:
+      'Finds another workflow by exact name or ID and runs it for each input item, passing the item as trigger data. Wait for the result controls whether the child output or the original item leaves the node. Nesting is limited to 4 levels and a workflow cannot call itself.',
+    code:
+      'server/engine.ts case "core.subworkflow" resolves the key with resolveText(), calls state.options.resolveWorkflow(), then runWorkflow() with mode "test", depth + 1, and skipErrorWorkflow. A failed child stops the parent with its error.',
+    outputs: 'main: child workflow output items, or the input items when waitForResult is off.',
+    tips: ['Keep shared logic in one workflow and reuse it.', 'Set waitForResult off for fire-and-forget sub-workflows.'],
+    keywords: ['subworkflow', 'sub-workflow', 'child', 'reuse', 'call'],
+  },
+  'core.respond': {
+    group: 'Core',
+    summary: 'Send your own status, headers, and body back to the caller.',
+    howItWorks:
+      'Works with Webhook and Form triggers. Resolves the status code (200 to 599), headers, and body; a JSON body is parsed when valid. The execution stores this response and the trigger route returns it to the caller. Items pass through unchanged.',
+    code:
+      'shared/catalog.ts defines statusCode, body, headers. server/engine.ts case "core.respond" resolves fields, parses JSON bodies, and sets state.executionMeta.response. server/app.ts and src/lib/browser/backend.ts return that response from webhook and form routes.',
+    outputs: 'main: the original input items.',
+    tips: ['Use it on webhook workflows that expect JSON in reply.', 'Status 204 works for empty acknowledgements.'],
+    keywords: ['respond', 'response', 'webhook', 'reply', 'http', 'status'],
+  },
+
+  /* -------------------------------- Actions ------------------------------- */
+  'action.slack': {
+    group: 'Actions',
+    summary: 'Post a message with a Slack incoming webhook.',
+    howItWorks:
+      'For each item it resolves the webhook URL and message text, then POSTs { text } as JSON. Slack formatting such as *bold* and links works in the message. Each output item gains sent: true and channel: slack.',
+    code:
+      'shared/catalog.ts defines webhookUrl and message. server/engine.ts case "action.slack" resolves expressions with resolveText() and calls postJson() with a 30 second timeout; errors include the HTTP status and a short response body.',
+    outputs: 'main: each item plus sent: true and channel: "slack".',
+    tips: ['Create an incoming webhook in your Slack app settings.', 'The webhook URL is a secret; exports strip it when it is in a secret field.'],
+    keywords: ['slack', 'message', 'webhook', 'notify', 'channel', 'chat'],
+  },
+  'action.discord': {
+    group: 'Actions',
+    summary: 'Send a message to a Discord channel webhook.',
+    howItWorks:
+      'Resolves the webhook URL, content, and optional bot name, then POSTs JSON to Discord. Each output item gains sent: true and channel: discord.',
+    code:
+      'server/engine.ts case "action.discord" resolves fields with resolveText() and calls postJson() with { content, username? } and a 30 second timeout.',
+    outputs: 'main: each item plus sent: true and channel: "discord".',
+    tips: ['Server Settings then Integrations then Webhooks creates the URL.', 'Mentions and markdown follow Discord message syntax.'],
+    keywords: ['discord', 'message', 'webhook', 'notify', 'channel', 'chat'],
+  },
+
+  /* ---------------------- Integrations: Google & Apple -------------------- */
+  'app.google-calendar': {
+    group: 'Google',
+    summary: 'List calendars, find events, and create, update, or delete events in Google Calendar.',
+    howItWorks:
+      'Pick an operation, then fill fields such as calendarId, time range, or event details. Bearer token auth uses the OAuth access token from your Google Cloud project; a saved HTTP connection can supply the Authorization header instead. Event list results come back as one item per event with _http.statusCode.',
+    code: integrationCode('google.ts', 'The executor resolves path or query values, sends JSON bodies for create/update, and returns event lists from resultKey "items".'),
+    outputs: 'main: one item per event or calendar, or the API response object with _http.statusCode.',
+    tips: ['OAuth tokens expire in about an hour; paste a fresh one when you get a 401.', 'Enable the Google Calendar API in your Google Cloud project first.'],
+    keywords: ['google', 'calendar', 'events', 'schedule', 'meeting'],
+  },
+  'app.icloud-calendar': {
+    group: 'Apple',
+    summary: 'Read, create, update, and delete events in iCloud Calendar over CalDAV with an Apple ID app-specific password.',
+    howItWorks:
+      'Apple does not use an API key here: sign in with your Apple ID as username and an app-specific password from appleid.apple.com. The node discovers your calendars at caldav.icloud.com, then lists events with a CalDAV REPORT or sends PUT and DELETE requests with iCalendar data. Calendar names match the chosen calendarName.',
+    code: integrationCode('google.ts', 'executeIntegration() hands this service to executeIcloudCalendar() in server/icloud-calendar.ts, which uses davRequest(), discoverCalendars(), ICS helpers (buildEventIcs, parseEventBlock), and basic auth. Because iCloud does not allow browser cross-origin CalDAV requests, use the server edition.'),
+    outputs: 'main: one item per event or the created/updated event with _http.statusCode.',
+    tips: ['Turn on two-factor auth for the Apple ID, then generate an app-specific password.', 'The normal Apple ID password will not work.', 'Use the server edition for iCloud Calendar; browsers block direct CalDAV calls.'],
+    keywords: ['icloud', 'apple', 'calendar', 'caldav', 'app-specific password', 'events'],
+  },
+  'app.gmail': {
+    group: 'Google',
+    summary: 'Send email and read messages through the Gmail API.',
+    howItWorks:
+      'Send builds a MIME message and posts it to Gmail. To, Cc, and From reject line breaks and the subject is flattened to one line to block header injection. List messages returns message summaries and Get message reads one message; results use the Gmail API fields.',
+    code: integrationCode('google.ts', 'Send uses executeGmailSend() in server/integrations.ts, which builds base64url MIME content and calls integrationRequest() to the send endpoint. List and get use the standard executor with resultKey shaping.'),
+    outputs: 'main: sent message details, one item per message, or the message object with _http.statusCode.',
+    tips: ['Use the gmail.send scope for sending and gmail.readonly for reading.', 'Tokens from the OAuth Playground last about an hour.'],
+    keywords: ['gmail', 'email', 'send', 'google', 'mail', 'inbox'],
+  },
+  'app.google-sheets': {
+    group: 'Google',
+    summary: 'Read, append, update, and clear rows in Google Sheets.',
+    howItWorks:
+      'Give the spreadsheetId and A1 range. Read range returns rows; Append row adds values; Update range overwrites cells; Clear range removes values. Values are edited as JSON arrays in the node settings.',
+    code: integrationCode('google.ts', 'Operations call the Sheets v4 endpoints under spreadsheets; request bodies send the values field and responses are shaped by the executor.'),
+    outputs: 'main: spreadsheet response fields such as values or updatedCells, with _http.statusCode.',
+    tips: ['Enable the Google Sheets API and use the spreadsheets scope.', 'Share the sheet with the Google account that created the token.'],
+    keywords: ['google', 'sheets', 'spreadsheet', 'rows', 'table', 'append'],
+  },
+  'app.google-drive': {
+    group: 'Google',
+    summary: 'Find files, read file details, create folders, and delete files in Google Drive.',
+    howItWorks:
+      'List files searches Drive with an optional query, page size, and order; Get file reads metadata; Create folder makes a new directory; Delete file sends a file to trash. File lists come back as one item per file.',
+    code: integrationCode('google.ts', 'List uses resultKey "files" with emitArray; create and delete target the Drive v3 files endpoints. File ids resolve through path placeholders.'),
+    outputs: 'main: one item per file or the file/folder object with _http.statusCode.',
+    tips: ['Enable the Google Drive API.', 'Use drive.file scope for files the app creates or opens.'],
+    keywords: ['google', 'drive', 'files', 'folder', 'storage', 'upload'],
+  },
+  'app.google-tasks': {
+    group: 'Google',
+    summary: 'List, create, and complete tasks in Google Tasks.',
+    howItWorks:
+      'List tasks reads items from a task list; Create task adds a task with title, notes, and due date; Complete task marks a task done. Task lists default to the primary list when taskListId is empty.',
+    code: integrationCode('google.ts', 'Operations call the Tasks v1 API; list uses resultKey "items", create posts a JSON task, and complete patches the task status.'),
+    outputs: 'main: one item per task or the task object with _http.statusCode.',
+    tips: ['Enable the Google Tasks API.', 'Use RFC 3339 due dates such as 2026-12-31T00:00:00Z.'],
+    keywords: ['google', 'tasks', 'todo', 'to-do', 'checklist'],
+  },
+  'app.google-contacts': {
+    group: 'Google',
+    summary: 'List and create people in Google Contacts.',
+    howItWorks:
+      'List contacts reads connections from the People API; Create contact adds a person from first name, last name, email, and phone. List results come back as one item per contact.',
+    code: integrationCode('google.ts', 'Operations call the People API people/me/connections and people endpoints; request bodies map the fields into names, emailAddresses, and phoneNumbers arrays.'),
+    outputs: 'main: one item per contact or the created person with _http.statusCode.',
+    tips: ['Enable the People API.', 'Use the contacts.readonly scope for listing or contacts scope for creating.'],
+    keywords: ['google', 'contacts', 'people', 'address book', 'person'],
+  },
+
+  /* ---------------------- Integrations: Microsoft & work ---------------- */
+  'app.outlook': {
+    group: 'Microsoft',
+    summary: 'Read mail, send email, and manage calendar events with Microsoft Outlook.',
+    howItWorks:
+      'Uses Microsoft Graph with a bearer access token from your Entra app registration. List messages reads the mailbox, Send mail posts a message, and the calendar operations read or create events. Message and event lists become one item per record.',
+    code: integrationCode('microsoft.ts', 'Operations call Graph v1.0 endpoints under /me; list operations use resultKey "value" with emitArray and send requests post JSON bodies.'),
+    outputs: 'main: one item per message or event, or the Graph response object with _http.statusCode.',
+    tips: ['Grant delegated permissions such as Mail.ReadWrite, Mail.Send, and Calendars.ReadWrite.', 'Graph tokens expire in about an hour.'],
+    keywords: ['outlook', 'microsoft', 'email', 'mail', 'calendar', 'graph'],
+  },
+  'app.microsoft-teams': {
+    group: 'Microsoft',
+    summary: 'List teams and send a message to a Microsoft Teams channel.',
+    howItWorks:
+      'List teams reads the teams you belong to. Send channel message posts a message to the given teamId and channelId using Microsoft Graph with your bearer token.',
+    code: integrationCode('microsoft.ts', 'List uses resultKey "value" against /me/joinedTeams; send posts to /teams/{teamId}/channels/{channelId}/messages with a JSON body.'),
+    outputs: 'main: one item per team or the sent message object with _http.statusCode.',
+    tips: ['You need the team and channel IDs; use List teams first.', 'Channel messages need the ChannelMessage.Send permission and access to the team.'],
+    keywords: ['microsoft', 'teams', 'channel', 'message', 'chat', 'graph'],
+  },
+  'app.notion': {
+    group: 'Business',
+    summary: 'Search pages, query databases, create pages, read pages, and append text blocks in Notion.',
+    howItWorks:
+      'Uses an internal integration secret with the Notion-Version header that the node adds. Share each target page or database with the integration in Notion, or the API returns not found. Query database filters become one item per page; search returns matching pages and databases.',
+    code: integrationCode('microsoft.ts', 'Operations call Notion API v1 endpoints (search, databases/{id}/query, pages, blocks/{id}/children). The definition sets the Notion-Version header and JSON body templates; resultKey shapes page lists.'),
+    outputs: 'main: one item per page, or the page or block object with _http.statusCode.',
+    tips: ['Create the integration at notion.so/my-integrations and copy the secret.', 'In Notion open the page or database menu, choose Connections, and add your integration.'],
+    keywords: ['notion', 'database', 'page', 'wiki', 'notes', 'blocks'],
+  },
+  'app.airtable': {
+    group: 'Business',
+    summary: 'List, create, update, and delete records in an Airtable base table.',
+    howItWorks:
+      'Give baseId and tableId (or table name). List records supports filter formulas, view, and max records; create and update take JSON fields; delete removes a record. List results become one item per record with its fields.',
+    code: integrationCode('microsoft.ts', 'Operations call https://api.airtable.com/v0/{baseId}/{tableId}; list uses resultKey "records", create/update send a fields object, and delete targets a record id.'),
+    outputs: 'main: one item per record or the record object with _http.statusCode.',
+    tips: ['Create a personal access token with data.records:read and data.records:write scopes.', 'Find record ids by listing records first.'],
+    keywords: ['airtable', 'database', 'records', 'table', 'rows', 'crm'],
+  },
+  'app.trello': {
+    group: 'Business',
+    summary: 'List boards and cards, create cards, move cards, and comment on cards in Trello.',
+    howItWorks:
+      'Trello uses no Authorization header: the API key and token are passed as query parameters. List boards finds your boards, list cards reads a list, create adds a card, move changes idList, and comment posts a reply.',
+    code: integrationCode('microsoft.ts', 'The definition auth is none and shared apiKey and token fields are sent as query parameters by the executor (query mapping in shared/integrations/microsoft.ts). List cards uses resultKey shaping.'),
+    outputs: 'main: one item per board or card, or the created/updated card object with _http.statusCode.',
+    tips: ['Get your API key and token from trello.com/app-key and the authorize link.', 'Copy the listId from the board URL or a list request.'],
+    keywords: ['trello', 'board', 'cards', 'kanban', 'project', 'tasks'],
+  },
+  'app.asana': {
+    group: 'Business',
+    summary: 'List workspaces, projects, and tasks, and create or complete tasks in Asana.',
+    howItWorks:
+      'Uses a personal access token as a bearer token. List workspaces and projects find IDs; list tasks reads tasks in a project; create task adds a task with name, notes, and due date; complete task marks it done.',
+    code: integrationCode('microsoft.ts', 'Operations call Asana API 1.0 endpoints under workspaces, projects, and tasks; list operations read the data array through resultKey and create/update send JSON data objects.'),
+    outputs: 'main: one item per workspace, project, or task, or the saved task with _http.statusCode.',
+    tips: ['Create a personal access token in the Asana developer console.', 'List workspaces first to get the workspaceId and projectId.'],
+    keywords: ['asana', 'tasks', 'project', 'workspace', 'todo'],
+  },
+  'app.clickup': {
+    group: 'Business',
+    summary: 'List, create, and update tasks and add comments in ClickUp.',
+    howItWorks:
+      'Uses a personal API token as a bearer token. List tasks reads a list; create task adds a task to listId; update task changes name, description, assignees, or status; add comment posts a comment on a task.',
+    code: integrationCode('microsoft.ts', 'Operations call ClickUp API v2 endpoints under list and task; create and update send JSON bodies and comments post to the task comment endpoint.'),
+    outputs: 'main: one item per task, or the created/updated task or comment with _http.statusCode.',
+    tips: ['Find your token in ClickUp Settings then Apps.', 'Get listId from the list URL or a list request.'],
+    keywords: ['clickup', 'tasks', 'list', 'project', 'comments'],
+  },
+
+  /* ------------------------ Integrations: dev & commerce ---------------- */
+  'app.github': {
+    group: 'Developer tools',
+    summary: 'Read a repository, list issues and pull requests, create issues, and comment on issues on GitHub.',
+    howItWorks:
+      'Uses a personal access token as a bearer token against api.github.com. Give owner and repo names. List operations accept state, labels, and perPage; create issue and comment post JSON. Issue and pull request lists become one item per record.',
+    code: integrationCode('dev.ts', 'Operations call GitHub REST endpoints under /repos/{owner}/{repo}; list issues and pull requests use resultKey shaping, and writes send JSON bodies.'),
+    outputs: 'main: one item per issue or pull request, or the repository, issue, or comment object with _http.statusCode.',
+    tips: ['Use a fine-grained token limited to the repos you need.', 'For private repos grant contents or issues read and write access.'],
+    keywords: ['github', 'repo', 'issues', 'pull requests', 'git', 'code'],
+  },
+  'app.gitlab': {
+    group: 'Developer tools',
+    summary: 'List projects and issues, create issues, and list merge requests on GitLab.',
+    howItWorks:
+      'GitLab uses a header token instead of a bearer header. Search lists projects you are a member of, project issues and merge requests read a project, and create issue posts a title and description.',
+    code: integrationCode('dev.ts', 'The definition auth kind is header, so the executor adds your token in GitLab\'s PRIVATE-TOKEN header. Operations call https://gitlab.com/api/v4 endpoints and list results shape one item per record.'),
+    outputs: 'main: one item per project, issue, or merge request, or the created issue with _http.statusCode.',
+    tips: ['Create a personal access token with the api or read_api scope.', 'Use the numeric project id from the project page.'],
+    keywords: ['gitlab', 'repo', 'issues', 'merge requests', 'git', 'devops'],
+  },
+  'app.linear': {
+    group: 'Developer tools',
+    summary: 'List recent issues and create issues in Linear.',
+    howItWorks:
+      'Uses a Linear API key as a bearer token against the GraphQL endpoint at api.linear.app/graphql. The node builds GraphQL queries and mutations, passes first, teamId, title, and description, and returns issue nodes as items.',
+    code: integrationCode('dev.ts', 'Operations send GraphQL request bodies to /graphql; response resultKey extracts the issue list or created issue from the data object.'),
+    outputs: 'main: one item per issue, or the created issue object with _http.statusCode.',
+    tips: ['Create a personal API key under Settings, Security and Access.', 'Get teamId from a team URL or the team settings.'],
+    keywords: ['linear', 'issues', 'graphql', 'project', 'tracker'],
+  },
+  'app.jira': {
+    group: 'Developer tools',
+    summary: 'Search issues with JQL, create issues, and add comments in Jira.',
+    howItWorks:
+      'Uses basic auth with your Atlassian account email as username and an API token as password, plus a siteUrl such as https://your-domain.atlassian.net. Search issues runs JQL, create issue needs projectKey and issueType, and add comment posts a comment on issueKey.',
+    code: integrationCode('dev.ts', 'The definition auth kind is basic and baseUrlField siteUrl sets the tenant host. Operations call Jira REST API endpoints under /rest/api; search shapes the issues array into items.'),
+    outputs: 'main: one item per issue, or the created issue or comment with _http.statusCode.',
+    tips: ['Create an API token at id.atlassian.com under Security, API tokens.', 'Check the project key and issue type names in your Jira site.'],
+    keywords: ['jira', 'atlassian', 'issues', 'jql', 'tickets', 'project'],
+  },
+  'app.stripe': {
+    group: 'Business',
+    summary: 'List customers, charges, and invoices, and create customers or payment intents in Stripe.',
+    howItWorks:
+      'Uses your Stripe secret or restricted key as a bearer token against api.stripe.com/v1. Amounts are in the smallest currency unit, for example cents for USD. Create operations send form-encoded bodies when the operation defines contentType form; lists become one item per record.',
+    code: integrationCode('dev.ts', 'Operations call Stripe v1 endpoints such as /customers, /charges, /payment_intents, and /invoices; the executor encodes form bodies when operation.contentType is form and uses resultKey shaping for list responses.'),
+    outputs: 'main: one item per customer, charge, or invoice, or the created object with _http.statusCode.',
+    tips: ['Start with test-mode keys (sk_test_ or rk_test_).', 'Use a restricted key with only the permissions the workflow needs.'],
+    keywords: ['stripe', 'payments', 'customers', 'invoices', 'billing', 'charges'],
+  },
+  'app.shopify': {
+    group: 'Business',
+    summary: 'Read orders, list products, and create products in a Shopify store through the Admin API.',
+    howItWorks:
+      'Uses header auth with a custom app Admin API access token. Set baseUrl to your store Admin API URL (the default shows the api version) and pass optional status, limit, orderId, or product fields. Product lists become one item per product.',
+    code: integrationCode('dev.ts', 'The definition auth kind is header and baseUrlField baseUrl sets your store host. Operations call Admin API endpoints under orders.json and products.json; JSON bodies create products and resultKey shapes product lists.'),
+    outputs: 'main: one item per order or product, or the created product with _http.statusCode.',
+    tips: ['Create a custom app in Shopify Admin and copy the Admin API access token.', 'Update the API version in baseUrl when Shopify retires an old version.'],
+    keywords: ['shopify', 'store', 'orders', 'products', 'commerce', 'ecommerce'],
+  },
+  'app.hubspot': {
+    group: 'Business',
+    summary: 'List, create, and update contacts and create deals in HubSpot CRM.',
+    howItWorks:
+      'Uses a private app access token as a bearer token against api.hubapi.com. List contacts reads records; create contact adds email, names, and phone; update contact changes fields by contactId; create deal adds a deal with name, amount, stage, and close date.',
+    code: integrationCode('dev.ts', 'Operations call HubSpot CRM v3 objects endpoints under /crm/v3/objects/contacts and /deals; list results come from resultKey shaping and write operations send a properties JSON object.'),
+    outputs: 'main: one item per contact, or the created or updated contact or deal with _http.statusCode.',
+    tips: ['Create a private app in HubSpot with crm.objects.contacts and crm.objects.deals scopes.', 'Get contactId from a list request.'],
+    keywords: ['hubspot', 'crm', 'contacts', 'deals', 'sales', 'marketing'],
+  },
+
+  /* ----------------- Integrations: CRM, support, messaging --------------- */
+  'app.salesforce': {
+    group: 'Business',
+    summary: 'Run SOQL queries and read, create, or update records in Salesforce.',
+    howItWorks:
+      'Set instanceUrl to your Salesforce site URL and paste an OAuth access token. Query runs SOQL and returns records as items; get record reads one record; create and update accept a sobject name, recordId, and a JSON fields object. Tokens expire, so refresh the token when calls return 401.',
+    code: integrationCode('other.ts', 'The executor resolves instanceUrl through baseUrlField and calls REST endpoints under /services/data; query shapes the records array and create/update send JSON fields.'),
+    outputs: 'main: one item per record, or the record object with _http.statusCode.',
+    tips: ['Use a connected app or an OAuth flow to get the access token and instance URL.', 'Grant only the scopes and object permissions the workflow needs.'],
+    keywords: ['salesforce', 'crm', 'soql', 'records', 'leads', 'accounts'],
+  },
+  'app.zendesk': {
+    group: 'Business',
+    summary: 'List, create, and update support tickets in Zendesk.',
+    howItWorks:
+      'Uses basic auth with your agent email as username, an API token as password, and the subdomain for your Zendesk host. List tickets supports status filters; create and update tickets take subject, comment, and priority, with ticketId for updates.',
+    code: integrationCode('other.ts', 'The definition auth kind is basic and baseUrlFields maps subdomain into the host. Operations call Support API v2 endpoints under /api/v2/tickets; list results shape the tickets array.'),
+    outputs: 'main: one item per ticket, or the created or updated ticket with _http.statusCode.',
+    tips: ['Create an API token in the Zendesk Admin Center and keep token access enabled.', 'Use the subdomain only, for example acme for acme.zendesk.com.'],
+    keywords: ['zendesk', 'support', 'tickets', 'helpdesk', 'customers'],
+  },
+
+  /* --------------------- Integrations: communication --------------------- */
+  'app.telegram': {
+    group: 'Communication',
+    summary: 'Send messages and photos, and read updates, through a Telegram bot.',
+    howItWorks:
+      'Uses a bot token from BotFather in the API URL and no auth header. Send message posts text to a chatId with optional parse mode; send photo posts a photo URL and caption; get updates reads recent updates so you can find a chat id.',
+    code: integrationCode('other.ts', 'The definition keeps auth none and its baseUrl is https://api.telegram.org/bot{token}, so baseUrlFields fills the bot token into the URL. Operations call the Bot API methods sendMessage, sendPhoto, and getUpdates.'),
+    outputs: 'main: one item per update or the sent message result with _http.statusCode.',
+    tips: ['Create a bot with BotFather and copy the token it gives you.', 'Send your bot a message, then run Get recent updates to find chatId.'],
+    keywords: ['telegram', 'bot', 'message', 'chat', 'photo', 'notification'],
+  },
+  'app.twilio': {
+    group: 'Communication',
+    summary: 'Send SMS messages and list recent messages with Twilio.',
+    howItWorks:
+      'Uses basic auth with your Account SID as username and Auth Token as password. Send SMS takes a from number and to number plus message text; list messages returns recent messages, one item per message.',
+    code: integrationCode('other.ts', 'The definition auth kind is basic. Operations call the Twilio API 2010-04-01 endpoints under Accounts; send uses a form body and list results shape the messages array.'),
+    outputs: 'main: one item per message, or the sent message object with _http.statusCode.',
+    tips: ['Verify the from number or sender in the Twilio console first.', 'Trial accounts can only text verified numbers.'],
+    keywords: ['twilio', 'sms', 'text', 'phone', 'message'],
+  },
+  'app.whatsapp': {
+    group: 'Communication',
+    summary: 'Send WhatsApp messages through the Meta WhatsApp Cloud API.',
+    howItWorks:
+      'Uses a Meta access token as a bearer token plus your phoneNumberId. Send message posts text to the recipient to number. Business rules apply: replies within the 24-hour customer service window work with free-form text; outside it you need an approved template.',
+    code: integrationCode('other.ts', 'Operations call https://graph.facebook.com/v21.0/{phoneNumberId}/messages with a JSON body that contains messaging_product, to, type, and text.'),
+    outputs: 'main: the message API response with _http.statusCode, including the message id.',
+    tips: ['Create a Meta app, add the WhatsApp product, and copy the phone number ID and token.', 'Start with Meta test numbers before connecting a real business number.'],
+    keywords: ['whatsapp', 'meta', 'message', 'chat', 'phone', 'cloud api'],
+  },
+  'app.dropbox': {
+    group: 'Business',
+    summary: 'List folders, create folders, and read file metadata in Dropbox.',
+    howItWorks:
+      'Uses a Dropbox access token as a bearer token. List folder reads entries in a folder path, create folder adds a new folder, and get metadata reads info about a file or folder. Folder paths use Dropbox path format such as /Work. Folder lists become one item per entry.',
+    code: integrationCode('other.ts', 'Operations call Dropbox API v2 endpoints such as files/list_folder, files/create_folder_v2, and files/get_metadata with JSON request bodies; results are shaped by resultKey.'),
+    outputs: 'main: one item per folder entry, or the folder or metadata object with _http.statusCode.',
+    tips: ['Generate an access token in the Dropbox App Console with files.metadata.read and files.content.write scopes.', 'Short-lived tokens expire; generate a new one when calls fail with 401.'],
+    keywords: ['dropbox', 'files', 'folder', 'storage', 'upload', 'cloud'],
+  },
+  'app.zoom': {
+    group: 'Business',
+    summary: 'List, create, read, and delete Zoom meetings.',
+    howItWorks:
+      'Uses a Zoom access token as a bearer token against api.zoom.us/v2. List meetings reads meetings for the user; create meeting takes topic, start time, duration, timezone, and agenda; get and delete use meetingId.',
+    code: integrationCode('other.ts', 'Operations call Zoom API v2 endpoints under /users/me/meetings and /meetings/{meetingId}; lists shape the meetings array and create sends a JSON body.'),
+    outputs: 'main: one item per meeting, or the meeting object with _http.statusCode.',
+    tips: ['Create a Server-to-Server OAuth or general app in the Zoom App Marketplace to get tokens.', 'Access tokens expire quickly; paste a fresh token for each run.'],
+    keywords: ['zoom', 'meetings', 'video', 'calendar', 'schedule'],
+  },
+  'app.calendly': {
+    group: 'Business',
+    summary: 'Read your Calendly profile, scheduled events, and event invitees.',
+    howItWorks:
+      'Uses a Calendly personal access token as a bearer token. Get current user returns your user and organization URIs; list events filters by user, status, and time range; list invitees reads the people on one event using eventUuid.',
+    code: integrationCode('other.ts', 'Operations call Calendly API v2 endpoints under /users/me, /scheduled_events, and /scheduled_events/{uuid}/invitees; list results shape the collection array.'),
+    outputs: 'main: your user object or one item per scheduled event or invitee with _http.statusCode.',
+    tips: ['Create a personal access token under Integrations, API and webhooks.', 'Copy the event UUID from a scheduled events list request.'],
+    keywords: ['calendly', 'calendar', 'booking', 'events', 'invitees', 'scheduling'],
+  },
+
+  /* -------------------- Integrations: no key needed ---------------------- */
+  'app.open-meteo': {
+    group: 'No key needed',
+    summary: 'Get current weather and hourly forecasts from Open-Meteo. No API key needed.',
+    howItWorks:
+      'Pass latitude and longitude plus a forecast day count. Current weather returns temperature, wind, and conditions; hourly forecast returns hourly values. No auth or saved connection is required.',
+    code: integrationCode('other.ts', 'The definition auth kind is none and operations call https://api.open-meteo.com/v1/forecast with query parameters built from the latitude, longitude, and forecastDays fields.'),
+    outputs: 'main: the weather response object with _http.statusCode.',
+    tips: ['Find coordinates from any map service or city page.', 'Open-Meteo allows public non-commercial use; check its terms for heavy use.'],
+    keywords: ['weather', 'forecast', 'open-meteo', 'temperature', 'rain', 'no key'],
+  },
+  'app.hackernews': {
+    group: 'No key needed',
+    summary: 'Read Hacker News top stories and item details from the free Firebase API. No API key needed.',
+    howItWorks:
+      'Top story IDs returns a list of numeric IDs, cut to your limit. Get story or comment reads one item by itemId and returns its title, score, URL, and other fields. No auth is required.',
+    code: integrationCode('other.ts', 'The definition auth kind is none. Operations call https://hacker-news.firebaseio.com/v0/topstories.json and /item/{itemId}.json; top stories can emit one item per ID.'),
+    outputs: 'main: one item per story ID, or the story or comment object with _http.statusCode.',
+    tips: ['Use Top story IDs with limit 3, then Get story or comment with {{ $json.value }} in a Code note or HTTP step.', 'The API is public and free.'],
+    keywords: ['hacker news', 'news', 'stories', 'tech', 'firebase', 'no key'],
+  },
+};
+
+/** Build field docs from the catalog definition so labels never drift from the editor. */
+function fieldsFromCatalog(def: NodeTypeDef): NodeDocField[] {
+  const seen = new Set<string>();
+  const fields: NodeDocField[] = [];
+  for (const field of def.fields ?? []) {
+    if (seen.has(field.key)) continue;
+    seen.add(field.key);
+    fields.push({
+      key: field.key,
+      label: field.label,
+      ...(field.help ? { description: field.help } : {}),
+      ...(field.required ? { required: true } : {}),
+    });
+  }
+  return fields;
+}
+
+const CUSTOM_DOC: NodeDocEntry = {
+  type: 'custom',
+  name: 'Custom API node',
+  category: 'custom',
+  categoryLabel: CATEGORY_LABEL.custom,
+  group: 'Custom API',
+  summary: 'Turn any HTTP API into a reusable node with your own fields, auth, and result shaping.',
+  howItWorks:
+    'Build a definition on the Custom API page: method, URL, optional JSON headers, query, and body templates, auth, result key, and custom fields. Values in node settings fill {fieldKey} placeholders: URL values are URL-encoded, exact JSON string placeholders keep their type, and embedded placeholders become text. Expressions like {{ $json.name }} also work and resolve first. Auth options add token, username, or password fields to the node settings; those secrets are stripped from exports. A copy of the definition is embedded in each workflow node as customDef, so downloads, versions, and imports keep working even if the saved definition is renamed or deleted.',
+  code:
+    'shared/custom-nodes.ts validates definitions (normalizeCustomNodeInput) and builds the catalog node (customNodeTypeDef) with type custom.<id>. server/engine.ts default branch routes custom.* nodes to executeCustomNode() in server/custom-nodes.ts, which resolves fieldValues(), applies auth in applyAuth(), replaces {placeholders} with replaceUrlPlaceholders() and replaceTreePlaceholders(), sends requests via customRequest() with a 30 second timeout, and shapes outputs with getDotted(resultKey). src/pages/CustomApi.tsx edits definitions and src/lib/browser/backend.ts stores them locally in the browser edition.',
+  fields: [
+    { key: 'name', label: 'Name', required: true },
+    { key: 'id', label: 'Node ID', description: 'Slug used in the node type custom.<id>.', required: true },
+    { key: 'description', label: 'Description' },
+    { key: 'method', label: 'Method', description: 'GET, POST, PUT, PATCH, or DELETE.' },
+    { key: 'url', label: 'API URL', description: 'Supports {fieldKey} placeholders and {{ expressions }}.', required: true },
+    { key: 'auth', label: 'Auth type', description: 'none, bearer token, API key header, or basic auth.' },
+    { key: 'authHeader', label: 'Auth header name', description: 'Used when auth is header; defaults to X-API-Key.' },
+    { key: 'token', label: 'API token', description: 'Added to node settings for bearer or header auth; stripped from exports.' },
+    { key: 'username', label: 'Username', description: 'Added to node settings for basic auth.' },
+    { key: 'password', label: 'Password', description: 'Added to node settings for basic auth; stripped from exports.' },
+    { key: 'headers', label: 'Headers JSON' },
+    { key: 'query', label: 'Query JSON' },
+    { key: 'body', label: 'Body' },
+    { key: 'contentType', label: 'Body type', description: 'json, form, or none.' },
+    { key: 'resultKey', label: 'Result key', description: 'Dotted path in the JSON response; arrays become one item per entry.' },
+    { key: 'fields', label: 'Fields', description: 'Custom settings fields shown in the inspector.' },
+  ],
+  outputs: 'main: one item per record for array results, or the response object with _http.statusCode.',
+  tips: [
+    'Keep API keys and passwords in node settings, not in the URL or body template.',
+    'Use {itemId} in the URL for values from node settings and {{ $json.id }} for values from earlier steps.',
+    'Test a new node in a small workflow before adding it to a large one.',
+  ],
+  keywords: ['custom', 'api', 'http', 'node', 'builder', 'own node', 'webhook', 'rest'],
+};
+
+/** One entry for every catalog node (built-ins then integrations), plus the custom API entry. */
+export const NODE_DOCS: NodeDocEntry[] = [
+  ...NODE_TYPES.map((def): NodeDocEntry => {
+    const text = DOC_TEXT[def.type];
+    if (!text) {
+      throw new Error(`Missing node documentation for ${def.type}. Add it to DOC_TEXT in shared/node-docs.ts.`);
+    }
+    const isIntegration = def.type.startsWith('app.');
+    const category: NodeDocCategory = isIntegration ? 'integration' : (def.category as NodeDocCategory);
+    const fields = fieldsFromCatalog(def);
+    const extraFields = text.extraFields ?? [];
+    const seen = new Set(fields.map((field) => field.key));
+    for (const field of extraFields) {
+      if (!seen.has(field.key)) {
+        fields.push(field);
+        seen.add(field.key);
+      }
+    }
+    return {
+      type: def.type,
+      name: def.label,
+      category,
+      categoryLabel: CATEGORY_LABEL[category],
+      group: text.group,
+      summary: text.summary,
+      howItWorks: text.howItWorks,
+      code: text.code,
+      fields,
+      outputs: text.outputs,
+      tips: text.tips,
+      keywords: [...new Set([...text.keywords, def.type, def.label.toLowerCase()])],
+    };
+  }),
+  CUSTOM_DOC,
+];
+
+export function getNodeDoc(type: string): NodeDocEntry | undefined {
+  return NODE_DOCS.find((entry) => entry.type === type);
+}

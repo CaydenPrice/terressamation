@@ -3,7 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { createHash, createHmac, randomUUID } from '../src/lib/browser/crypto';
 import { BrowserBackend, BROWSER_EDITION_VERSION } from '../src/lib/browser/backend';
 import { memoryStorage } from '../src/lib/browser/store';
-import type { Execution, ExecutionSummary, Variable, Workflow, WorkflowVersionSummary } from '../shared/types';
+import type {
+  ApiKeyCreated,
+  ApiKeyMeta,
+  CredentialMeta,
+  Execution,
+  ExecutionSummary,
+  Variable,
+  Workflow,
+  WorkflowVersionSummary,
+} from '../shared/types';
 
 describe('browser crypto stand-in', () => {
   const samples = ['', 'hello', 'Terressamation — free AI automations', 'a'.repeat(1000), 'ünïcødé ✓', '<tag>&"quote"'];
@@ -138,12 +147,30 @@ describe('browser backend', () => {
     expect(after.variables).toHaveLength(0);
   });
 
-  it('explains that saved connections and API keys need the self-hosted server', async () => {
-    const { backend } = makeBackend();
+  it('keeps saved connections and local API keys in this browser only', async () => {
+    const { storage, backend } = makeBackend();
     await expect(backend.request('GET', '/api/credentials')).resolves.toEqual({ credentials: [] });
-    await expect(backend.request('POST', '/api/credentials', { name: 'Key' })).rejects.toThrow(/self-hosted server/);
-    await expect(backend.request('GET', '/api/api-keys')).resolves.toEqual({ keys: [] });
-    await expect(backend.request('POST', '/api/api-keys', { name: 'Key' })).rejects.toThrow(/self-hosted server/);
+    const created = (await backend.request('POST', '/api/credentials', {
+      name: 'Model key',
+      type: 'ai-openai',
+      data: { apiKey: 'sk-local-secret-1234' },
+    })) as { credential: CredentialMeta };
+    expect(created.credential.hint).toBe('••••1234');
+    const listed = (await backend.request('GET', '/api/credentials')) as { credentials: CredentialMeta[] };
+    expect(listed.credentials).toHaveLength(1);
+    expect(JSON.stringify(listed)).not.toContain('sk-local-secret');
+    expect(storage.getItem('terressamation.browser.v1') ?? '').toContain('Model key');
+    await expect(
+      backend.request('POST', '/api/credentials', { name: 'Bad', type: 'ai-openai', data: {} }),
+    ).rejects.toMatchObject({ status: 400 });
+
+    const key = (await backend.request('POST', '/api/api-keys', { name: 'Local script' })) as ApiKeyCreated;
+    expect(key.key).toMatch(/^trm_/);
+    expect(storage.getItem('terressamation.browser.v1') ?? '').not.toContain(key.key);
+    const keys = (await backend.request('GET', '/api/api-keys')) as { keys: ApiKeyMeta[] };
+    expect(keys.keys.map((item) => item.name)).toEqual(['Local script']);
+    await backend.request('DELETE', `/api/api-keys/${key.meta.id}`);
+    expect(((await backend.request('GET', '/api/api-keys')) as { keys: ApiKeyMeta[] }).keys).toEqual([]);
   });
 
   it('persists data in storage between loads', async () => {

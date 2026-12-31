@@ -7,9 +7,10 @@ import type {
   WorkflowInput,
   WorkflowNode,
 } from '../../../shared/types';
-import { newId } from '../../../shared/catalog';
-import { blankWorkflow, getTemplate, instantiateTemplate } from '../../../shared/templates';
+import { NODE_TYPES, newId } from '../../../shared/catalog';
+import { TEMPLATES, blankWorkflow, getTemplate, instantiateTemplate } from '../../../shared/templates';
 import { runWorkflow } from '../../../server/engine';
+import { completeChat } from '../../../server/ai';
 import {
   BrowserInputError,
   BrowserStore,
@@ -17,7 +18,7 @@ import {
   type StorageLike,
 } from './store';
 
-export const BROWSER_EDITION_VERSION = '1.6.0';
+export const BROWSER_EDITION_VERSION = '1.7.0';
 const STORAGE_KEY = 'terressamation.browser.v1';
 
 export class BrowserRequestError extends Error {
@@ -31,10 +32,24 @@ export class BrowserRequestError extends Error {
   }
 }
 
-const SERVER_ONLY_CONNECTIONS =
-  'Saved connections need the self-hosted server. The browser edition runs on Demo AI and needs no keys.';
-const SERVER_ONLY_API_KEYS =
-  'REST API keys need the self-hosted server. The browser edition has no public API.';
+/** Wrap global fetch so browsers keep `this` bound to the global object. */
+const browserFetch: typeof fetch = (input, init) => fetch(input, init);
+
+function normalizeHeaderMap(headers: Record<string, string> | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!headers || typeof headers !== 'object') return out;
+  for (const [key, value] of Object.entries(headers)) {
+    if (typeof value === 'string') out[key.toLowerCase()] = value;
+  }
+  return out;
+}
+
+function safeEqualText(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
 
 const FORM_FIELD_TYPES: FormFieldType[] = ['text', 'email', 'textarea', 'number', 'select', 'checkbox'];
 const DEFAULT_FORM_FIELDS: FormFieldDef[] = [
@@ -408,7 +423,7 @@ export class BrowserBackend {
 
     const execution = await runWorkflow(workflow, {
       ...options,
-      credentials: {},
+      credentials: this.store.getCredentialSecrets(),
       variables,
       resolveWorkflow,
     });
@@ -428,7 +443,7 @@ export class BrowserBackend {
         try {
           const handlerExecution = await runWorkflow(handler, {
             mode: 'error',
-            credentials: {},
+            credentials: this.store.getCredentialSecrets(),
             variables,
             resolveWorkflow,
             fetchImpl: options.fetchImpl,
@@ -452,6 +467,15 @@ export class BrowserBackend {
     return execution;
   }
 
+  /** Run a schedule trigger locally (used by the browser scheduler while the site is open). */
+  async runScheduled(workflowId: string, nodeId: string): Promise<Execution | null> {
+    const workflow = this.store.getWorkflow(workflowId);
+    if (!workflow) return null;
+    const node = workflow.nodes.find((item) => item.id === nodeId && item.type === 'trigger.schedule' && !item.disabled);
+    if (!node) return null;
+    return this.runWithStore(workflow, { mode: 'schedule', startNodeId: nodeId });
+  }
+
   private findActiveTrigger(
     type: string,
     publicPath: string,
@@ -466,12 +490,18 @@ export class BrowserBackend {
     return undefined;
   }
 
-  async request(method: string, rawPath: string, rawBody: unknown = undefined): Promise<unknown> {
+  async request(
+    method: string,
+    rawPath: string,
+    rawBody: unknown = undefined,
+    options?: { headers?: Record<string, string> },
+  ): Promise<unknown> {
     const upper = method.toUpperCase();
     const url = new URL(rawPath, 'https://browser.terressamation.local');
     const pathname = url.pathname;
     const query = url.searchParams;
     const body: Record<string, unknown> = isRecord(rawBody) ? rawBody : {};
+    const headers = normalizeHeaderMap(options?.headers);
 
     if (pathname === '/api/health') {
       return { ok: true, service: 'terressamation', version: BROWSER_EDITION_VERSION, time: new Date().toISOString() };
@@ -487,7 +517,7 @@ export class BrowserBackend {
     await this.ensureSeeded();
 
     try {
-      return await this.route(upper, pathname, query, body);
+      return await this.route(upper, pathname, query, body, headers);
     } catch (err) {
       if (err instanceof BrowserRequestError) throw err;
       if (err instanceof BrowserInputError) throw new BrowserRequestError(err.message, 400);
@@ -500,6 +530,7 @@ export class BrowserBackend {
     pathname: string,
     query: URLSearchParams,
     body: Record<string, unknown>,
+    headers: Record<string, string>,
   ): Promise<unknown> {
     const segments = pathname
       .split('/')
@@ -519,23 +550,60 @@ export class BrowserBackend {
     if (area === 'custom-nodes') return this.customNodeRoutes(method, rest, body);
     if (area === 'executions') return this.executionRoutes(method, rest, query, body);
     if (area === 'variables') return this.variableRoutes(method, rest, body);
-    if (area === 'credentials') {
-      if (rest.length === 0 && method === 'GET') return { credentials: [] };
-      if (rest.length === 0 && method === 'POST') throw new BrowserRequestError(SERVER_ONLY_CONNECTIONS, 400);
-      if (rest.length === 1 && method === 'DELETE') throw new BrowserRequestError('Connection not found.', 404);
-      if (rest.length === 2 && rest[1] === 'test' && method === 'POST') {
-        throw new BrowserRequestError(SERVER_ONLY_CONNECTIONS, 400);
-      }
-      throw new BrowserRequestError('Not found.', 404);
-    }
-    if (area === 'api-keys') {
-      if (rest.length === 0 && method === 'GET') return { keys: [] };
-      if (rest.length === 0 && method === 'POST') throw new BrowserRequestError(SERVER_ONLY_API_KEYS, 400);
-      if (rest.length === 1 && method === 'DELETE') throw new BrowserRequestError('API key not found.', 404);
-      throw new BrowserRequestError('Not found.', 404);
-    }
+    if (area === 'credentials') return this.credentialRoutes(method, rest, body);
+    if (area === 'api-keys') return this.apiKeyRoutes(method, rest, body);
+    if (area === 'v1') return this.v1Routes(method, rest, query, body, headers);
+    if (area === 'webhooks') return this.webhookRoutes(method, rest.join('/'), query, body, headers);
     if (area === 'forms' && rest.length === 1) return this.formRoutes(method, rest[0], query, body);
     if (area === 'chat' && rest.length === 1) return this.chatRoutes(method, rest[0], body);
+    throw new BrowserRequestError('Not found.', 404);
+  }
+
+  private credentialRoutes(method: string, rest: string[], body: Record<string, unknown>): unknown {
+    if (rest.length === 0) {
+      if (method === 'GET') return { credentials: this.store.listCredentials() };
+      if (method === 'POST') return { credential: this.store.addCredential(body) };
+    }
+    if (rest.length === 1 && method === 'DELETE') {
+      if (!this.store.deleteCredential(rest[0])) throw new BrowserRequestError('Connection not found.', 404);
+      return { ok: true };
+    }
+    if (rest.length === 2 && rest[1] === 'test' && method === 'POST') return this.testCredential(rest[0], body);
+    throw new BrowserRequestError('Not found.', 404);
+  }
+
+  private async testCredential(id: string, body: Record<string, unknown>): Promise<unknown> {
+    const secret = this.store.getCredentialSecret(id);
+    if (!secret) throw new BrowserRequestError('Connection not found.', 404);
+    if (secret.type === 'http') {
+      return { ok: true, message: 'Saved. Headers are attached when a workflow runs.' };
+    }
+    const model = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : undefined;
+    try {
+      const result = await completeChat({
+        provider: secret.type === 'ai-ollama' ? 'ollama' : 'openai',
+        credential: secret.data,
+        model,
+        temperature: 0,
+        messages: [{ role: 'user', content: 'Reply with the single word: ready' }],
+        fetchImpl: browserFetch,
+      });
+      const reply = result.text.trim().slice(0, 80) || 'ready';
+      return { ok: true, message: `Connected. Model replied: ${reply}` };
+    } catch (error) {
+      return { ok: false, message: (error instanceof Error ? error.message : String(error)).slice(0, 300) };
+    }
+  }
+
+  private apiKeyRoutes(method: string, rest: string[], body: Record<string, unknown>): unknown {
+    if (rest.length === 0) {
+      if (method === 'GET') return { keys: this.store.listApiKeys() };
+      if (method === 'POST') return this.store.createApiKey(body);
+    }
+    if (rest.length === 1 && method === 'DELETE') {
+      if (!this.store.deleteApiKey(rest[0])) throw new BrowserRequestError('API key not found.', 404);
+      return { ok: true };
+    }
     throw new BrowserRequestError('Not found.', 404);
   }
 
@@ -841,6 +909,222 @@ export class BrowserBackend {
     }
     throw new BrowserRequestError('Not found.', 404);
   }
+
+  /** Local webhook simulation. Nothing leaves this browser; external callers need the server edition. */
+  private async webhookRoutes(
+    method: string,
+    rawPath: string,
+    query: URLSearchParams,
+    body: Record<string, unknown>,
+    headers: Record<string, string>,
+  ): Promise<unknown> {
+    const id = cleanPath(rawPath);
+    if (!id) throw new BrowserRequestError('Add a webhook path, for example /api/webhooks/my-flow.', 400);
+    const candidates: {
+      workflowId: string;
+      nodeId: string;
+      method: string;
+      auth: string;
+      authHeader: string;
+      authToken: string;
+    }[] = [];
+    for (const workflow of this.store.listWorkflows()) {
+      if (!workflow.active) continue;
+      for (const node of workflow.nodes) {
+        if (node.type !== 'trigger.webhook' || node.disabled) continue;
+        if (cleanPath(node.config.path) !== id) continue;
+        candidates.push({
+          workflowId: workflow.id,
+          nodeId: node.id,
+          method: String(node.config.method ?? 'POST').toUpperCase(),
+          auth: String(node.config.auth ?? 'none'),
+          authHeader: String(node.config.authHeader ?? 'X-Webhook-Token'),
+          authToken: String(node.config.authToken ?? ''),
+        });
+      }
+    }
+    if (candidates.length === 0) {
+      throw new BrowserRequestError(
+        `No active workflow is listening at /api/webhooks/${id}. Publish a workflow with a Webhook Trigger for this path.`,
+        404,
+      );
+    }
+    const match = candidates.find((candidate) => candidate.method === 'ANY' || candidate.method === method);
+    if (!match) {
+      throw new BrowserRequestError(
+        `This webhook expects ${[...new Set(candidates.map((candidate) => candidate.method))].join(' or ')}, not ${method}.`,
+        405,
+      );
+    }
+    const headerName = (match.authHeader || 'X-Webhook-Token').toLowerCase();
+    if (match.auth === 'header') {
+      const supplied = headers[headerName] ?? '';
+      if (!match.authToken || !safeEqualText(supplied, match.authToken)) {
+        throw new BrowserRequestError(
+          match.authToken
+            ? `Webhook auth failed. Send the shared secret in the ${match.authHeader || 'X-Webhook-Token'} header.`
+            : 'This webhook requires a secret token, but none is configured in the workflow.',
+          401,
+        );
+      }
+    }
+    const workflow = this.store.getWorkflow(match.workflowId);
+    if (!workflow) throw new BrowserRequestError('Workflow not found.', 404);
+
+    const redactedNames = new Set(['authorization', 'cookie', 'x-api-key', 'x-webhook-token', headerName]);
+    const safeHeaders: Record<string, string> = {};
+    for (const [key, value] of Object.entries(headers)) {
+      safeHeaders[key] = redactedNames.has(key) ? '[redacted]' : value;
+    }
+
+    const execution = await this.runWithStore(workflow, {
+      mode: 'webhook',
+      startNodeId: match.nodeId,
+      triggerData: {
+        body,
+        query: Object.fromEntries(query.entries()),
+        headers: safeHeaders,
+        method,
+      },
+    });
+    if (execution.response) {
+      return {
+        ok: execution.status === 'success',
+        status: execution.response.status,
+        body: execution.response.body,
+        executionId: execution.id,
+      };
+    }
+    if (execution.status === 'error') {
+      throw new BrowserRequestError(execution.error ?? 'The webhook workflow failed.', 500);
+    }
+    return { ok: true, executionId: execution.id, message: 'Webhook accepted and workflow finished.' };
+  }
+
+  /** Local REST API v1 for the browser demo. Keys and workflows stay in this browser. */
+  private async v1Routes(
+    method: string,
+    rest: string[],
+    query: URLSearchParams,
+    body: Record<string, unknown>,
+    headers: Record<string, string>,
+  ): Promise<unknown> {
+    const authorization = headers.authorization ?? '';
+    const bearer = /^Bearer\s+/i.test(authorization) ? authorization.replace(/^Bearer\s+/i, '').trim() : '';
+    const rawKey = bearer || headers['x-api-key'] || '';
+    const keyMeta = this.store.verifyApiKey(rawKey);
+    if (!keyMeta) {
+      throw new BrowserRequestError('Missing or invalid API key. Create a key under Developers.', 401);
+    }
+
+    if (rest.length === 0 && method === 'GET') {
+      return {
+        name: 'Terressamation API',
+        version: 'v1',
+        endpoints: [
+          'GET /api/v1/workflows',
+          'POST /api/v1/workflows',
+          'GET /api/v1/workflows/:id',
+          'PUT /api/v1/workflows/:id',
+          'DELETE /api/v1/workflows/:id',
+          'POST /api/v1/workflows/:id/activate',
+          'POST /api/v1/workflows/:id/deactivate',
+          'POST /api/v1/workflows/:id/run',
+          'GET /api/v1/executions',
+          'GET /api/v1/executions/:id',
+          'POST /api/v1/executions/:id/retry',
+          'GET /api/v1/templates',
+          'GET /api/v1/nodes',
+        ],
+      };
+    }
+
+    const [area, id, action] = rest;
+    if (area === 'workflows') {
+      if (rest.length === 1) {
+        if (method === 'GET') return { workflows: this.store.listWorkflows() };
+        if (method === 'POST') return { workflow: createWorkflowFromBody(this.store, body) };
+      }
+      if (rest.length === 2) {
+        if (method === 'GET') {
+          const workflow = this.store.getWorkflow(id);
+          if (!workflow) throw new BrowserRequestError('Workflow not found.', 404);
+          return { workflow };
+        }
+        if (method === 'PUT') {
+          if (!this.store.getWorkflow(id)) throw new BrowserRequestError('Workflow not found.', 404);
+          const workflow = this.store.saveWorkflow(id, validatePatch(this.store, body));
+          return { workflow };
+        }
+        if (method === 'DELETE') {
+          if (!this.store.deleteWorkflow(id)) throw new BrowserRequestError('Workflow not found.', 404);
+          return { ok: true };
+        }
+      }
+      if (rest.length === 3 && method === 'POST') {
+        if (!this.store.getWorkflow(id)) throw new BrowserRequestError('Workflow not found.', 404);
+        if (action === 'activate') return { workflow: this.store.saveWorkflow(id, { active: true }) };
+        if (action === 'deactivate') return { workflow: this.store.saveWorkflow(id, { active: false }) };
+        if (action === 'run') {
+          const workflow = this.store.getWorkflow(id);
+          if (!workflow) throw new BrowserRequestError('Workflow not found.', 404);
+          if (body.triggerData !== undefined && !isRecord(body.triggerData)) {
+            throw new BrowserInputError('triggerData must be a JSON object.');
+          }
+          const execution = await this.runWithStore(workflow, {
+            mode: 'manual',
+            triggerData: body.triggerData as Record<string, unknown> | undefined,
+          });
+          return { execution };
+        }
+      }
+    }
+
+    if (area === 'executions') {
+      if (rest.length === 1 && method === 'GET') {
+        const status = query.get('status') ?? undefined;
+        const mode = query.get('mode') ?? undefined;
+        const workflowId = query.get('workflowId') ?? undefined;
+        const q = (query.get('q') ?? '').slice(0, 200) || undefined;
+        return {
+          executions: this.store.listExecutions({
+            status: status === 'success' || status === 'error' ? status : undefined,
+            mode,
+            workflowId,
+            q,
+            limit: clampLimit(query.get('limit'), 50),
+          }),
+        };
+      }
+      if (rest.length === 2 && method === 'GET') {
+        const execution = this.store.getExecution(id);
+        if (!execution) throw new BrowserRequestError('Execution not found.', 404);
+        return { execution };
+      }
+      if (rest.length === 3 && action === 'retry' && method === 'POST') {
+        const original = this.store.getExecution(id);
+        if (!original) throw new BrowserRequestError('Execution not found.', 404);
+        const workflow = this.store.getWorkflow(original.workflowId);
+        if (!workflow) throw new BrowserRequestError('The workflow for this run no longer exists.', 404);
+        const startNodeId =
+          original.triggerNodeId && workflow.nodes.some((node) => node.id === original.triggerNodeId)
+            ? original.triggerNodeId
+            : undefined;
+        const execution = await this.runWithStore(workflow, {
+          mode: original.mode === 'error' ? 'manual' : original.mode,
+          triggerData: original.input,
+          startNodeId,
+        });
+        execution.retriedFrom = original.id;
+        this.store.addExecution(execution);
+        return { execution };
+      }
+    }
+
+    if (area === 'templates' && rest.length === 1 && method === 'GET') return { templates: TEMPLATES };
+    if (area === 'nodes' && rest.length === 1 && method === 'GET') return { nodes: NODE_TYPES };
+    throw new BrowserRequestError('Not found.', 404);
+  }
 }
 
 let defaultBackend: BrowserBackend | null = null;
@@ -860,6 +1144,11 @@ export function resetBrowserBackend(storage?: StorageLike): void {
   defaultBackend = null;
 }
 
-export async function browserRequest(method: string, path: string, body?: unknown): Promise<unknown> {
-  return getBrowserBackend().request(method, path, body);
+export async function browserRequest(
+  method: string,
+  path: string,
+  body?: unknown,
+  options?: { headers?: Record<string, string> },
+): Promise<unknown> {
+  return getBrowserBackend().request(method, path, body, options);
 }

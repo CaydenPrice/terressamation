@@ -27,7 +27,7 @@ describe('health and workflow API', () => {
   it('reports health', async () => {
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ ok: true, service: 'terressamation', version: '1.6.0' });
+    expect(res.body).toMatchObject({ ok: true, service: 'terressamation', version: '1.7.0' });
     expect(typeof res.body.time).toBe('string');
   });
 

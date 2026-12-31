@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-181914?style=flat-square" alt="License: MIT" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.6.0-0f9d7a?style=flat-square" alt="Version 1.6.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.7.0-0f9d7a?style=flat-square" alt="Version 1.7.0" /></a>
   <a href="https://caydenwolfe.github.io/terressamation/"><img src="https://img.shields.io/badge/browser_edition-live-d6fb5a?style=flat-square&labelColor=181914" alt="Browser edition is live" /></a>
   <a href="package.json"><img src="https://img.shields.io/badge/node-%E2%89%A520.19-0f9d7a?style=flat-square" alt="Node.js 20.19 or newer" /></a>
   <a href="mailto:kidder797@gmail.com?subject=Terressamation%20sponsorship"><img src="https://img.shields.io/badge/sponsorship-contact-ff6b45?style=flat-square" alt="Contact for sponsorship" /></a>
@@ -40,16 +40,18 @@
 2. Click **Templates**, pick a blueprint such as **Review Responder**, and click **Use template**.
 3. Click **Run**. Demo AI fills the steps, and the run panel shows each step's input, output, and timing.
 
-No download, no account, and no API key. Your workflows, runs, variables, folders, and custom API node definitions stay in your browser on this device. The top bar says **Browser edition** and lists which features stay local and which need the server edition.
+No download, no account, and no API key. Workflows, runs, variables, folders, custom API nodes, saved provider keys, API keys, local form and chat replies, and schedule state stay in your browser on this device. **Your work stays yours:** none of your personal work data is shared — workflows, prompts, runs, saved provider keys, API keys, form replies, and chat messages are never sent to GitHub or any Terressamation server. Only workflow steps that call outside APIs send data to those APIs. The browser edition uses no cookies for work data. Read [docs/PRIVACY.md](docs/PRIVACY.md) for the full statement.
 
 ## Why Terressamation
 
 - **Free and open source (MIT).** No open-core paywall and no license key. Every feature in this repository is available to everyone.
 - **An n8n alternative without the bill.** Covers the core workflow loop: visual canvas, branches, expressions, retries, sub-workflows, webhooks, schedules, forms, chat, version history, and a REST API, under a plain MIT license instead of a fair-code license.
 - **Works in the browser.** The published site is the real studio, not a landing page. The workflow engine and Demo AI run in your browser, so there is nothing to install to start automating.
-- **Folders, downloads, and custom nodes.** Group saved workflows in folders you can rename, move workflows between folders, download any workflow as JSON, and build your own nodes for any HTTP API on the **Custom API** page. Saved workflows, folders, and custom nodes stay in this browser's local storage on this device. Cookies are not used for workflow data: they are too small (about 4 KB), travel with every request, and would not hide data from other users of the same browser. See [docs/USAGE.md](docs/USAGE.md#privacy-cookies-and-shared-computers) for privacy and shared-computer notes.
-- **AI without a bill to start.** Demo AI works offline and needs no key. The server edition adds free local Ollama, OpenAI-compatible endpoints, and AI Horde.
-- **Optional server edition.** The same repository includes a Node.js server for public webhooks, hosted forms and chat pages, scheduled runs, encrypted saved connections, API keys, and a shared access key.
+- **Folders, downloads, and custom nodes.** Group saved workflows in folders you can rename, move workflows between folders, download any workflow as JSON, and build your own nodes for any HTTP API on the **Custom API** page. Saved workflows, folders, and custom nodes stay in this browser's local storage on this device. Cookies are not used for work data: they are too small (about 4 KB), travel with every request, and would not hide data from other users of the same browser. See [docs/USAGE.md](docs/USAGE.md#privacy-cookies-and-shared-computers) and [docs/PRIVACY.md](docs/PRIVACY.md).
+- **Local demo without a server.** The browser edition now has local versions of saved provider keys and connections, API keys with a **Try it locally** API console, a local webhook tester, local form and chat pages, and schedules that run while the site is open in a tab. Keys and local trigger data stay in this browser and are never uploaded. External webhook URLs, public form or chat links for other people, always-on schedules, and REST API keys for outside apps need the server edition.
+- **Documentation tab and node guide.** The site has a **Documentation** tab with a searchable reference for every node, how each node works in code, local demo steps, privacy, and setup links. The same node reference lives in [docs/NODES.md](docs/NODES.md), and every service setup step is in [docs/CONNECTIONS.md](docs/CONNECTIONS.md).
+- **AI without a bill to start.** Demo AI works offline and needs no key. The browser edition can also save your own Ollama or OpenAI-compatible connection in this browser when the provider allows browser calls. The server edition adds always-on local Ollama, OpenAI-compatible endpoints, AI Horde, and encrypted connections.
+- **Optional server edition.** The same repository includes a Node.js server for public webhooks, hosted forms and chat pages, always-on scheduled runs, encrypted saved connections, API keys for outside apps, and a shared access key.
 - **Phone ready.** Responsive studio and builder layouts, a web app manifest, and a Home Screen web clip for iPhone and iPad.
 - **Inspectable by default.** Every run shows each step's input, output, timing, logs, and error. Export and import use plain JSON.
 
@@ -58,20 +60,27 @@ No download, no account, and no API key. Your workflows, runs, variables, folder
 | | **Browser edition** (the website) | **Server edition** (optional, self-hosted) |
 | --- | --- | --- |
 | Install | Nothing. Open the URL. | Node.js 20.19+ or Docker Compose |
-| AI | Demo AI, free and offline | Demo AI, Ollama, OpenAI-compatible, AI Horde |
+| AI | Demo AI, free and offline; local demo connections for Ollama and OpenAI-compatible endpoints when the browser allows | Demo AI, Ollama, OpenAI-compatible, AI Horde |
 | Visual builder, 12 templates, expressions | Yes | Yes |
 | Runs, step inspector, retry, history | Yes | Yes |
 | Version history and restore | Yes | Yes |
 | Variables and import / export | Yes | Yes |
 | Folders, workflow download, custom API nodes | Yes, in this browser's local storage | Yes, in your data folder |
-| Where data lives | This browser's local storage | Your data folder (`./.data` or `/data`) |
-| Public webhooks, hosted forms and chat | No | Yes, while the workflow is Live |
-| Scheduled runs | No | Yes, while the server runs |
-| Saved connections and provider keys | No | Yes, encrypted at rest |
-| REST API keys (`/api/v1`) | No | Yes |
+| Documentation tab and node guide | Yes, including the full node reference | Yes |
+| Where data lives | This browser's local storage (no cookies for work data) | Your data folder (`./.data` or `/data`) |
+| Webhooks, forms and chat | Local demo: webhook tester and local form/chat pages on this device only | Public URLs while the workflow is Live |
+| Scheduled runs | Local demo while this site is open in a tab | Always on while the server runs |
+| Saved connections and provider keys | Local demo, kept in this browser only | Encrypted at rest on your server |
+| REST API keys (`/api/v1`) | Local demo keys and a **Try it locally** console in this browser | Yes, for outside apps and scripts |
 | Studio access key | Not needed | Yes, in production |
 
 Both editions run the same code. Import and export files move workflows between them.
+
+### Hosting and GitHub Pages limits
+
+The browser edition is static files on GitHub Pages (free plan, public repository). GitHub's [Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) list a 1 GB published site limit, a recommended repository size under 1 GB, a soft bandwidth limit of 100 GB per month, a soft limit of 10 builds per hour from a branch, a 10-minute deployment timeout, and possible HTTP 429 rate limiting. GitHub Pages is not allowed for commercial transactions, e-commerce, or SaaS.
+
+This project keeps the site tiny: the whole `docs/` folder (built studio plus guides) is about 2 MB, there is no analytics or third-party script, and there is no GitHub Actions Pages workflow. Nothing from your browser is written to GitHub servers or to the `terressamation` repository. Only normal page loads reach GitHub Pages, like any website. See [docs/PRIVACY.md](docs/PRIVACY.md#github-pages-limits) for details and for running the server edition if you want zero GitHub hosting.
 
 ## Screenshots
 
@@ -128,7 +137,7 @@ Branches use named outputs (`true` / `false`, `kept` / `discarded`, `case1`–`c
 
 ### App and integration nodes
 
-Each `app.*` node has an **Operation** picker and shows only the settings for that operation. Enter a token in the node settings, or (server edition) pick a saved HTTP header connection. Exports strip token, password, API key, and similar secret fields.
+Each `app.*` node has an **Operation** picker and shows only the settings for that operation. Enter a token in the node settings, or pick a saved HTTP header connection (browser local demo or server edition). Exports strip token, password, API key, and similar secret fields.
 
 | Service | Example operations | How it connects |
 | --- | --- | --- |
@@ -164,7 +173,7 @@ Each `app.*` node has an **Operation** picker and shows only the settings for th
 | **Open-Meteo Weather** | Current weather, hourly forecast | No key needed |
 | **Hacker News** | Top story IDs, get story or comment | No key needed |
 
-Integration nodes call the service API from wherever the workflow runs. In the browser edition that is your browser, so the service must allow cross-origin requests (CORS) and any token you paste is saved in this browser's local storage. For secrets, use the server edition and a saved connection, or an OAuth token passed with an expression.
+Integration nodes call the service API from wherever the workflow runs. In the browser edition that is your browser, so the service must allow cross-origin requests (CORS). Any token you paste or connection you save stays in this browser's local storage and goes only to the service you configured. Do not use production keys in the browser edition; for encrypted secrets, use the server edition and a saved connection, or pass an OAuth token with an expression.
 
 Need a key, token, or scope? See **[docs/CONNECTIONS.md](docs/CONNECTIONS.md)** for step-by-step setup for every service, including the iCloud Calendar app-specific password, Google and Microsoft OAuth scopes, token lifetimes, and how to build custom API nodes for your own HTTP APIs.
 
@@ -196,11 +205,11 @@ Example: `Write a reply to {{ $json.data.name }} about {{ $json.data.need }}.`
 | Provider | Where | Cost / key | Notes |
 | --- | --- | --- | --- |
 | **Demo AI** | Browser and server | Free, offline, no key | Deterministic drafts built for the templates and tests. Not a real language model and makes no network calls. |
-| **Ollama** | Server edition | Free on your machine, no key | Default URL `http://127.0.0.1:11434`. Run `ollama pull gemma4:e2b` (or set another model in the node). |
-| **OpenAI-compatible API** | Server edition | Your provider's key | Add a connection on **Connections**, or set `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL`. |
+| **Ollama** | Browser local demo and server | Free on your machine, no key | Default URL `http://127.0.0.1:11434`. Run `ollama pull gemma4:e2b` (or set another model in the node). In the browser edition, the browser may block `http://localhost` calls from an HTTPS page. |
+| **OpenAI-compatible API** | Browser local demo and server | Your provider's key | Add a connection on **Connections**, or set `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL` on the server. In the browser edition the endpoint must allow cross-origin calls. |
 | **AI Horde** | Server edition | Free community, no key | Uses `https://oai.aihorde.net/v1`. Prompts are processed by volunteers; do not send confidential data. |
 
-Terressamation has no paid tier. Saved connections and API keys belong to the server edition, where they are encrypted at rest and stripped from exports. In the browser edition, stick to Demo AI.
+Terressamation has no paid tier. In the browser edition, saved connections and local API keys stay in this browser only: connection secrets are masked in the app and left out of exports, and API keys are kept only as SHA-256 hashes. They are not passcode-encrypted in the browser edition, so do not use production keys there. In the server edition, saved connections are encrypted at rest with AES-256-GCM and stripped from exports.
 
 ## iPhone Home Screen web clip
 
@@ -240,23 +249,27 @@ shared/                 Shared TypeScript contracts, node catalog, templates
 server/                 Express API, workflow engine, AI clients, scheduler, store
 src/                    React 19 + Vite UI
   lib/browser/          Browser edition backend, local store, crypto stand-in
-  pages/                Studio, Templates, Runs, Connections, Variables, Developers, Guide
+  pages/                Studio, Templates, Runs, Connections, Variables, Developers, Custom API, Guide, Documentation, Webhook tester, public form and chat
   builder/              Canvas, nodes, palette, inspector, run panel
-docs/                   Browser edition build (GitHub Pages) + feature, API, architecture, usage guides
+docs/                   Browser edition build (GitHub Pages) + privacy, node, service setup, feature, API, architecture, and usage guides
 assets/                 Repository logo, banner, and social preview image
 tests/                  Vitest suites for engine, AI, API, store, browser edition, templates
 ```
 
+- [Privacy and your data](docs/PRIVACY.md)
 - [Usage guide](docs/USAGE.md)
+- [Node reference](docs/NODES.md)
+- [Service setup guide](docs/CONNECTIONS.md)
 - [Feature map](docs/FEATURES.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [API reference](docs/API.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Changelog](CHANGELOG.md)
+- In-app **Documentation** tab: <https://caydenwolfe.github.io/terressamation/#/documentation>
 
 ## Limitations
 
-- The browser edition keeps data in one browser and one device. Public webhooks, hosted forms and chat links, automatic schedules, saved connections, and REST API keys need the server edition.
+- The browser edition keeps data in one browser profile and one device, and anyone using that same profile can read it. Browser local demo webhooks, forms, chat, schedules, saved connections, and API keys work only in this browser; schedules run only while the site is open in a tab. External webhook URLs, public links for other people, always-on schedules, encrypted connections, and REST API keys for outside apps need the server edition.
 - The server edition is single-user: one shared studio access key, with no user accounts, roles, SSO, or audit log.
 - JSON files and one Node process: no queue mode or worker processes.
 - Not all n8n integrations exist. Use HTTP Request with optional encrypted header auth on the server edition for anything not built in.

@@ -2,6 +2,27 @@
 
 All notable changes to Terressamation are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] - 2026-12-31
+
+### Added
+
+- **Local browser demo for keys, triggers, and schedules.** The browser edition now includes local versions of features that used to need the server edition: saved provider keys under **Connections** (Ollama, OpenAI-compatible with API key, and HTTP header connections; stored in this browser and usable by AI and HTTP steps), API keys under **Developers** (shown once, only a SHA-256 hash stored in the browser, plus a **Try it locally** API console and in-browser `/api/v1` routes), a local webhook tester at `#/webhooks/<path>` for active Webhook triggers (path, method, and header-token checks), local form and chat pages at `#/forms/<path>` and `#/chat/<path>` when a workflow is Live, and a local scheduler that runs due Schedule triggers while the site is open in a tab. External webhook URLs, public links for other people, always-on schedules, and REST API keys for outside apps still need the server edition.
+- **Privacy statement.** A clear notice in the app and in [`docs/PRIVACY.md`](docs/PRIVACY.md) says that personal work data is not shared: workflows, runs, prompts, folders, custom nodes, saved provider keys, API keys, form replies, chat messages, and schedule state stay in this browser on this device and are never sent to GitHub or any Terressamation server. Only workflow steps that call outside APIs send data to those APIs. No cookies are used for work data, because cookies are small, travel with every request (including to GitHub Pages), and cannot hide data from other users of the same browser.
+- **Documentation tab and node guide.** New **Documentation** tab at `#/documentation` with a privacy section, local demo guide, how runs and nodes work in code, and a searchable reference for every node. New [`docs/NODES.md`](docs/NODES.md) documents all 63 built-in and integration nodes plus custom API nodes: what each does, how it runs, and where it lives in code. Data lives in `shared/node-docs.ts`.
+- **Isolation checks.** New tests in `tests/browser-local-demo.test.ts`, `tests/backend-isolation.test.ts`, and `tests/node-docs.test.ts` check local demo behavior, confirm browser API routes make no network requests and do not use cookies, confirm the browser storage key does not appear in server code, confirm public server routes never return secrets, and confirm protected routes reject requests without the studio access key or a valid API key.
+
+### Changed
+
+- **Browser Live wording and links.** Webhook, form, chat, schedule, Connections, Developers, and Dashboard copy now explains what works locally in the browser and what still needs the server edition. Form and chat cards build hash links that work on GitHub Pages.
+- **Browser AI fetch binding.** The default `fetch` in `server/ai.ts` is now wrapped so browser provider calls stay bound to the global object.
+- **Docs and hosting notes.** README, usage, connections, security, and feature docs cover the local demo, privacy statement, Documentation tab, node guide, and GitHub Pages free limits (1 GB published site, 100 GB/month soft bandwidth, 10 builds/hour soft limit, 10-minute deploy timeout, no commercial hosting). Workspace data never goes to GitHub servers or the repository.
+- Rebuilt the `docs/` browser edition at version 1.7.0.
+
+### Security
+
+- **Local demo secrets stay local.** Saved provider keys are kept only in this browser's local storage and masked in API responses; they are not part of exports or sent to GitHub. Local API keys are stored only as SHA-256 hashes. Local webhook and trigger routes run only active workflows with a matching path and method, enforce header-token auth when set, and redact auth headers from saved run inputs. Server-edition saved connections remain encrypted at rest with AES-256-GCM.
+- **Shared-device limit.** Saved provider secrets in the browser edition are not passcode-encrypted. Anyone who uses the same browser profile on the same device can open the site and read them. Use separate browser profiles on shared computers or the server edition.
+
 ## [1.6.0] - 2026-12-31
 
 ### Added

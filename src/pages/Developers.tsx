@@ -21,8 +21,10 @@ import {
 } from 'lucide-react';
 import type { ApiKeyCreated, ApiKeyMeta } from '../../shared/types';
 import { AppShell } from '../components/AppShell';
+import { PrivacyNotice } from '../components/PrivacyNotice';
 import { CopyButton } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
+import { BROWSER_EDITION } from '../lib/edition';
 import { formatRelativeTime } from '../lib/workflow';
 import { useAppStore } from '../store/appStore';
 
@@ -111,8 +113,15 @@ export function Developers() {
   const [created, setCreated] = useState<ApiKeyCreated | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [consoleKey, setConsoleKey] = useState('');
+  const [consoleMethod, setConsoleMethod] = useState<'GET' | 'POST' | 'PUT' | 'DELETE'>('GET');
+  const [consolePath, setConsolePath] = useState('/api/v1/workflows');
+  const [consoleBody, setConsoleBody] = useState('{}');
+  const [consoleBusy, setConsoleBusy] = useState(false);
+  const [consoleResult, setConsoleResult] = useState<{ ok: boolean; status: number; body: string } | null>(null);
 
   const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
+  const hashBase = typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : origin;
 
   useEffect(() => {
     let active = true;
@@ -156,6 +165,8 @@ export function Developers() {
     try {
       const result = await api.createApiKey(trimmed);
       setCreated(result);
+      setConsoleKey(result.key);
+      setConsoleResult(null);
       setKeys((previous) => [result.meta, ...previous]);
       setName('');
       toast(`API key “${result.meta.name}” created`, 'success');
@@ -182,6 +193,61 @@ export function Developers() {
     }
   }
 
+  async function handleConsoleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (consoleBusy) return;
+    const key = consoleKey.trim();
+    if (!key) {
+      setConsoleResult({ ok: false, status: 0, body: 'Paste an API key first. Create one above and copy it.' });
+      return;
+    }
+    let parsedBody: unknown;
+    if (consoleMethod !== 'GET' && consoleBody.trim()) {
+      try {
+        parsedBody = JSON.parse(consoleBody);
+      } catch {
+        setConsoleResult({ ok: false, status: 0, body: 'The request body must be valid JSON.' });
+        return;
+      }
+    }
+    const rawPath = consolePath.trim();
+    const path = rawPath.startsWith('/api/v1') ? rawPath : `/api/v1/${rawPath.replace(/^\/+/, '')}`;
+    setConsoleBusy(true);
+    setConsoleResult(null);
+    try {
+      if (BROWSER_EDITION) {
+        const { browserRequest } = await import('../lib/browser/backend');
+        const data = await browserRequest(consoleMethod, path, parsedBody, {
+          headers: { Authorization: `Bearer ${key}` },
+        });
+        setConsoleResult({ ok: true, status: 200, body: JSON.stringify(data, null, 2) });
+      } else {
+        const response = await fetch(path, {
+          method: consoleMethod,
+          headers: {
+            Authorization: `Bearer ${key}`,
+            ...(parsedBody !== undefined ? { 'Content-Type': 'application/json' } : {}),
+          },
+          ...(parsedBody !== undefined ? { body: JSON.stringify(parsedBody) } : {}),
+        });
+        const text = await response.text();
+        let body = text;
+        try {
+          body = JSON.stringify(JSON.parse(text), null, 2);
+        } catch {
+          // Plain text response: show it as-is.
+        }
+        setConsoleResult({ ok: response.ok, status: response.status, body });
+      }
+    } catch (err) {
+      const status =
+        typeof (err as { status?: unknown })?.status === 'number' ? (err as { status: number }).status : 0;
+      setConsoleResult({ ok: false, status, body: errorMessage(err) });
+    } finally {
+      setConsoleBusy(false);
+    }
+  }
+
   return (
     <AppShell active="developers">
       <div className="page ws-page dev-page">
@@ -192,11 +258,20 @@ export function Developers() {
               Developers
             </p>
             <h1 className="display">
-              Build on Terressamation. <em className="hl">No limits.</em>
+              {BROWSER_EDITION ? (
+                <>
+                  Build on Terressamation. <em className="hl">Local demo.</em>
+                </>
+              ) : (
+                <>
+                  Build on Terressamation. <em className="hl">No limits.</em>
+                </>
+              )}
             </h1>
             <p className="page-lede">
-              Create a key, call the REST API, and connect your own apps to every workflow and run. Keys
-              work only on this server, and you can revoke them at any time.
+              {BROWSER_EDITION
+                ? 'Create local API keys and try them with the in-browser API console below. Keys are stored as SHA-256 hashes in this browser, shown once, and never sent to GitHub or any server. For external apps and real HTTP API keys, run the server edition.'
+                : 'Create a key, call the REST API, and connect your own apps to every workflow and run. Keys work only on this server, and you can revoke them at any time.'}
             </p>
           </div>
           <div className="page-head-actions">
@@ -206,6 +281,8 @@ export function Developers() {
             </Link>
           </div>
         </header>
+
+        <PrivacyNotice />
 
         <div className="ws-layout dev-layout">
           <section className="ws-main" aria-label="API keys">
@@ -262,7 +339,10 @@ export function Developers() {
                   </span>
                   <div>
                     <strong>Copy your key now</strong>
-                    <p>This is the only time Terressamation shows the full key. Only a hash is kept on disk.</p>
+                    <p>
+                      This is the only time Terressamation shows the full key. Only a hash is kept{' '}
+                      {BROWSER_EDITION ? 'in this browser' : 'on disk'}.
+                    </p>
                   </div>
                 </div>
                 <div className="dev-reveal-key">
@@ -318,6 +398,114 @@ export function Developers() {
               </div>
             )}
 
+            {BROWSER_EDITION && (
+              <div className="dev-console" role="region" aria-labelledby="dev-console-title">
+                <div className="dev-console-head">
+                  <span className="dev-key-icon" aria-hidden="true">
+                    <Terminal size={17} />
+                  </span>
+                  <div>
+                    <h3 id="dev-console-title">Try it locally</h3>
+                    <p>
+                      Send a request to the in-browser API with a local key. Everything runs in this browser
+                      and stays here. No request leaves this device.
+                    </p>
+                  </div>
+                </div>
+                <form className="dev-console-form" onSubmit={(event) => void handleConsoleSubmit(event)} noValidate>
+                  <div className="dev-console-field">
+                    <label htmlFor="dev-console-key">API key</label>
+                    <input
+                      id="dev-console-key"
+                      className="input mono"
+                      type="password"
+                      value={consoleKey}
+                      onChange={(event) => setConsoleKey(event.target.value)}
+                      placeholder="trm_… paste a local key"
+                      autoComplete="off"
+                      spellCheck={false}
+                    />
+                  </div>
+                  <div className="dev-console-row">
+                    <div className="dev-console-field">
+                      <label htmlFor="dev-console-method">Method</label>
+                      <select
+                        id="dev-console-method"
+                        value={consoleMethod}
+                        onChange={(event) =>
+                          setConsoleMethod(event.target.value as 'GET' | 'POST' | 'PUT' | 'DELETE')
+                        }
+                      >
+                        {['GET', 'POST', 'PUT', 'DELETE'].map((method) => (
+                          <option key={method} value={method}>
+                            {method}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="dev-console-field">
+                      <label htmlFor="dev-console-path">Path</label>
+                      <input
+                        id="dev-console-path"
+                        className="mono"
+                        value={consolePath}
+                        onChange={(event) => setConsolePath(event.target.value)}
+                        placeholder="/api/v1/workflows"
+                        spellCheck={false}
+                      />
+                    </div>
+                  </div>
+                  {consoleMethod !== 'GET' && (
+                    <div className="dev-console-field">
+                      <label htmlFor="dev-console-body">JSON body</label>
+                      <textarea
+                        id="dev-console-body"
+                        rows={4}
+                        value={consoleBody}
+                        onChange={(event) => setConsoleBody(event.target.value)}
+                        spellCheck={false}
+                      />
+                    </div>
+                  )}
+                  <div className="dev-console-actions">
+                    <button type="submit" className="btn btn-primary" disabled={consoleBusy}>
+                      {consoleBusy ? (
+                        <>
+                          <span className="spinner spinner-sm" aria-hidden="true" />
+                          Sending…
+                        </>
+                      ) : (
+                        <>
+                          <Send size={15} aria-hidden="true" />
+                          Send local request
+                        </>
+                      )}
+                    </button>
+                    <span className="dev-console-hint">
+                      Try <code>GET /api/v1/workflows</code>, or{' '}
+                      <code>POST /api/v1/workflows/&lt;id&gt;/run</code> with {'{"triggerData":{}}'}.
+                    </span>
+                  </div>
+                </form>
+                {consoleResult && (
+                  <div
+                    className={`dev-console-result ${consoleResult.ok ? 'is-ok' : 'is-error'}`}
+                    role="status"
+                    aria-live="polite"
+                  >
+                    <div className="dev-console-result-head">
+                      <span>Response</span>
+                      <span className={`dev-console-status ${consoleResult.ok ? 'is-ok' : 'is-error'}`}>
+                        {consoleResult.ok ? 'OK' : 'Error'}
+                        {consoleResult.status ? ` · HTTP ${consoleResult.status}` : ''}
+                      </span>
+                    </div>
+                    <pre>{consoleResult.body}</pre>
+                  </div>
+                )}
+              </div>
+            )}
+
             <section className="dev-section" aria-labelledby="dev-endpoints">
               <div className="section-heading">
                 <h2 className="section-title" id="dev-endpoints">
@@ -328,6 +516,9 @@ export function Developers() {
               <p className="dev-section-lede">
                 Send your key in <code className="ws-inline-code">Authorization: Bearer &lt;key&gt;</code> or{' '}
                 <code className="ws-inline-code">X-API-Key: &lt;key&gt;</code>. Every response is JSON.
+                {BROWSER_EDITION
+                  ? ' In the browser edition, try the workflow paths from the local API console above with a local key. The full REST API runs on the server edition.'
+                  : ''}
               </p>
               <div className="dev-table-wrap">
                 <table className="dev-endpoint-table">
@@ -358,11 +549,13 @@ export function Developers() {
             <section className="dev-section" aria-labelledby="dev-public">
               <div className="section-heading">
                 <h2 className="section-title" id="dev-public">
-                  Public trigger URLs
+                  {BROWSER_EDITION ? 'Local trigger links' : 'Public trigger URLs'}
                 </h2>
               </div>
               <p className="dev-section-lede">
-                Publish a workflow to make its triggers reachable from other apps or from a browser.
+                {BROWSER_EDITION
+                  ? 'In the browser edition, triggers work on this device in this browser: webhooks run through the local webhook tester, and forms and chat open from local links. Public URLs for other people need the server edition.'
+                  : 'Publish a workflow to make its triggers reachable from other apps or from a browser.'}
               </p>
               <div className="dev-trigger-grid">
                 <article className="dev-trigger-card">
@@ -370,10 +563,13 @@ export function Developers() {
                     <Webhook size={17} />
                   </span>
                   <h3>Webhook</h3>
-                  <code>{origin}/api/webhooks/&lt;path&gt;</code>
+                  <code>
+                    {BROWSER_EDITION ? 'Local tester: #/webhooks/<path>' : `${origin}/api/webhooks/<path>`}
+                  </code>
                   <p>
-                    Send any method and JSON body. Add shared-secret header auth in the trigger settings.
-                    Use a Respond to Webhook step for a custom reply.
+                    {BROWSER_EDITION
+                      ? 'Open the local webhook tester from the Webhook trigger settings or the link above. It runs the workflow inside this browser.'
+                      : 'Send any method and JSON body. Add shared-secret header auth in the trigger settings. Use a Respond to Webhook step for a custom reply.'}
                   </p>
                 </article>
                 <article className="dev-trigger-card">
@@ -381,9 +577,10 @@ export function Developers() {
                     <ClipboardList size={17} />
                   </span>
                   <h3>Form</h3>
-                  <code>{origin}/forms/&lt;path&gt;</code>
+                  <code>{BROWSER_EDITION ? `${hashBase}#/forms/<path>` : `${origin}/forms/<path>`}</code>
                   <p>
-                    A hosted form page with your fields. Submissions arrive in the workflow as{' '}
+                    {BROWSER_EDITION ? 'A local form page that runs in this browser only. ' : 'A hosted form page with your fields. '}
+                    Submissions arrive in the workflow as{' '}
                     <code>{'{{ $json.body.field }}'}</code>.
                   </p>
                 </article>
@@ -392,10 +589,11 @@ export function Developers() {
                     <MessagesSquare size={17} />
                   </span>
                   <h3>Chat</h3>
-                  <code>{origin}/chat/&lt;path&gt;</code>
+                  <code>{BROWSER_EDITION ? `${hashBase}#/chat/<path>` : `${origin}/chat/<path>`}</code>
                   <p>
-                    A clean chat page for any workflow. Messages arrive as <code>{'{{ $json.message }}'}</code>;
-                    return <code>reply</code> or <code>text</code> for the answer.
+                    {BROWSER_EDITION ? 'A local chat page that runs in this browser only. ' : 'A clean chat page for any workflow. '}
+                    Messages arrive as <code>{'{{ $json.message }}'}</code>; return <code>reply</code> or{' '}
+                    <code>text</code> for the answer.
                   </p>
                 </article>
               </div>
@@ -403,51 +601,80 @@ export function Developers() {
           </section>
 
           <aside className="ws-side dev-side" aria-label="Quick start">
-            <div className="card dev-curl-card">
-              <p className="eyebrow">
-                <Terminal size={14} aria-hidden="true" />
-                Quick start
-              </p>
-              <h2 className="ws-form-title">Your first call</h2>
-              <p className="dev-curl-lede">List all workflows with one request.</p>
-              <div className="cmd-block dev-cmd">
-                <div className="cmd-head">
-                  <span className="cmd-label">
-                    <Terminal size={12} aria-hidden="true" />
-                    cURL
-                  </span>
-                  <CopyButton text={curlList} compact label="Copy command" />
+            {!BROWSER_EDITION ? (
+              <div className="card dev-curl-card">
+                <p className="eyebrow">
+                  <Terminal size={14} aria-hidden="true" />
+                  Quick start
+                </p>
+                <h2 className="ws-form-title">Your first call</h2>
+                <p className="dev-curl-lede">List all workflows with one request.</p>
+                <div className="cmd-block dev-cmd">
+                  <div className="cmd-head">
+                    <span className="cmd-label">
+                      <Terminal size={12} aria-hidden="true" />
+                      cURL
+                    </span>
+                    <CopyButton text={curlList} compact label="Copy command" />
+                  </div>
+                  <code className="cmd-code">{curlList}</code>
                 </div>
-                <code className="cmd-code">{curlList}</code>
-              </div>
 
-              <p className="dev-curl-lede">Run a workflow with your own data.</p>
-              <div className="cmd-block dev-cmd">
-                <div className="cmd-head">
-                  <span className="cmd-label">
-                    <Send size={12} aria-hidden="true" />
-                    Run now
-                  </span>
-                  <CopyButton text={curlRun} compact label="Copy command" />
+                <p className="dev-curl-lede">Run a workflow with your own data.</p>
+                <div className="cmd-block dev-cmd">
+                  <div className="cmd-head">
+                    <span className="cmd-label">
+                      <Send size={12} aria-hidden="true" />
+                      Run now
+                    </span>
+                    <CopyButton text={curlRun} compact label="Copy command" />
+                  </div>
+                  <code className="cmd-code">{curlRun}</code>
                 </div>
-                <code className="cmd-code">{curlRun}</code>
-              </div>
 
-              <div className="dev-security-list">
-                <p>
-                  <ShieldCheck size={15} aria-hidden="true" />
-                  Keys are stored as SHA-256 hashes, never as plain text.
-                </p>
-                <p>
-                  <Clock3 size={15} aria-hidden="true" />
-                  API calls show up in Runs like any other execution.
-                </p>
-                <p>
-                  <CheckCircle2 size={15} aria-hidden="true" />
-                  The management UI on this machine stays open for local use.
-                </p>
+                <div className="dev-security-list">
+                  <p>
+                    <ShieldCheck size={15} aria-hidden="true" />
+                    Keys are stored as SHA-256 hashes, never as plain text.
+                  </p>
+                  <p>
+                    <Clock3 size={15} aria-hidden="true" />
+                    API calls show up in Runs like any other execution.
+                  </p>
+                  <p>
+                    <CheckCircle2 size={15} aria-hidden="true" />
+                    The management UI on this machine stays open for local use.
+                  </p>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="card dev-curl-card">
+                <p className="eyebrow">
+                  <Terminal size={14} aria-hidden="true" />
+                  Local demo
+                </p>
+                <h2 className="ws-form-title">How local keys work</h2>
+                <p className="dev-curl-lede">
+                  Local keys work with the in-browser API and the local API console above. They do not work as
+                  remote HTTP keys on this static site.
+                </p>
+                <div className="dev-security-list">
+                  <p>
+                    <ShieldCheck size={15} aria-hidden="true" />
+                    Keys are stored as SHA-256 hashes in this browser, never as plain text, and never sent to
+                    GitHub or any server.
+                  </p>
+                  <p>
+                    <Clock3 size={15} aria-hidden="true" />
+                    Local API calls show up in Runs like any other execution.
+                  </p>
+                  <p>
+                    <CheckCircle2 size={15} aria-hidden="true" />
+                    For remote HTTP endpoints and keys for other apps, run the server edition.
+                  </p>
+                </div>
+              </div>
+            )}
 
             <div className="card ws-tip-card">
               <span className="ws-tip-icon" aria-hidden="true">
