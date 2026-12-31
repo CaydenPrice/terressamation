@@ -1,0 +1,68 @@
+# Changelog
+
+All notable changes to Terressamation are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [1.2.0] - 2026-12-31
+
+### Added
+
+- **Renamed the project to Terressamation.** Brand, logo, package name, environment variables (`TERRESSAMATION_*`), logs, Docker Compose names, API key prefix (`trm_`), docs, and tests use the new name.
+- **Mobile support.** Phone and tablet layouts respect notches and the Home indicator (safe-area padding), inputs use 16px text on small screens so iOS Safari does not zoom on focus, and touch controls use `touch-action: manipulation`.
+- **iPhone web clip.** Added a web app manifest, Apple touch icon, 192px, 512px, and maskable PNG icons, iOS standalone meta tags, and an `IosInstallHint` tip for iPhone and iPad visitors that can be dismissed. The Guide has a new iPhone web clip card.
+- **Repository launch assets.** Added the logo, banner, and social preview in `assets/`, plus `.github/FUNDING.yml` for GitHub Sponsors. Screenshots were regenerated with the new brand and mobile views.
+- **README for the public launch:** free n8n alternative pitch, Made by AI section, mobile and web clip guide, sponsor section, and clone instructions.
+
+### Changed
+
+- Version bumped to 1.2.0.
+- API keys now start with `trm_`.
+
+### Security
+
+- No security changes in this release. The studio access key, rate limits, CSP, and request guards from 1.1.0 are unchanged.
+
+## [1.1.0] - 2026-12-31
+
+### Added
+
+- **Form Trigger and public form pages.** Define fields as JSON, publish a workflow, and share `/forms/<path>`. Submissions run the workflow and return the configured success response.
+- **Chat Trigger and public chat pages.** Share `/chat/<path>` for a lightweight chat page backed by the workflow's AI step.
+- **New core nodes:** Date & Time, Crypto, CSV, Sub-workflow, and Respond to Webhook.
+- **Webhook header-token auth.** Protect Live webhook endpoints with a configurable header and token.
+- **Node-level reliability controls:** retry on fail with max tries and wait time, plus continue on error per node.
+- **Workflow error handler setting.** Choose another workflow to run when a workflow execution fails.
+- **Workflow version history.** Each save snapshots the previous version; browse and restore snapshots from the builder.
+- **Instance variables.** Store shared values on the Variables page and read them with `$vars` in expressions.
+- **Public REST API v1 with API keys.** Create, list, and revoke keys on the Developers page; call `/api/v1` with `Authorization: Bearer` or `X-API-Key`.
+- **Execution retry.** Re-run an execution with its original trigger input.
+- **In-app Guide and keyboard shortcuts panel.** A built-in handbook with a How to use Terressamation walkthrough, node library, n8n feature status, and planned features, plus a `?` shortcuts panel in the builder.
+- **Home page updates:** an "Always free" promise band, three open sponsor slots with a sponsor link, and a How to use section that links to the Guide. Add sponsors in `src/lib/sponsors.ts`.
+- **Templates gallery additions** for form intake and chat use cases.
+- **Self-hosting and community files:** Dockerfile, Docker Compose, GitHub Actions CI, contribution guide, security policy, code of conduct, and project documentation under `docs/`.
+
+### Changed
+
+- Expanded the feature map and README to compare Terressamation with n8n honestly.
+- Export sanitization now also removes webhook auth token settings from workflow files.
+
+### Security
+
+- **Studio access key.** Production now locks the studio UI and internal `/api` routes with one shared access key. Set `TERRESSAMATION_ACCESS_KEY` or use the generated `<data folder>/access-key.txt` (mode `600`). The UI shows an unlock screen; development stays open unless a key is set. Public forms, chat, webhooks, `/api/health`, and API v1 keep their own access rules.
+- **Request hardening.** Cross-origin writes to studio routes are blocked, public routes and wrong access keys are rate limited, production sends security headers and a strict CSP, sensitive webhook headers are redacted from saved runs, custom response headers are validated, workflows are capped at 300 nodes and 600 connections, and expression objects drop prototype keys.
+- API key hashes are compared in constant time, data files are written with mode `600`, and `lastUsedAt` writes are throttled.
+- Added tests that exported workflow JSON never contains credential ids, API keys, tokens, or sensitive header/query rows.
+
+## [1.0.0] - 2026-12-31
+
+### Added
+
+- Initial release: MIT-licensed, self-hosted AI workflow studio built with Express, React 19, Vite, and React Flow.
+- 25 node types across triggers, AI, logic, data, core, and actions.
+- Demo AI offline, Ollama, OpenAI-compatible, and AI Horde providers.
+- Visual builder with undo/redo, autosave, run panel, per-step input/output/logs, and live/draft modes.
+- Real webhooks and a polling scheduler.
+- Encrypted credential vault using AES-256-GCM.
+- Six runnable templates with Demo AI quality tests.
+- Terressamation JSON and best-effort n8n JSON import/export with secret stripping.
+- Studio dashboard, template gallery, run history, connections page, and seeded demo data.
+- Self-check harness covering typecheck, unit tests, production build, and production API smoke tests.

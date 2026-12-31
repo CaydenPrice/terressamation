@@ -1,0 +1,908 @@
+import { useEffect, useId, useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  CircleDot,
+  ClipboardList,
+  FileJson,
+  FlaskConical,
+  Info,
+  Layers,
+  MessagesSquare,
+  MinusCircle,
+  Settings2,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Trash2,
+  Webhook,
+  X,
+  XCircle,
+  Zap,
+} from 'lucide-react';
+import { CATEGORY_META, getNodeType, providerLabel } from '../../shared/catalog';
+import type { FieldDef, NodeSettings, StepRun, WorkflowNode } from '../../shared/types';
+import { IconForName } from '../components/home/icons';
+import { useAppStore } from '../store/appStore';
+import { formatDuration } from '../lib/workflow';
+import { FieldControl } from './inspector/FieldControl';
+import { CopyButton, JsonView } from './inspector/JsonView';
+import type { InspectorProps } from './types';
+import './inspector.css';
+
+type InspectorTab = 'setup' | 'output';
+
+function isFieldVisible(field: FieldDef, config: Record<string, unknown>): boolean {
+  if (!field.showIf) return true;
+  const actual = config[field.showIf.key];
+  if (field.showIf.equals) {
+    return field.showIf.equals.some((expected) => expected === actual);
+  }
+  if (field.showIf.notEquals) {
+    return !field.showIf.notEquals.some((expected) => expected === actual);
+  }
+  return true;
+}
+
+function fieldValue(node: WorkflowNode, field: FieldDef): unknown {
+  const config = node.config ?? {};
+  if (config[field.key] !== undefined) return config[field.key];
+  if (field.defaultValue !== undefined) return field.defaultValue;
+  return getNodeType(node.type)?.defaults[field.key] ?? '';
+}
+
+/* ------------------------------ Webhook card ----------------------------- */
+
+function WebhookEndpoint({ node, active }: { node: WorkflowNode; active: boolean }) {
+  const rawPath = String(node.config.path ?? '').replace(/^\/+/, '');
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const url = rawPath ? `${origin}/api/webhooks/${rawPath}` : '';
+  const method = String(node.config.method ?? 'POST');
+
+  return (
+    <div className="webhook-card">
+      <div className="webhook-head">
+        <span className="webhook-label">
+          <Webhook size={13} aria-hidden="true" />
+          Webhook endpoint
+        </span>
+        <span className="webhook-method">{method === 'ANY' ? 'ANY METHOD' : method}</span>
+      </div>
+      <div className="webhook-url-row">
+        {url ? (
+          <>
+            <code className="webhook-url" title={url}>
+              {url}
+            </code>
+            <CopyButton text={url} label="Copy" title="Copy webhook URL" />
+          </>
+        ) : (
+          <span className="webhook-url is-empty">Add a webhook path below to finish the URL.</span>
+        )}
+      </div>
+      <p className={`webhook-note${active ? ' is-live' : ''}`}>
+        <span className="webhook-dot" aria-hidden="true" />
+        <span>
+          {active
+            ? 'Live — requests to this URL will run this workflow.'
+            : 'Draft — flip Live in the top bar to accept requests.'}
+        </span>
+      </p>
+    </div>
+  );
+}
+
+/* ------------------------- Public form / chat card ----------------------- */
+
+function PublicTriggerCard({ node, active }: { node: WorkflowNode; active: boolean }) {
+  const isForm = node.type === 'trigger.form';
+  const rawPath = String(node.config.path ?? '').replace(/^\/+/, '');
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const base = isForm ? 'forms' : 'chat';
+  const url = rawPath ? `${origin}/${base}/${rawPath}` : '';
+  return (
+    <div className="webhook-card webhook-card--public">
+      <div className="webhook-head">
+        <span className="webhook-label">
+          {isForm ? <ClipboardList size={13} aria-hidden="true" /> : <MessagesSquare size={13} aria-hidden="true" />}
+          {isForm ? 'Public form link' : 'Public chat link'}
+        </span>
+        <span className="webhook-method">{isForm ? 'FORM' : 'CHAT'}</span>
+      </div>
+      <div className="webhook-url-row">
+        {url ? (
+          <>
+            <code className="webhook-url" title={url}>
+              {url}
+            </code>
+            <CopyButton text={url} label="Copy" title={`Copy ${isForm ? 'form' : 'chat'} link`} />
+          </>
+        ) : (
+          <span className="webhook-url is-empty">Add a path below to finish the link.</span>
+        )}
+      </div>
+      <p className={`webhook-note${active ? ' is-live' : ''}`}>
+        <span className="webhook-dot" aria-hidden="true" />
+        <span>
+          {active
+            ? `Live — open this link to ${isForm ? 'fill in the form' : 'chat with the workflow'}.`
+            : `Draft — flip Live in the top bar to open this ${isForm ? 'form' : 'chat'}.`}
+        </span>
+      </p>
+      {isForm && (
+        <p className="webhook-public-hint">
+          Submissions arrive as <code>{'{{ $json.body.fieldName }}'}</code>. Use a Respond to Webhook step to send a custom reply.
+        </p>
+      )}
+      {!isForm && (
+        <p className="webhook-public-hint">
+          Each message arrives as <code>{'{{ $json.message }}'}</code>. Return a field called <code>reply</code> or <code>text</code> for the answer.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------- Reliability card --------------------------- */
+
+function ReliabilitySection({
+  node,
+  onChangeNode,
+}: {
+  node: WorkflowNode;
+  onChangeNode: InspectorProps['onChangeNode'];
+}) {
+  const settings = node.settings ?? {};
+  const retryOn = settings.retryOnFail === true;
+  const onError = settings.onError ?? '';
+  const baseId = useId();
+
+  function patch(next: Partial<NodeSettings>) {
+    const merged: NodeSettings = {
+      ...(retryOn ? { retryOnFail: true, maxTries: settings.maxTries ?? 2, retryWaitMs: settings.retryWaitMs ?? 500 } : {}),
+      ...(onError ? { onError } : {}),
+      ...next,
+    };
+    const cleaned: NodeSettings = {};
+    if (merged.retryOnFail) {
+      cleaned.retryOnFail = true;
+      cleaned.maxTries = Math.min(10, Math.max(1, Math.trunc(Number(merged.maxTries ?? 2)) || 2));
+      cleaned.retryWaitMs = Math.min(60_000, Math.max(0, Math.trunc(Number(merged.retryWaitMs ?? 500)) || 0));
+    }
+    if (merged.onError === 'stop' || merged.onError === 'continue') cleaned.onError = merged.onError;
+    onChangeNode(node.id, { settings: Object.keys(cleaned).length > 0 ? cleaned : undefined });
+  }
+
+  return (
+    <section className="insp-adv insp-reliability is-plain" aria-label="Step reliability">
+      <div className="insp-reliability-head">
+        <span className="insp-adv-icon">
+          <ShieldCheck size={14} aria-hidden="true" />
+        </span>
+        <span className="insp-adv-copy">
+          <span className="insp-adv-title">Reliability</span>
+          <span className="insp-adv-sub">Retry this step or keep the run going when it fails.</span>
+        </span>
+      </div>
+
+      <div className="insp-toggle insp-rel-toggle">
+        <div className="insp-toggle-copy">
+          <span className="insp-label" id={`${baseId}-retry-label`}>
+            Retry on fail
+          </span>
+          <span className="insp-help">Try again before the step counts as failed. Good for flaky APIs.</span>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={retryOn}
+          aria-labelledby={`${baseId}-retry-label`}
+          className={`insp-switch${retryOn ? ' is-on' : ''}`}
+          onClick={() => patch({ retryOnFail: !retryOn, maxTries: settings.maxTries ?? 2, retryWaitMs: settings.retryWaitMs ?? 500 })}
+        >
+          <span className="insp-switch-thumb" aria-hidden="true" />
+        </button>
+      </div>
+
+      {retryOn && (
+        <div className="insp-rel-grid">
+          <div className="insp-field">
+            <label className="insp-label" htmlFor={`${baseId}-tries`}>
+              Max tries
+            </label>
+            <input
+              id={`${baseId}-tries`}
+              className="insp-input"
+              type="number"
+              min={1}
+              max={10}
+              value={settings.maxTries ?? 2}
+              onChange={(event) => patch({ maxTries: event.target.valueAsNumber })}
+            />
+          </div>
+          <div className="insp-field">
+            <label className="insp-label" htmlFor={`${baseId}-wait`}>
+              Wait between tries (ms)
+            </label>
+            <input
+              id={`${baseId}-wait`}
+              className="insp-input"
+              type="number"
+              min={0}
+              max={60000}
+              step={100}
+              value={settings.retryWaitMs ?? 500}
+              onChange={(event) => patch({ retryWaitMs: event.target.valueAsNumber })}
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="insp-field insp-rel-error">
+        <label className="insp-label" htmlFor={`${baseId}-on-error`}>
+          If this step fails
+        </label>
+        <select
+          id={`${baseId}-on-error`}
+          className="insp-select"
+          value={onError}
+          onChange={(event) => patch({ onError: (event.target.value || undefined) as NodeSettings['onError'] })}
+        >
+          <option value="">Use the workflow setting</option>
+          <option value="stop">Stop the workflow</option>
+          <option value="continue">Continue with an error field</option>
+        </select>
+      </div>
+    </section>
+  );
+}
+
+/* ----------------------------- Output view ------------------------------- */
+
+function StepOutputView({
+  step,
+  isTesting,
+  onTestStep,
+}: {
+  step?: StepRun | null;
+  isTesting: boolean;
+  onTestStep: () => void;
+}) {
+  if (!step) {
+    return (
+      <div className="insp-empty">
+        <span className="insp-empty-icon">
+          <FileJson size={22} aria-hidden="true" />
+        </span>
+        <h3>No output yet</h3>
+        <p>Run the workflow to inspect this step. You will see every item it received and produced.</p>
+        <button type="button" className="btn btn-dark btn-sm" onClick={onTestStep} disabled={isTesting}>
+          {isTesting ? (
+            <span className="spinner spinner-sm" aria-hidden="true" />
+          ) : (
+            <FlaskConical size={14} aria-hidden="true" />
+          )}
+          {isTesting ? 'Running…' : 'Test workflow'}
+        </button>
+      </div>
+    );
+  }
+
+  const def = getNodeType(step.nodeType);
+  const statusLabel = step.status === 'success' ? 'Succeeded' : step.status === 'error' ? 'Failed' : 'Skipped';
+  const entries = Object.entries(step.output ?? {});
+  const input = step.input ?? [];
+  const totalOut = entries.reduce(
+    (sum, [, items]) => sum + (Array.isArray(items) ? items.length : 0),
+    0,
+  );
+
+  return (
+    <div className="insp-out">
+      <div className="insp-out-top">
+        <span className={`insp-status insp-status--${step.status}`}>
+          {step.status === 'success' && <CheckCircle2 size={13} aria-hidden="true" />}
+          {step.status === 'error' && <XCircle size={13} aria-hidden="true" />}
+          {step.status === 'skipped' && <MinusCircle size={13} aria-hidden="true" />}
+          {statusLabel}
+        </span>
+        <span className="insp-meta">
+          {formatDuration(step.durationMs)} · {input.length} in · {totalOut} out
+        </span>
+      </div>
+
+      {step.error && (
+        <div className="insp-callout insp-callout--danger" role="alert">
+          <AlertTriangle size={15} aria-hidden="true" />
+          <div>
+            <strong>Step error</strong>
+            {step.error}
+          </div>
+        </div>
+      )}
+
+      {step.status === 'skipped' && (
+        <div className="insp-callout insp-callout--muted">
+          <MinusCircle size={15} aria-hidden="true" />
+          <div>
+            This step was skipped.{' '}
+            {input.length > 0 ? 'Its items passed through unchanged.' : 'No items reached it.'}
+          </div>
+        </div>
+      )}
+
+      <div className="insp-json-block">
+        <div className="insp-json-head">
+          <span className="insp-out-section-label">Output</span>
+          <span className="insp-meta">
+            {totalOut} item{totalOut === 1 ? '' : 's'}
+          </span>
+        </div>
+        {entries.length === 0 ? (
+          <div className="json-empty">This step returned no outputs.</div>
+        ) : (
+          entries.map(([handle, items]) => {
+            const safeItems = Array.isArray(items) ? items : [];
+            const label = def?.outputs.find((output) => output.id === handle)?.label ?? handle;
+            return (
+              <div className="insp-json-block" key={handle}>
+                <div className="insp-json-subhead">
+                  <span className="insp-json-handle">{label}</span>
+                  <span className="insp-meta">
+                    {safeItems.length} item{safeItems.length === 1 ? '' : 's'}
+                  </span>
+                </div>
+                <JsonView
+                  value={safeItems}
+                  maxHeight={220}
+                  copyLabel="Copy"
+                  emptyText="No items on this path."
+                />
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      <div className="insp-json-block">
+        <div className="insp-json-head">
+          <span className="insp-out-section-label">Input</span>
+          <span className="insp-meta">
+            {input.length} item{input.length === 1 ? '' : 's'}
+          </span>
+        </div>
+        <JsonView
+          value={input}
+          maxHeight={170}
+          copyLabel="Copy input"
+          emptyText="No input items reached this step."
+        />
+      </div>
+
+      {step.logs && step.logs.length > 0 && (
+        <div className="insp-json-block">
+          <div className="insp-json-head">
+            <span className="insp-out-section-label">Logs</span>
+            <span className="insp-meta">{step.logs.length} line{step.logs.length === 1 ? '' : 's'}</span>
+          </div>
+          <JsonView text={step.logs.join('\n')} maxHeight={150} copyLabel="Copy logs" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* --------------------------- Workflow settings --------------------------- */
+
+function WorkflowSettingsView({
+  workflow,
+  onChangeWorkflow,
+  onClose,
+}: Pick<InspectorProps, 'workflow' | 'onChangeWorkflow' | 'onClose'>) {
+  const baseId = useId();
+  const descriptionId = `${baseId}-description`;
+  const errorId = `${baseId}-error`;
+  const errorHandlerId = `${baseId}-error-workflow`;
+  const tagsId = `${baseId}-tags`;
+  const triggerNodes = workflow.nodes.filter((node) => getNodeType(node.type)?.trigger);
+  const errorMode = workflow.settings?.errorMode ?? 'stop';
+  const workflows = useAppStore((state) => state.workflows);
+  const loadWorkflows = useAppStore((state) => state.loadWorkflows);
+  useEffect(() => {
+    void loadWorkflows();
+  }, [loadWorkflows]);
+  const errorWorkflowId = workflow.settings?.errorWorkflowId ?? '';
+  const handlerCandidates = workflows.filter((entry) => entry.id !== workflow.id);
+
+  return (
+    <aside className="inspector" aria-label="Workflow settings">
+      <header className="insp-head">
+        <div className="insp-top">
+          <span className="insp-avatar tone-ink">
+            <Settings2 size={19} aria-hidden="true" />
+          </span>
+          <div className="insp-top-copy">
+            <span className="insp-cat">Canvas · Settings</span>
+            <h2 className="insp-settings-title">Workflow settings</h2>
+          </div>
+          <button
+            type="button"
+            className="insp-close"
+            onClick={onClose}
+            aria-label="Close inspector"
+            title="Close inspector"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+
+      <div className="insp-scroll">
+        <div className="insp-field">
+          <label className="insp-label" htmlFor={descriptionId}>
+            Description
+          </label>
+          <textarea
+            id={descriptionId}
+            className="insp-textarea"
+            rows={4}
+            placeholder="What does this workflow do, and who is it for?"
+            value={workflow.description ?? ''}
+            onChange={(event) => onChangeWorkflow({ description: event.target.value })}
+          />
+          <p className="insp-help">A short note for future you. It appears on the workflow card in Studio.</p>
+        </div>
+
+        <div className="insp-field">
+          <label className="insp-label" htmlFor={tagsId}>
+            Tags <span className="insp-optional">optional</span>
+          </label>
+          <input
+            id={tagsId}
+            className="insp-input"
+            value={(workflow.tags ?? []).join(', ')}
+            placeholder="sales, support, daily"
+            onChange={(event) =>
+              onChangeWorkflow({
+                tags: event.target.value
+                  .split(',')
+                  .map((tag) => tag.trim())
+                  .filter((tag, index, list) => Boolean(tag) && list.indexOf(tag) === index)
+                  .slice(0, 12),
+              })
+            }
+          />
+          <p className="insp-help">Separate tags with commas. They help you group workflows in Studio.</p>
+        </div>
+
+        <div className="insp-field">
+          <label className="insp-label" htmlFor={errorId}>
+            If a step fails
+          </label>
+          <select
+            id={errorId}
+            className="insp-select"
+            value={errorMode}
+            onChange={(event) =>
+              onChangeWorkflow({
+                settings: {
+                  ...(workflow.settings ?? {}),
+                  errorMode: event.target.value as 'stop' | 'continue',
+                },
+              })
+            }
+          >
+            <option value="stop">Stop the workflow (recommended)</option>
+            <option value="continue">Continue with an error item</option>
+          </select>
+          <p className="insp-help">
+            {errorMode === 'continue'
+              ? 'A failed step adds an error field to its items and passes them on. Use this only when later steps can handle the gap.'
+              : 'A failed step stops the run and tells you exactly which node failed and why.'}
+          </p>
+        </div>
+
+        <div className="insp-field">
+          <label className="insp-label" htmlFor={errorHandlerId}>
+            If this workflow fails, run
+          </label>
+          <select
+            id={errorHandlerId}
+            className="insp-select"
+            value={errorWorkflowId}
+            onChange={(event) =>
+              onChangeWorkflow({
+                settings: {
+                  ...(workflow.settings ?? {}),
+                  errorWorkflowId: event.target.value,
+                },
+              })
+            }
+          >
+            <option value="">None — just record the failed run</option>
+            {handlerCandidates.map((entry) => (
+              <option key={entry.id} value={entry.id}>
+                {entry.name}
+              </option>
+            ))}
+          </select>
+          <p className="insp-help">
+            An alert or cleanup workflow. Its first step receives the error message, workflow name, failed step, and run ID.
+          </p>
+        </div>
+
+        <div className="insp-overview" aria-label="Workflow overview">
+          <div className="insp-overview-row">
+            <span className="insp-overview-key">
+              <CircleDot size={14} aria-hidden="true" />
+              Status
+            </span>
+            <span className={`insp-overview-val ${workflow.active ? 'is-live' : 'is-draft'}`}>
+              {workflow.active ? 'Live' : 'Draft'}
+            </span>
+          </div>
+          <div className="insp-overview-row">
+            <span className="insp-overview-key">
+              <Layers size={14} aria-hidden="true" />
+              Steps on canvas
+            </span>
+            <span className="insp-overview-val">{workflow.nodes.length}</span>
+          </div>
+          <div className="insp-overview-row">
+            <span className="insp-overview-key">
+              <Zap size={14} aria-hidden="true" />
+              Triggers
+            </span>
+            <span className="insp-overview-val">
+              {triggerNodes.length > 0
+                ? triggerNodes.map((trigger) => trigger.name).join(', ')
+                : 'None yet'}
+            </span>
+          </div>
+          <div className="insp-overview-row">
+            <span className="insp-overview-key">
+              <ShieldCheck size={14} aria-hidden="true" />
+              Runs on
+            </span>
+            <span className="insp-overview-val">This server</span>
+          </div>
+        </div>
+
+        {triggerNodes.length === 0 && (
+          <div className="insp-callout insp-callout--muted">
+            <Info size={15} aria-hidden="true" />
+            <div>
+              This workflow has no trigger yet. Add a Manual, Webhook, or Schedule trigger from the
+              Nodes panel so it can start on its own.
+            </div>
+          </div>
+        )}
+
+        <div className="insp-hint">
+          <Sparkles size={14} aria-hidden="true" />
+          <div>
+            <strong>Expression tip</strong>
+            Use <code className="insp-inline-code">{'{{ $json.field }}'}</code> to read the previous step and{' '}
+            <code className="insp-inline-code">{'{{ $vars.name }}'}</code> to read a variable. Select a node on the canvas to edit its settings.
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+/* -------------------------------- Inspector ------------------------------ */
+
+export function Inspector({
+  node,
+  workflow,
+  credentials,
+  latestStep,
+  isTesting = false,
+  onChangeNode,
+  onDeleteNode,
+  onClose,
+  onTestStep,
+  onChangeWorkflow,
+  onOpenConnections,
+}: InspectorProps) {
+  const [tab, setTab] = useState<InspectorTab>('setup');
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const baseId = useId();
+
+  useEffect(() => {
+    setTab('setup');
+    setAdvancedOpen(getNodeType(node?.type ?? '')?.category === 'ai');
+  }, [node?.id, node?.type]);
+
+  if (!node) {
+    return (
+      <WorkflowSettingsView workflow={workflow} onChangeWorkflow={onChangeWorkflow} onClose={onClose} />
+    );
+  }
+
+  const def = getNodeType(node.type);
+  const categoryMeta = def ? CATEGORY_META[def.category] : null;
+  const accent = def?.accent ?? 'ink';
+  const config = node.config ?? {};
+  const fields = def?.fields ?? [];
+  const visibleFields = fields.filter((field) => isFieldVisible(field, config));
+  const basicFields = visibleFields.filter((field) => !field.advanced);
+  const advancedFields = visibleFields.filter((field) => field.advanced);
+  const isAI = def?.category === 'ai';
+  const provider = providerLabel(config.provider);
+  const isDisabled = Boolean(node.disabled);
+
+  const setupTabId = `${baseId}-tab-setup`;
+  const outputTabId = `${baseId}-tab-output`;
+  const setupPanelId = `${baseId}-panel-setup`;
+  const outputPanelId = `${baseId}-panel-output`;
+  const advancedId = `${baseId}-advanced`;
+  const notesId = `${baseId}-notes`;
+
+  function updateConfig(key: string, value: unknown) {
+    if (!node) return;
+    onChangeNode(node.id, { config: { ...(node.config ?? {}), [key]: value } });
+  }
+
+  return (
+    <aside className="inspector" aria-label="Node inspector">
+      <header className="insp-head">
+        <div className="insp-top">
+          <span className={`insp-avatar tone-${accent}`}>
+            <IconForName name={def?.icon ?? 'Boxes'} size={19} />
+          </span>
+          <div className="insp-top-copy">
+            <span className="insp-cat">
+              {(() => {
+                const categoryWord = categoryMeta ? categoryMeta.label.replace(/s$/, '') : 'Node';
+                const typeLabel = def?.label ?? node.type;
+                const tail = typeLabel.replace(
+                  new RegExp(`^${categoryWord}\\s+|\\s+${categoryWord}$`, 'i'),
+                  '',
+                );
+                return `${categoryWord} · ${tail}`;
+              })()}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="insp-close"
+            onClick={onClose}
+            aria-label="Close inspector"
+            title="Close inspector"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+
+        <input
+          className="insp-name"
+          aria-label="Node name"
+          value={node.name}
+          placeholder="Node name"
+          onChange={(event) => onChangeNode(node.id, { name: event.target.value })}
+          spellCheck={false}
+        />
+        <p className="insp-desc">{def?.description ?? 'Custom node'}</p>
+
+        <div className="insp-enable">
+          <div className="insp-enable-copy">
+            <strong>{isDisabled ? 'Step is disabled' : 'Step is active'}</strong>
+            <span>
+              {isDisabled
+                ? 'Items pass through this step without running it.'
+                : 'Runs whenever items arrive here.'}
+            </span>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!isDisabled}
+            aria-label={isDisabled ? 'Enable step' : 'Disable step'}
+            className={`insp-switch${!isDisabled ? ' is-on' : ''}`}
+            onClick={() => onChangeNode(node.id, { disabled: !isDisabled })}
+          >
+            <span className="insp-switch-thumb" aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+
+      <div className="insp-tabs" role="tablist" aria-label="Inspector sections">
+        <button
+          type="button"
+          role="tab"
+          id={setupTabId}
+          aria-selected={tab === 'setup'}
+          aria-controls={setupPanelId}
+          className={`insp-tab${tab === 'setup' ? ' is-active' : ''}`}
+          onClick={() => setTab('setup')}
+        >
+          <SlidersHorizontal size={14} aria-hidden="true" />
+          Setup
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id={outputTabId}
+          aria-selected={tab === 'output'}
+          aria-controls={outputPanelId}
+          className={`insp-tab${tab === 'output' ? ' is-active' : ''}`}
+          onClick={() => setTab('output')}
+        >
+          <FileJson size={14} aria-hidden="true" />
+          Output
+          {latestStep && (
+            <span
+              className={`insp-tab-dot${latestStep.status === 'error' ? ' is-error' : latestStep.status === 'skipped' ? ' is-skipped' : ''}`}
+              aria-hidden="true"
+            />
+          )}
+        </button>
+      </div>
+
+      <div
+        className="insp-scroll"
+        id={tab === 'setup' ? setupPanelId : outputPanelId}
+        role="tabpanel"
+        aria-labelledby={tab === 'setup' ? setupTabId : outputTabId}
+      >
+        {tab === 'setup' ? (
+          <>
+            {node.type === 'trigger.webhook' && <WebhookEndpoint node={node} active={workflow.active} />}
+            {(node.type === 'trigger.form' || node.type === 'trigger.chat') && (
+              <PublicTriggerCard node={node} active={workflow.active} />
+            )}
+
+            {latestStep?.status === 'error' && latestStep.error && (
+              <div className="insp-callout insp-callout--danger" role="alert">
+                <AlertTriangle size={15} aria-hidden="true" />
+                <div>
+                  <strong>Last run failed</strong>
+                  {latestStep.error}
+                </div>
+              </div>
+            )}
+
+            {latestStep?.status === 'skipped' && (
+              <div className="insp-callout insp-callout--muted">
+                <MinusCircle size={15} aria-hidden="true" />
+                <div>
+                  Skipped in the last run — no items reached this step or it was disabled.
+                </div>
+              </div>
+            )}
+
+            <div className="insp-form">
+              {basicFields.map((field) => (
+                <FieldControl
+                  key={field.key}
+                  field={field}
+                  node={node}
+                  value={fieldValue(node, field)}
+                  credentials={credentials}
+                  onChange={updateConfig}
+                  onOpenConnections={onOpenConnections}
+                />
+              ))}
+
+              {advancedFields.length > 0 && (
+                <section className={`insp-adv${isAI ? '' : ' is-plain'}`}>
+                  <button
+                    type="button"
+                    className="insp-adv-toggle"
+                    aria-expanded={advancedOpen}
+                    aria-controls={advancedId}
+                    onClick={() => setAdvancedOpen((open) => !open)}
+                  >
+                    <span className="insp-adv-icon">
+                      {isAI ? (
+                        <Sparkles size={14} aria-hidden="true" />
+                      ) : (
+                        <Settings2 size={14} aria-hidden="true" />
+                      )}
+                    </span>
+                    <span className="insp-adv-copy">
+                      <span className="insp-adv-title">
+                        {isAI ? 'AI provider & model' : 'Advanced settings'}
+                        {isAI && <span className="insp-provider-chip">{provider}</span>}
+                      </span>
+                      <span className="insp-adv-sub">
+                        {isAI
+                          ? config.provider === 'demo'
+                            ? 'Demo AI runs offline. Switch for real models with Ollama or an API.'
+                            : 'Pick a connection, model, and creativity level.'
+                          : `${advancedFields.length} optional setting${advancedFields.length === 1 ? '' : 's'}`}
+                      </span>
+                    </span>
+                    <ChevronDown size={16} className="insp-adv-chev" aria-hidden="true" />
+                  </button>
+                  {advancedOpen && (
+                    <div className="insp-adv-body" id={advancedId}>
+                      {advancedFields.map((field) => (
+                        <FieldControl
+                          key={field.key}
+                          field={field}
+                          node={node}
+                          value={fieldValue(node, field)}
+                          credentials={credentials}
+                          onChange={updateConfig}
+                          onOpenConnections={onOpenConnections}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {fields.length === 0 && (
+                <p className="kv-empty">This step has no settings to configure.</p>
+              )}
+
+              {def?.outputHint && (
+                <div className="insp-hint">
+                  <Info size={14} aria-hidden="true" />
+                  <div>
+                    <strong>Output</strong>
+                    {def.outputHint}
+                  </div>
+                </div>
+              )}
+
+              {def && !def.trigger && (
+                <ReliabilitySection node={node} onChangeNode={onChangeNode} />
+              )}
+
+              <div className="insp-field">
+                <label className="insp-label" htmlFor={notesId}>
+                  Notes <span className="insp-optional">optional</span>
+                </label>
+                <textarea
+                  id={notesId}
+                  className="insp-textarea"
+                  rows={3}
+                  placeholder="Why this step exists, edge cases, or a reminder…"
+                  value={node.notes ?? ''}
+                  onChange={(event) => onChangeNode(node.id, { notes: event.target.value })}
+                />
+              </div>
+            </div>
+          </>
+        ) : (
+          <StepOutputView
+            step={latestStep}
+            isTesting={isTesting}
+            onTestStep={() => onTestStep(node.id)}
+          />
+        )}
+      </div>
+
+      <footer className="insp-footer">
+        <button
+          type="button"
+          className="insp-test-btn"
+          onClick={() => onTestStep(node.id)}
+          disabled={isTesting}
+        >
+          {isTesting ? (
+            <span className="spinner spinner-sm" aria-hidden="true" />
+          ) : (
+            <FlaskConical size={15} aria-hidden="true" />
+          )}
+          {isTesting ? 'Running workflow…' : 'Test workflow'}
+        </button>
+        <button
+          type="button"
+          className="insp-delete"
+          onClick={() => onDeleteNode(node.id)}
+          title="Delete this node"
+        >
+          <Trash2 size={14} aria-hidden="true" />
+          <span>Delete</span>
+        </button>
+        <p className="insp-foot-hint">Runs from the start and highlights this step.</p>
+      </footer>
+    </aside>
+  );
+}

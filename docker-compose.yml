@@ -1,0 +1,36 @@
+services:
+  terressamation:
+    build: .
+    container_name: terressamation
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      TERRESSAMATION_DATA_DIR: /data
+      # Set these in a .env file or your shell before the first start.
+      # If TERRESSAMATION_ACCESS_KEY is omitted, a studio access key is generated at
+      # /data/access-key.txt inside the volume. Read it from the container logs
+      # or with: docker compose exec terressamation cat /data/access-key.txt
+      TERRESSAMATION_ACCESS_KEY: ${TERRESSAMATION_ACCESS_KEY:-}
+      # If TERRESSAMATION_ENCRYPTION_KEY is omitted, a key is generated at /data/secret.key.
+      TERRESSAMATION_ENCRYPTION_KEY: ${TERRESSAMATION_ENCRYPTION_KEY:-}
+    volumes:
+      - terressamation-data:/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  terressamation-data:
+    name: terressamation-data

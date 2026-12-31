@@ -1,0 +1,753 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  Cpu,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Plug,
+  Plus,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Terminal,
+  Trash2,
+} from 'lucide-react';
+import type { CredentialMeta, CredentialType } from '../../shared/types';
+import { AppShell } from '../components/AppShell';
+import { Modal } from '../components/Modal';
+import { CopyButton } from '../components/ui';
+import { api, errorMessage } from '../lib/api';
+import { formatRelativeTime } from '../lib/workflow';
+import { useAppStore, type CredentialInput } from '../store/appStore';
+
+type IconComponent = typeof Cpu;
+
+interface KindMeta {
+  type: CredentialType;
+  label: string;
+  kicker: string;
+  badge: string;
+  description: string;
+  icon: IconComponent;
+  tone: 'teal' | 'iris' | 'amber';
+  defaultName: string;
+}
+
+const KINDS: KindMeta[] = [
+  {
+    type: 'ai-ollama',
+    label: 'Ollama',
+    kicker: 'Free · local',
+    badge: 'Local AI',
+    description: 'Run open models on this machine. No API key, no usage bill, and your prompts stay at home.',
+    icon: Cpu,
+    tone: 'teal',
+    defaultName: 'Ollama (local)',
+  },
+  {
+    type: 'ai-openai',
+    label: 'OpenAI-compatible',
+    kicker: 'API key',
+    badge: 'API key',
+    description: 'Connect OpenAI, Groq, OpenRouter, Together, or any endpoint that speaks the OpenAI chat format.',
+    icon: Sparkles,
+    tone: 'iris',
+    defaultName: 'OpenAI-compatible',
+  },
+  {
+    type: 'http',
+    label: 'HTTP headers',
+    kicker: 'Header auth',
+    badge: 'Header auth',
+    description: 'Store encrypted headers for HTTP Request nodes. Send them without pasting tokens into each workflow.',
+    icon: KeyRound,
+    tone: 'amber',
+    defaultName: 'HTTP headers',
+  },
+];
+
+const KIND_MAP = Object.fromEntries(KINDS.map((kind) => [kind.type, kind])) as Record<CredentialType, KindMeta>;
+
+function CommandBlock({ label, command }: { label: string; command: string }) {
+  return (
+    <div className="cmd-block">
+      <div className="cmd-head">
+        <span className="cmd-label">
+          <Terminal size={12} aria-hidden="true" />
+          {label}
+        </span>
+        <CopyButton text={command} compact label={`Copy ${label.toLowerCase()} command`} />
+      </div>
+      <code className="cmd-code">{command}</code>
+    </div>
+  );
+}
+
+function ConnectionSkeletons() {
+  return (
+    <div className="conn-list" aria-hidden="true">
+      {[0, 1].map((i) => (
+        <div className="cred-card cred-card-skeleton" key={i}>
+          <span className="skeleton" style={{ width: 44, height: 44, borderRadius: 14 }} />
+          <div style={{ flex: 1 }}>
+            <span className="skeleton" style={{ width: '38%', height: 14, marginBottom: 10 }} />
+            <span className="skeleton" style={{ width: '58%', height: 10, marginBottom: 8 }} />
+            <span className="skeleton" style={{ width: '26%', height: 9 }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+interface CredentialCardProps {
+  credential: CredentialMeta;
+  testing: boolean;
+  result?: { ok: boolean; message: string };
+  confirming: boolean;
+  removing: boolean;
+  testDisabled: boolean;
+  onTest: () => void;
+  onAskDelete: () => void;
+  onCancelDelete: () => void;
+  onDelete: () => void;
+}
+
+function CredentialCard({
+  credential,
+  testing,
+  result,
+  confirming,
+  removing,
+  testDisabled,
+  onTest,
+  onAskDelete,
+  onCancelDelete,
+  onDelete,
+}: CredentialCardProps) {
+  const meta = KIND_MAP[credential.type];
+  const Icon = meta.icon;
+  const TestIcon = Sparkles;
+
+  return (
+    <article className="cred-card">
+      <span className={`cred-icon tone-${meta.tone}`} aria-hidden="true">
+        <Icon size={20} />
+      </span>
+
+      <div className="cred-main">
+        <div className="cred-top">
+          <h3 className="cred-name">{credential.name}</h3>
+          <span className="chip chip-outline">{meta.badge}</span>
+        </div>
+        <p className="cred-type">
+          {meta.label} <span className="cred-sep" aria-hidden="true">·</span>{' '}
+          <span className="mono cred-hint">{credential.hint}</span>
+        </p>
+        <p className="cred-added">Added {formatRelativeTime(credential.createdAt)}</p>
+
+        {result && (
+          <div className={`cred-test-result ${result.ok ? 'is-ok' : 'is-fail'}`} role="status">
+            {result.ok ? (
+              <CheckCircle2 size={15} aria-hidden="true" />
+            ) : (
+              <AlertCircle size={15} aria-hidden="true" />
+            )}
+            <span>{result.message}</span>
+          </div>
+        )}
+
+        {confirming && (
+          <div className="cred-confirm" role="alert">
+            <span>
+              Remove <strong>{credential.name}</strong>? Workflows that use it will need another connection.
+            </span>
+            <div className="cred-confirm-actions">
+              <button type="button" className="btn btn-danger btn-sm" onClick={onDelete} disabled={removing}>
+                {removing ? (
+                  <>
+                    <span className="spinner spinner-sm" aria-hidden="true" />
+                    Removing…
+                  </>
+                ) : (
+                  'Remove'
+                )}
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={onCancelDelete} disabled={removing}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="cred-actions">
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          onClick={onTest}
+          disabled={testing || testDisabled || removing}
+        >
+          {testing ? (
+            <>
+              <span className="spinner spinner-sm" aria-hidden="true" />
+              Testing…
+            </>
+          ) : (
+            <>
+              <TestIcon size={14} aria-hidden="true" />
+              Test
+            </>
+          )}
+        </button>
+        <button
+          type="button"
+          className="icon-btn cred-delete"
+          onClick={onAskDelete}
+          aria-label={`Remove connection ${credential.name}`}
+          title="Remove connection"
+          disabled={removing || confirming}
+        >
+          <Trash2 size={16} aria-hidden="true" />
+        </button>
+      </div>
+    </article>
+  );
+}
+
+export function Connections() {
+  const credentials = useAppStore((state) => state.credentials);
+  const credentialsLoaded = useAppStore((state) => state.credentialsLoaded);
+  const credentialsLoading = useAppStore((state) => state.credentialsLoading);
+  const loadCredentials = useAppStore((state) => state.loadCredentials);
+  const addCredential = useAppStore((state) => state.addCredential);
+  const removeCredential = useAppStore((state) => state.removeCredential);
+  const toast = useAppStore((state) => state.toast);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [formType, setFormType] = useState<CredentialType>('ai-ollama');
+  const [name, setName] = useState(KIND_MAP['ai-ollama'].defaultName);
+  const [baseUrl, setBaseUrl] = useState('');
+  const [apiKey, setApiKey] = useState('');
+  const [showKey, setShowKey] = useState(false);
+  const [headersJson, setHeadersJson] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [loadAttempted, setLoadAttempted] = useState(false);
+
+  const [testingId, setTestingId] = useState<string | null>(null);
+  const [testResults, setTestResults] = useState<Record<string, { ok: boolean; message: string }>>({});
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    void loadCredentials().finally(() => {
+      if (mounted) setLoadAttempted(true);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [loadCredentials]);
+
+  const openModal = (type: CredentialType = 'ai-ollama') => {
+    setFormType(type);
+    setName(KIND_MAP[type].defaultName);
+    setBaseUrl('');
+    setApiKey('');
+    setShowKey(false);
+    setHeadersJson('');
+    setFormError(null);
+    setSaving(false);
+    setModalOpen(true);
+  };
+
+  const closeModal = () => {
+    if (saving) return;
+    setModalOpen(false);
+    setFormError(null);
+  };
+
+  const selectType = (next: CredentialType) => {
+    if (next === formType) return;
+    if (!name.trim() || name === KIND_MAP[formType].defaultName) {
+      setName(KIND_MAP[next].defaultName);
+    }
+    setFormType(next);
+    setFormError(null);
+    setShowKey(false);
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (saving) return;
+    setFormError(null);
+
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      setFormError('Give this connection a name.');
+      return;
+    }
+
+    const trimmedBase = baseUrl.trim().replace(/\/+$/, '');
+    if (trimmedBase && !/^https?:\/\//i.test(trimmedBase)) {
+      setFormError('Base URL must start with http:// or https://.');
+      return;
+    }
+
+    let input: CredentialInput;
+
+    if (formType === 'ai-ollama') {
+      input = {
+        name: trimmedName,
+        type: 'ai-ollama',
+        data: trimmedBase ? { baseUrl: trimmedBase } : {},
+      };
+    } else if (formType === 'ai-openai') {
+      const trimmedKey = apiKey.trim();
+      if (!trimmedKey) {
+        setFormError('Add an API key for this connection.');
+        return;
+      }
+      input = {
+        name: trimmedName,
+        type: 'ai-openai',
+        data: trimmedBase ? { apiKey: trimmedKey, baseUrl: trimmedBase } : { apiKey: trimmedKey },
+      };
+    } else {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(headersJson.trim() || '{}');
+      } catch {
+        setFormError('Headers must be valid JSON, like {"Authorization": "Bearer your-token"}.');
+        return;
+      }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        setFormError('Headers must be a JSON object of names and text values.');
+        return;
+      }
+      const entries = Object.entries(parsed as Record<string, unknown>);
+      if (entries.length === 0) {
+        setFormError('Add at least one header.');
+        return;
+      }
+      const headers: Record<string, string> = {};
+      for (const [key, value] of entries) {
+        if (!key.trim()) {
+          setFormError('Header names cannot be empty.');
+          return;
+        }
+        if (typeof value !== 'string') {
+          setFormError(`Header "${key}" must have a text value.`);
+          return;
+        }
+        headers[key.trim()] = value;
+      }
+      input = { name: trimmedName, type: 'http', data: { headers } };
+    }
+
+    setSaving(true);
+    const created = await addCredential(input);
+    setSaving(false);
+
+    if (created) {
+      toast(`Connection “${created.name}” saved`, 'success');
+      setModalOpen(false);
+    } else {
+      setFormError('Could not save this connection. Check the fields and try again.');
+    }
+  };
+
+  const handleTest = async (credential: CredentialMeta) => {
+    if (testingId) return;
+    setTestingId(credential.id);
+    setTestResults((previous) => {
+      const next = { ...previous };
+      delete next[credential.id];
+      return next;
+    });
+    try {
+      const result = await api.testCredential(credential.id);
+      setTestResults((previous) => ({ ...previous, [credential.id]: result }));
+    } catch (err) {
+      setTestResults((previous) => ({
+        ...previous,
+        [credential.id]: { ok: false, message: errorMessage(err) },
+      }));
+    } finally {
+      setTestingId(null);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (removingId) return;
+    setRemovingId(id);
+    const ok = await removeCredential(id);
+    setRemovingId(null);
+    setConfirmId(null);
+    if (ok) {
+      toast('Connection removed', 'success');
+      setTestResults((previous) => {
+        const next = { ...previous };
+        delete next[id];
+        return next;
+      });
+    }
+  };
+
+  const showLoading = credentialsLoading && credentials.length === 0;
+  const showSkeletons = showLoading || (!credentialsLoaded && !loadAttempted && credentials.length === 0);
+
+  return (
+    <AppShell active="connections">
+      <div className="page connections-page">
+        <header className="page-head connections-head">
+          <div className="page-head-copy">
+            <p className="eyebrow">
+              <ShieldCheck size={14} aria-hidden="true" />
+              Connections
+            </p>
+            <h1 className="display">
+              Your keys, <em className="hl">locked on your server.</em>
+            </h1>
+            <p className="page-lede">
+              Bring your own model or run one locally for free. Connections are encrypted at rest, and the API
+              only ever returns a masked hint of what you saved.
+            </p>
+          </div>
+          <div className="page-head-actions">
+            <button type="button" className="btn btn-primary btn-lg" onClick={() => openModal('ai-ollama')}>
+              <Plus size={18} aria-hidden="true" />
+              Add connection
+            </button>
+          </div>
+        </header>
+
+        <div className="connections-layout">
+          <section className="connections-main" aria-label="Saved connections">
+            <div className="section-row">
+              <div className="section-heading">
+                <h2 className="section-title">Saved connections</h2>
+                <span className="count-badge">{credentials.length}</span>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => void loadCredentials(true)}
+                disabled={credentialsLoading}
+                aria-label="Refresh connections"
+                title="Refresh connections"
+              >
+                <RefreshCw size={16} className={credentialsLoading ? 'spin' : ''} aria-hidden="true" />
+              </button>
+            </div>
+
+            {showSkeletons ? (
+              <ConnectionSkeletons />
+            ) : credentials.length === 0 ? (
+              <div className="card empty-state conn-empty">
+                <span className="empty-state-icon" aria-hidden="true">
+                  <Plug size={23} />
+                </span>
+                <h3>No connections yet</h3>
+                <p>
+                  Demo AI already works offline. Add Ollama for free local models, or connect any
+                  OpenAI-compatible key when you are ready.
+                </p>
+                <button type="button" className="btn btn-dark" onClick={() => openModal('ai-ollama')}>
+                  <Plus size={16} aria-hidden="true" />
+                  Add your first connection
+                </button>
+              </div>
+            ) : (
+              <div className="conn-list">
+                {credentials.map((credential) => (
+                  <CredentialCard
+                    key={credential.id}
+                    credential={credential}
+                    testing={testingId === credential.id}
+                    testDisabled={testingId !== null && testingId !== credential.id}
+                    result={testResults[credential.id]}
+                    confirming={confirmId === credential.id}
+                    removing={removingId === credential.id}
+                    onTest={() => void handleTest(credential)}
+                    onAskDelete={() => setConfirmId(credential.id)}
+                    onCancelDelete={() => setConfirmId(null)}
+                    onDelete={() => void handleDelete(credential.id)}
+                  />
+                ))}
+              </div>
+            )}
+
+            <div className="security-note">
+              <ShieldCheck size={18} aria-hidden="true" />
+              <p>
+                <strong>Private by default.</strong> Secrets are encrypted with AES-256-GCM before they touch
+                disk. They stay on this server and are never written into exported workflows.
+              </p>
+            </div>
+          </section>
+
+          <aside className="connections-side" aria-label="How free AI works">
+            <div className="card free-ai-card">
+              <div className="free-ai-glow" aria-hidden="true" />
+              <p className="eyebrow">
+                <Sparkles size={14} aria-hidden="true" />
+                Zero-cost starter pack
+              </p>
+              <h2 className="free-ai-title">
+                Free AI, <em>three ways.</em>
+              </h2>
+              <p className="free-ai-lede">
+                No subscription needed to build and test. Pick the path that fits your machine.
+              </p>
+
+              <ol className="ai-steps">
+                <li className="ai-step">
+                  <span className="step-num" aria-hidden="true">
+                    01
+                  </span>
+                  <div className="step-body">
+                    <div className="step-title-row">
+                      <h3>Demo AI</h3>
+                      <span className="chip chip-lime">On now</span>
+                    </div>
+                    <p>
+                      Built into every AI node. It runs offline and makes every template testable without a key
+                      or a bill.
+                    </p>
+                  </div>
+                </li>
+
+                <li className="ai-step">
+                  <span className="step-num" aria-hidden="true">
+                    02
+                  </span>
+                  <div className="step-body">
+                    <div className="step-title-row">
+                      <h3>Ollama</h3>
+                      <span className="chip chip-muted">Free · local</span>
+                    </div>
+                    <p>Run open models on your machine. No key, no usage bill, and your prompts stay at home.</p>
+                    <div className="cmd-list">
+                      <CommandBlock label="Install Ollama" command="curl -fsSL https://ollama.com/install.sh | sh" />
+                      <CommandBlock label="Pull a model" command="ollama pull gemma4:e2b" />
+                    </div>
+                    <p className="step-foot">
+                      Add an Ollama connection (the default URL is <code>http://127.0.0.1:11434</code>), then
+                      choose <strong>Ollama</strong> as the provider in any AI node.
+                    </p>
+                  </div>
+                </li>
+
+                <li className="ai-step">
+                  <span className="step-num" aria-hidden="true">
+                    03
+                  </span>
+                  <div className="step-body">
+                    <div className="step-title-row">
+                      <h3>AI Horde</h3>
+                      <span className="chip chip-muted">No key</span>
+                    </div>
+                    <p>
+                      Choose <strong>AI Horde</strong> as the provider in any AI node. No connection is needed.
+                      It is community-run and best-effort, so keep confidential data on Ollama.
+                    </p>
+                  </div>
+                </li>
+              </ol>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <Modal open={modalOpen} onClose={closeModal} eyebrow="New connection" title="Add a connection" width={640}>
+        <form className="conn-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
+          <div className="field">
+            <span className="label" id="conn-type-label">
+              Connection type
+            </span>
+            <div className="conn-type-grid" role="radiogroup" aria-labelledby="conn-type-label">
+              {KINDS.map((kind) => {
+                const Icon = kind.icon;
+                const selected = formType === kind.type;
+                return (
+                  <button
+                    key={kind.type}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    className={`conn-type-option ${selected ? 'is-selected' : ''}`.trim()}
+                    onClick={() => selectType(kind.type)}
+                  >
+                    <span className={`type-icon tone-${kind.tone}`} aria-hidden="true">
+                      <Icon size={17} />
+                    </span>
+                    <span className="type-text">
+                      <span className="type-name">{kind.label}</span>
+                      <span className="type-kicker">{kind.kicker}</span>
+                    </span>
+                    {selected && (
+                      <span className="type-check" aria-hidden="true">
+                        <Check size={12} />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="conn-type-blurb">{KIND_MAP[formType].description}</p>
+          </div>
+
+          <div className="field">
+            <label className="label" htmlFor="conn-name">
+              Connection name
+            </label>
+            <input
+              id="conn-name"
+              className="input"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="e.g. Ollama on my laptop"
+              maxLength={80}
+              autoComplete="off"
+              data-autofocus="true"
+            />
+          </div>
+
+          {formType === 'ai-ollama' && (
+            <>
+              <div className="field">
+                <label className="label" htmlFor="conn-base">
+                  Base URL <span className="label-optional">optional</span>
+                </label>
+                <input
+                  id="conn-base"
+                  className="input mono"
+                  value={baseUrl}
+                  onChange={(event) => setBaseUrl(event.target.value)}
+                  placeholder="http://127.0.0.1:11434"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                <p className="field-help">Leave blank to use the local default. Ollama needs no API key.</p>
+              </div>
+              <div className="modal-note">
+                <Terminal size={15} aria-hidden="true" />
+                <span>
+                  Start Ollama on this machine and pull a model with <code>ollama pull gemma4:e2b</code>, then
+                  press Test.
+                </span>
+              </div>
+            </>
+          )}
+
+          {formType === 'ai-openai' && (
+            <>
+              <div className="field">
+                <label className="label" htmlFor="conn-key">
+                  API key
+                </label>
+                <div className="password-field">
+                  <input
+                    id="conn-key"
+                    className="input mono"
+                    type={showKey ? 'text' : 'password'}
+                    value={apiKey}
+                    onChange={(event) => setApiKey(event.target.value)}
+                    placeholder="sk-… or gsk_…"
+                    autoComplete="new-password"
+                    spellCheck={false}
+                  />
+                  <button
+                    type="button"
+                    className="icon-btn password-toggle"
+                    onClick={() => setShowKey((value) => !value)}
+                    aria-label={showKey ? 'Hide API key' : 'Show API key'}
+                    title={showKey ? 'Hide API key' : 'Show API key'}
+                  >
+                    {showKey ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+                  </button>
+                </div>
+                <p className="field-help">
+                  Works with OpenAI, Groq, OpenRouter, Together, or your own gateway key.
+                </p>
+              </div>
+              <div className="field">
+                <label className="label" htmlFor="conn-base-openai">
+                  Base URL <span className="label-optional">optional</span>
+                </label>
+                <input
+                  id="conn-base-openai"
+                  className="input mono"
+                  value={baseUrl}
+                  onChange={(event) => setBaseUrl(event.target.value)}
+                  placeholder="https://api.openai.com/v1"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                <p className="field-help">
+                  Leave blank for OpenAI. Change it for any OpenAI-compatible API.
+                </p>
+              </div>
+              <div className="modal-note">
+                <ShieldCheck size={15} aria-hidden="true" />
+                <span>The key goes straight to this Terressamation server and is stored encrypted. It is never shown again.</span>
+              </div>
+            </>
+          )}
+
+          {formType === 'http' && (
+            <div className="field">
+              <label className="label" htmlFor="conn-headers">
+                Headers (JSON)
+              </label>
+              <textarea
+                id="conn-headers"
+                className="textarea mono"
+                rows={5}
+                value={headersJson}
+                onChange={(event) => setHeadersJson(event.target.value)}
+                placeholder={'{\n  "Authorization": "Bearer your-token"\n}'}
+                spellCheck={false}
+              />
+              <p className="field-help">
+                Sent with every HTTP Request node that selects this connection. Headers set on the node take
+                priority.
+              </p>
+            </div>
+          )}
+
+          {formError && (
+            <div className="form-error" role="alert">
+              <AlertCircle size={16} aria-hidden="true" />
+              <span>{formError}</span>
+            </div>
+          )}
+
+          <div className="modal-actions">
+            <button type="button" className="btn btn-ghost" onClick={closeModal} disabled={saving}>
+              Cancel
+            </button>
+            <button type="submit" className="btn btn-primary" disabled={saving}>
+              {saving ? (
+                <>
+                  <span className="spinner spinner-sm" aria-hidden="true" />
+                  Saving…
+                </>
+              ) : (
+                <>
+                  <Plus size={16} aria-hidden="true" />
+                  Save connection
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </AppShell>
+  );
+}

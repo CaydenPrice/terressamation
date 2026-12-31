@@ -1,0 +1,38 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Dashboard } from './pages/Dashboard';
+import { Templates } from './pages/Templates';
+import { Executions } from './pages/Executions';
+import { Connections } from './pages/Connections';
+import { Variables } from './pages/Variables';
+import { Developers } from './pages/Developers';
+import { Guide } from './pages/Guide';
+import { PublicForm } from './pages/PublicForm';
+import { PublicChat } from './pages/PublicChat';
+import { Builder } from './builder/Builder';
+import { AccessGate } from './components/AccessGate';
+import { Toaster } from './components/Toaster';
+import './styles/pages.css';
+import './styles/workspace.css';
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AccessGate>
+        <Routes>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/templates" element={<Templates />} />
+          <Route path="/executions" element={<Executions />} />
+          <Route path="/connections" element={<Connections />} />
+          <Route path="/variables" element={<Variables />} />
+          <Route path="/developers" element={<Developers />} />
+          <Route path="/guide" element={<Guide />} />
+          <Route path="/forms/:path" element={<PublicForm />} />
+          <Route path="/chat/:path" element={<PublicChat />} />
+          <Route path="/workflows/:id" element={<Builder />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AccessGate>
+      <Toaster />
+    </BrowserRouter>
+  );
+}

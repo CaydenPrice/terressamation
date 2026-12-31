@@ -1,0 +1,881 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  randomBytes,
+  timingSafeEqual,
+} from 'node:crypto';
+import type {
+  ApiKeyCreated,
+  ApiKeyMeta,
+  CredentialData,
+  CredentialMeta,
+  CredentialSecret,
+  CredentialType,
+  Execution,
+  ExecutionSummary,
+  NodeSettings,
+  Variable,
+  Workflow,
+  WorkflowEdge,
+  WorkflowInput,
+  WorkflowNode,
+  WorkflowVersion,
+  WorkflowVersionSummary,
+} from '../shared/types';
+import { getNodeType, newId } from '../shared/catalog';
+
+export class InputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'InputError';
+  }
+}
+
+interface StoredCredential {
+  meta: CredentialMeta;
+  iv: string;
+  tag: string;
+  content: string;
+}
+
+export interface ExecutionFilter {
+  workflowId?: string;
+  status?: string;
+  mode?: string;
+  q?: string;
+  limit?: number;
+}
+
+const CREDENTIAL_TYPES: CredentialType[] = ['ai-openai', 'ai-ollama', 'http'];
+const VERSION_LIMIT = 30;
+const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+interface StoredVersion {
+  id: string;
+  workflowId: string;
+  savedAt: string;
+  label: string;
+  workflow: Workflow;
+}
+
+interface StoredApiKey {
+  meta: ApiKeyMeta;
+  hash: string;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function asString(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
+}
+
+function normalizeSettings(raw: unknown): Workflow['settings'] {
+  if (!isRecord(raw)) return { errorMode: 'stop' };
+  const settings: Workflow['settings'] = {
+    errorMode: raw.errorMode === 'continue' ? 'continue' : 'stop',
+  };
+  if (typeof raw.timezone === 'string' && raw.timezone.trim()) settings.timezone = raw.timezone.trim();
+  if (typeof raw.errorWorkflowId === 'string' && raw.errorWorkflowId.trim()) {
+    settings.errorWorkflowId = raw.errorWorkflowId.trim();
+  }
+  return settings;
+}
+
+function normalizeNodeSettings(raw: unknown): NodeSettings | undefined {
+  if (!isRecord(raw)) return undefined;
+  const settings: NodeSettings = {};
+  if (raw.retryOnFail === true) {
+    settings.retryOnFail = true;
+    const tries = Math.trunc(Number(raw.maxTries ?? 2));
+    const wait = Math.trunc(Number(raw.retryWaitMs ?? 500));
+    settings.maxTries = Number.isFinite(tries) ? Math.min(10, Math.max(1, tries)) : 2;
+    settings.retryWaitMs = Number.isFinite(wait) ? Math.min(60_000, Math.max(0, wait)) : 500;
+  }
+  if (raw.onError === 'continue' || raw.onError === 'stop') settings.onError = raw.onError;
+  return Object.keys(settings).length > 0 ? settings : undefined;
+}
+
+function contentFingerprint(workflow: Workflow): string {
+  return JSON.stringify({
+    name: workflow.name,
+    description: workflow.description,
+    nodes: workflow.nodes,
+    edges: workflow.edges,
+    tags: workflow.tags,
+    settings: workflow.settings,
+  });
+}
+
+function versionLabel(previous: Workflow, next: Pick<Workflow, 'name' | 'nodes' | 'edges'>): string {
+  if (previous.name !== next.name) return `Renamed to “${next.name.slice(0, 48)}”`;
+  if (previous.nodes.length !== next.nodes.length) {
+    return `${previous.nodes.length} → ${next.nodes.length} node${next.nodes.length === 1 ? '' : 's'}`;
+  }
+  if (previous.edges.length !== next.edges.length) {
+    return `${previous.edges.length} → ${next.edges.length} link${next.edges.length === 1 ? '' : 's'}`;
+  }
+  return 'Edited workflow';
+}
+
+function versionSummary(version: StoredVersion): WorkflowVersionSummary {
+  return {
+    id: version.id,
+    workflowId: version.workflowId,
+    savedAt: version.savedAt,
+    name: version.workflow.name,
+    nodeCount: version.workflow.nodes.length,
+    edgeCount: version.workflow.edges.length,
+    label: version.label,
+  };
+}
+
+/** Normalize any workflow-like object into a safe, complete Workflow record. */
+export function normalizeWorkflow(
+  raw: Partial<Workflow>,
+  opts: { id?: string; now?: string } = {},
+): Workflow {
+  const now = opts.now ?? new Date().toISOString();
+  const rawNodes = Array.isArray(raw.nodes) ? raw.nodes : [];
+  const nodes: WorkflowNode[] = [];
+  rawNodes.forEach((candidate, index) => {
+    if (!isRecord(candidate) || typeof candidate.type !== 'string' || !candidate.type.trim()) return;
+    const def = getNodeType(candidate.type);
+    const position: Record<string, unknown> = isRecord(candidate.position) ? candidate.position : {};
+    const x = Number(position.x);
+    const y = Number(position.y);
+    const rawConfig = isRecord(candidate.config) ? candidate.config : {};
+    const node: WorkflowNode = {
+      id: typeof candidate.id === 'string' && candidate.id.trim() ? candidate.id.trim() : newId('node'),
+      type: candidate.type.trim(),
+      name:
+        typeof candidate.name === 'string' && candidate.name.trim()
+          ? candidate.name.trim()
+          : def?.label ?? `Step ${index + 1}`,
+      position: {
+        x: Number.isFinite(x) ? x : 120 + index * 48,
+        y: Number.isFinite(y) ? y : 160,
+      },
+      config: { ...(def ? structuredClone(def.defaults) : {}), ...rawConfig },
+    };
+    if (typeof candidate.notes === 'string' && candidate.notes.trim()) node.notes = candidate.notes;
+    if (candidate.disabled === true) node.disabled = true;
+    const settings = normalizeNodeSettings(candidate.settings);
+    if (settings) node.settings = settings;
+    nodes.push(node);
+  });
+
+  // Keep ids unique inside a workflow so edges always have one meaning.
+  const usedIds = new Set<string>();
+  for (const node of nodes) {
+    if (usedIds.has(node.id)) node.id = newId('node');
+    usedIds.add(node.id);
+  }
+  const nodeById = new Map(nodes.map((n) => [n.id, n]));
+
+  const rawEdges = Array.isArray(raw.edges) ? raw.edges : [];
+  const edges: WorkflowEdge[] = [];
+  const seenEdges = new Set<string>();
+  for (const candidate of rawEdges) {
+    if (!isRecord(candidate)) continue;
+    const source = asString(candidate.source);
+    const target = asString(candidate.target);
+    if (!source || !target || source === target) continue;
+    const sourceNode = nodeById.get(source);
+    const targetNode = nodeById.get(target);
+    if (!sourceNode || !targetNode) continue;
+
+    const sourceDef = getNodeType(sourceNode.type);
+    const targetDef = getNodeType(targetNode.type);
+    let sourceHandle =
+      typeof candidate.sourceHandle === 'string' && candidate.sourceHandle ? candidate.sourceHandle : null;
+    let targetHandle =
+      typeof candidate.targetHandle === 'string' && candidate.targetHandle ? candidate.targetHandle : null;
+    if (sourceDef && sourceDef.outputs.length > 0) {
+      if (!sourceHandle || !sourceDef.outputs.some((p) => p.id === sourceHandle)) {
+        sourceHandle = sourceDef.outputs[0].id;
+      }
+    }
+    if (targetDef && targetDef.inputs.length > 0) {
+      if (!targetHandle || !targetDef.inputs.some((p) => p.id === targetHandle)) {
+        targetHandle = targetDef.inputs[0].id;
+      }
+    }
+    const signature = `${source}|${sourceHandle ?? ''}|${target}|${targetHandle ?? ''}`;
+    if (seenEdges.has(signature)) continue;
+    seenEdges.add(signature);
+    edges.push({
+      id:
+        typeof candidate.id === 'string' && candidate.id.trim()
+          ? candidate.id.trim()
+          : newId('edge'),
+      source,
+      sourceHandle,
+      target,
+      targetHandle,
+    });
+  }
+
+  return {
+    id: opts.id ?? asString(raw.id) ?? newId('wf'),
+    name: asString(raw.name).trim() || 'Untitled workflow',
+    description: asString(raw.description),
+    nodes,
+    edges,
+    active: raw.active === true,
+    tags: Array.isArray(raw.tags)
+      ? raw.tags
+          .filter((t): t is string => typeof t === 'string')
+          .slice(0, 12)
+          .map((t) => t.trim().slice(0, 40))
+          .filter(Boolean)
+      : [],
+    settings: normalizeSettings(raw.settings),
+    createdAt: asString(raw.createdAt) || now,
+    updatedAt: asString(raw.updatedAt) || now,
+  };
+}
+
+export function summarizeExecution(execution: Execution): ExecutionSummary {
+  return {
+    id: execution.id,
+    workflowId: execution.workflowId,
+    workflowName: execution.workflowName,
+    mode: execution.mode,
+    status: execution.status,
+    startedAt: execution.startedAt,
+    finishedAt: execution.finishedAt,
+    durationMs: execution.durationMs,
+    stepCount: execution.steps.length,
+    error: execution.error,
+  };
+}
+
+function normalizeExecution(raw: Execution): Execution {
+  return {
+    ...raw,
+    steps: Array.isArray(raw.steps) ? raw.steps : [],
+    output: Array.isArray(raw.output) ? raw.output : [],
+  };
+}
+
+function normalizeCredentialInput(input: unknown): {
+  name: string;
+  type: CredentialType;
+  data: CredentialData;
+} {
+  if (!isRecord(input)) throw new InputError('Connection details are required.');
+  const name = asString(input.name).trim();
+  if (!name) throw new InputError('Connection name is required.');
+  if (name.length > 80) throw new InputError('Connection name must be 80 characters or fewer.');
+  const type = input.type as CredentialType;
+  if (!CREDENTIAL_TYPES.includes(type)) {
+    throw new InputError('Connection type must be ai-openai, ai-ollama, or http.');
+  }
+  const rawData = isRecord(input.data) ? input.data : {};
+
+  if (type === 'ai-openai') {
+    const apiKey = asString(rawData.apiKey).trim();
+    if (!apiKey) throw new InputError('An API key is required for an OpenAI-compatible connection.');
+    const baseUrl = asString(rawData.baseUrl).trim().replace(/\/+$/, '');
+    if (baseUrl && !/^https?:\/\//i.test(baseUrl)) {
+      throw new InputError('Base URL must start with http:// or https://.');
+    }
+    return { name, type, data: { apiKey, ...(baseUrl ? { baseUrl } : {}) } };
+  }
+
+  if (type === 'ai-ollama') {
+    const baseUrl = asString(rawData.baseUrl).trim().replace(/\/+$/, '');
+    if (baseUrl && !/^https?:\/\//i.test(baseUrl)) {
+      throw new InputError('Base URL must start with http:// or https://.');
+    }
+    return { name, type, data: baseUrl ? { baseUrl } : {} };
+  }
+
+  if (!isRecord(rawData.headers)) {
+    throw new InputError('Header auth needs a headers object with at least one header.');
+  }
+  const headers: Record<string, string> = {};
+  for (const [key, value] of Object.entries(rawData.headers)) {
+    const headerName = key.trim();
+    if (!headerName) continue;
+    if (typeof value !== 'string') throw new InputError(`Header "${headerName}" must be a text value.`);
+    if (/[\r\n]/.test(headerName) || /[\r\n]/.test(value)) {
+      throw new InputError('Header names and values cannot contain line breaks.');
+    }
+    headers[headerName] = value;
+  }
+  if (Object.keys(headers).length === 0) {
+    throw new InputError('Header auth needs at least one header.');
+  }
+  return { name, type, data: { headers } };
+}
+
+function credentialHint(type: CredentialType, data: CredentialData): string {
+  if (type === 'ai-openai') {
+    const key = data.apiKey ?? '';
+    return `••••${key.slice(-4)}`;
+  }
+  if (type === 'ai-ollama') return data.baseUrl || 'http://127.0.0.1:11434';
+  return `${Object.keys(data.headers ?? {}).length} header${Object.keys(data.headers ?? {}).length === 1 ? '' : 's'}`;
+}
+
+export class Store {
+  readonly dataDir: string;
+  private workflows: Workflow[] = [];
+  private executions: Execution[] = [];
+  private credentials: StoredCredential[] = [];
+  private versions: StoredVersion[] = [];
+  private variables: Variable[] = [];
+  private apiKeys: StoredApiKey[] = [];
+  private scheduleState: Record<string, string> = {};
+  private key: Buffer | null = null;
+
+  constructor(dataDir: string) {
+    this.dataDir = path.resolve(dataDir);
+    fs.mkdirSync(this.dataDir, { recursive: true, mode: 0o700 });
+    this.load();
+  }
+
+  private file(name: string): string {
+    return path.join(this.dataDir, name);
+  }
+
+  private readJson<T>(name: string, fallback: T): T {
+    const target = this.file(name);
+    if (!fs.existsSync(target)) return fallback;
+    try {
+      return JSON.parse(fs.readFileSync(target, 'utf8')) as T;
+    } catch {
+      return fallback;
+    }
+  }
+
+  private writeJson(name: string, value: unknown): void {
+    const target = this.file(name);
+    const temp = `${target}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 7)}.tmp`;
+    fs.writeFileSync(temp, JSON.stringify(value, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(temp, target);
+  }
+
+  private load(): void {
+    const workflowDoc = this.readJson<{ workflows?: unknown[] }>('workflows.json', { workflows: [] });
+    this.workflows = Array.isArray(workflowDoc.workflows)
+      ? workflowDoc.workflows
+          .filter((w): w is Partial<Workflow> => isRecord(w))
+          .map((w) => normalizeWorkflow(w, { id: asString(w.id) || newId('wf') }))
+      : [];
+
+    const executionDoc = this.readJson<{ executions?: unknown[] }>('executions.json', { executions: [] });
+    this.executions = Array.isArray(executionDoc.executions)
+      ? executionDoc.executions
+          .filter((e): e is Execution => isRecord(e) && typeof e.id === 'string')
+          .map((e) => normalizeExecution(e as Execution))
+      : [];
+
+    const credentialDoc = this.readJson<{ credentials?: unknown[] }>('credentials.json', { credentials: [] });
+    this.credentials = Array.isArray(credentialDoc.credentials)
+      ? credentialDoc.credentials
+          .filter((c): c is StoredCredential => isRecord(c) && isRecord(c.meta) && typeof c.content === 'string')
+          .map((c) => c as StoredCredential)
+      : [];
+
+    const versionDoc = this.readJson<{ versions?: unknown[] }>('versions.json', { versions: [] });
+    this.versions = Array.isArray(versionDoc.versions)
+      ? versionDoc.versions
+          .filter((v): v is StoredVersion => isRecord(v) && typeof v.id === 'string' && isRecord(v.workflow))
+          .map((v) => ({
+            id: v.id,
+            workflowId: String(v.workflowId ?? v.workflow.id ?? ''),
+            savedAt: String(v.savedAt ?? new Date().toISOString()),
+            label: String(v.label ?? 'Saved version'),
+            workflow: normalizeWorkflow(v.workflow, { id: asString(v.workflow.id) || newId('wf') }),
+          }))
+      : [];
+
+    const variableDoc = this.readJson<{ variables?: unknown[] }>('variables.json', { variables: [] });
+    this.variables = Array.isArray(variableDoc.variables)
+      ? variableDoc.variables
+          .filter((v): v is Variable => isRecord(v) && typeof v.id === 'string' && typeof v.name === 'string')
+          .map((v) => ({
+            id: v.id,
+            name: v.name,
+            value: String(v.value ?? ''),
+            createdAt: String(v.createdAt ?? new Date().toISOString()),
+            updatedAt: String(v.updatedAt ?? new Date().toISOString()),
+          }))
+      : [];
+
+    const apiKeyDoc = this.readJson<{ keys?: unknown[] }>('api-keys.json', { keys: [] });
+    this.apiKeys = Array.isArray(apiKeyDoc.keys)
+      ? apiKeyDoc.keys
+          .filter((k): k is StoredApiKey => isRecord(k) && isRecord(k.meta) && typeof k.hash === 'string' && typeof k.meta.id === 'string')
+          .map((k) => ({ meta: { ...(k.meta as ApiKeyMeta) }, hash: k.hash }))
+      : [];
+
+    const scheduleDoc = this.readJson<{ runs?: unknown }>('schedules.json', { runs: {} });
+    this.scheduleState = isRecord(scheduleDoc.runs)
+      ? Object.fromEntries(
+          Object.entries(scheduleDoc.runs).filter(
+            (entry): entry is [string, string] => typeof entry[1] === 'string',
+          ),
+        )
+      : {};
+  }
+
+  private persistWorkflows(): void {
+    this.writeJson('workflows.json', { workflows: this.workflows });
+  }
+
+  private persistExecutions(): void {
+    this.writeJson('executions.json', { executions: this.executions });
+  }
+
+  private persistCredentials(): void {
+    this.writeJson('credentials.json', { credentials: this.credentials });
+  }
+
+  private persistVersions(): void {
+    this.writeJson('versions.json', { versions: this.versions });
+  }
+
+  private persistVariables(): void {
+    this.writeJson('variables.json', { variables: this.variables });
+  }
+
+  private persistApiKeys(): void {
+    this.writeJson('api-keys.json', { keys: this.apiKeys });
+  }
+
+  /* ------------------------------ Workflows ------------------------------ */
+
+  listWorkflows(): Workflow[] {
+    return [...this.workflows].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
+  }
+
+  getWorkflow(id: string): Workflow | undefined {
+    return this.workflows.find((w) => w.id === id);
+  }
+
+  createWorkflow(input: Partial<Workflow> = {}): Workflow {
+    const now = new Date().toISOString();
+    const requestedId = asString(input.id).trim();
+    const id = requestedId && !this.workflows.some((w) => w.id === requestedId) ? requestedId : newId('wf');
+    const workflow = normalizeWorkflow(
+      {
+        ...input,
+        createdAt: now,
+        updatedAt: now,
+      },
+      { id, now },
+    );
+    this.workflows.push(workflow);
+    this.persistWorkflows();
+    return workflow;
+  }
+
+  saveWorkflow(id: string, patch: Partial<WorkflowInput>): Workflow | undefined {
+    const index = this.workflows.findIndex((w) => w.id === id);
+    if (index < 0) return undefined;
+    const existing = this.workflows[index];
+    const nowMs = Math.max(Date.now(), Date.parse(existing.updatedAt) + 1 || 0);
+    const now = new Date(nowMs).toISOString();
+    const merged = normalizeWorkflow(
+      {
+        ...existing,
+        ...patch,
+        id: existing.id,
+        createdAt: existing.createdAt,
+        updatedAt: now,
+        settings: patch.settings ? { ...existing.settings, ...patch.settings } : existing.settings,
+      },
+      { id: existing.id, now },
+    );
+    if (contentFingerprint(existing) !== contentFingerprint(merged)) {
+      this.recordVersion(existing, versionLabel(existing, merged));
+    }
+    this.workflows[index] = merged;
+    this.persistWorkflows();
+    return merged;
+  }
+
+  /* ------------------------------ Versions ------------------------------- */
+
+  private recordVersion(workflow: Workflow, label: string): void {
+    const version: StoredVersion = {
+      id: newId('ver'),
+      workflowId: workflow.id,
+      savedAt: new Date().toISOString(),
+      label,
+      workflow: structuredClone(workflow),
+    };
+    const forWorkflow = [version, ...this.versions.filter((v) => v.workflowId === workflow.id)].slice(0, VERSION_LIMIT);
+    this.versions = [...forWorkflow, ...this.versions.filter((v) => v.workflowId !== workflow.id)];
+    this.persistVersions();
+  }
+
+  listVersions(workflowId: string): WorkflowVersionSummary[] {
+    return this.versions
+      .filter((v) => v.workflowId === workflowId)
+      .sort((a, b) => (a.savedAt < b.savedAt ? 1 : a.savedAt > b.savedAt ? -1 : 0))
+      .map(versionSummary);
+  }
+
+  getVersion(workflowId: string, versionId: string): WorkflowVersion | undefined {
+    const found = this.versions.find((v) => v.workflowId === workflowId && v.id === versionId);
+    if (!found) return undefined;
+    return { ...versionSummary(found), workflow: structuredClone(found.workflow) };
+  }
+
+  restoreVersion(workflowId: string, versionId: string): Workflow | undefined {
+    const index = this.workflows.findIndex((w) => w.id === workflowId);
+    const version = this.versions.find((v) => v.workflowId === workflowId && v.id === versionId);
+    if (index < 0 || !version) return undefined;
+    const existing = this.workflows[index];
+    const nowMs = Math.max(Date.now(), Date.parse(existing.updatedAt) + 1 || 0);
+    const now = new Date(nowMs).toISOString();
+    this.recordVersion(existing, `Before restoring “${version.workflow.name.slice(0, 40)}”`);
+    const restored = normalizeWorkflow(
+      {
+        ...structuredClone(version.workflow),
+        id: existing.id,
+        active: existing.active,
+        createdAt: existing.createdAt,
+        updatedAt: now,
+      },
+      { id: existing.id, now },
+    );
+    this.workflows[index] = restored;
+    this.persistWorkflows();
+    return restored;
+  }
+
+  deleteWorkflow(id: string): boolean {
+    const before = this.workflows.length;
+    this.workflows = this.workflows.filter((w) => w.id !== id);
+    if (this.workflows.length === before) return false;
+    this.persistWorkflows();
+    const versionsBefore = this.versions.length;
+    this.versions = this.versions.filter((v) => v.workflowId !== id);
+    if (this.versions.length !== versionsBefore) this.persistVersions();
+    this.clearExecutions(id);
+    return true;
+  }
+
+  duplicateWorkflow(id: string): Workflow | undefined {
+    const original = this.getWorkflow(id);
+    if (!original) return undefined;
+    const now = new Date().toISOString();
+    const idMap = new Map<string, string>();
+    for (const node of original.nodes) idMap.set(node.id, newId('node'));
+    const nodes = original.nodes.map((node) => ({
+      ...structuredClone(node),
+      id: idMap.get(node.id)!,
+    }));
+    const edges = original.edges.map((edge) => ({
+      ...edge,
+      id: newId('edge'),
+      source: idMap.get(edge.source) ?? edge.source,
+      target: idMap.get(edge.target) ?? edge.target,
+    }));
+    const duplicate: Workflow = {
+      ...structuredClone(original),
+      id: newId('wf'),
+      name: `${original.name} copy`,
+      nodes,
+      edges,
+      active: false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.workflows.push(duplicate);
+    this.persistWorkflows();
+    return duplicate;
+  }
+
+  /* ------------------------------ Executions ----------------------------- */
+
+  addExecution(execution: Execution): Execution {
+    const normalized = normalizeExecution(execution);
+    this.executions = [normalized, ...this.executions.filter((e) => e.id !== normalized.id)].slice(0, 500);
+    this.persistExecutions();
+    return normalized;
+  }
+
+  getExecution(id: string): Execution | undefined {
+    return this.executions.find((e) => e.id === id);
+  }
+
+  listExecutions(filter: ExecutionFilter = {}): ExecutionSummary[] {
+    const limitRaw = Number(filter.limit ?? 50);
+    const limit = Number.isFinite(limitRaw) ? Math.min(200, Math.max(1, Math.trunc(limitRaw))) : 50;
+    const q = (filter.q ?? '').trim().toLowerCase();
+    return this.executions
+      .filter((execution) => {
+        if (filter.workflowId && execution.workflowId !== filter.workflowId) return false;
+        if (filter.status && execution.status !== filter.status) return false;
+        if (filter.mode && execution.mode !== filter.mode) return false;
+        if (q) {
+          const haystack = [
+            execution.workflowName,
+            execution.error ?? '',
+            execution.id,
+            execution.mode,
+            execution.status,
+            ...execution.steps.flatMap((step) => [step.nodeName, step.nodeType, step.error ?? '']),
+            JSON.stringify(execution.steps.map((s) => ({ input: s.input, output: s.output }))),
+            JSON.stringify(execution.output),
+          ]
+            .join(' ')
+            .toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => (a.startedAt < b.startedAt ? 1 : a.startedAt > b.startedAt ? -1 : 0))
+      .slice(0, limit)
+      .map(summarizeExecution);
+  }
+
+  clearExecutions(workflowId?: string): void {
+    this.executions = workflowId ? this.executions.filter((e) => e.workflowId !== workflowId) : [];
+    this.persistExecutions();
+  }
+
+  /* ------------------------------ Credentials ---------------------------- */
+
+  private encryptionKey(): Buffer {
+    if (this.key) return this.key;
+    const envKey = process.env.TERRESSAMATION_ENCRYPTION_KEY?.trim();
+    if (envKey) {
+      this.key = createHash('sha256').update(envKey).digest();
+      return this.key;
+    }
+    const keyFile = this.file('secret.key');
+    if (fs.existsSync(keyFile)) {
+      const raw = fs.readFileSync(keyFile, 'utf8').trim();
+      this.key = /^[0-9a-f]{64}$/i.test(raw) ? Buffer.from(raw, 'hex') : createHash('sha256').update(raw).digest();
+      return this.key;
+    }
+    const key = randomBytes(32);
+    fs.writeFileSync(keyFile, key.toString('hex'), { encoding: 'utf8', mode: 0o600 });
+    try {
+      fs.chmodSync(keyFile, 0o600);
+    } catch {
+      // Some filesystems do not support chmod; the key file is still private to the data directory.
+    }
+    this.key = key;
+    return key;
+  }
+
+  private encrypt(data: CredentialData): { iv: string; tag: string; content: string } {
+    const iv = randomBytes(12);
+    const cipher = createCipheriv('aes-256-gcm', this.encryptionKey(), iv);
+    const content = Buffer.concat([cipher.update(JSON.stringify(data), 'utf8'), cipher.final()]);
+    return {
+      iv: iv.toString('base64'),
+      tag: cipher.getAuthTag().toString('base64'),
+      content: content.toString('base64'),
+    };
+  }
+
+  private decrypt(record: StoredCredential): CredentialData {
+    const decipher = createDecipheriv(
+      'aes-256-gcm',
+      this.encryptionKey(),
+      Buffer.from(record.iv, 'base64'),
+    );
+    decipher.setAuthTag(Buffer.from(record.tag, 'base64'));
+    const plain = Buffer.concat([decipher.update(Buffer.from(record.content, 'base64')), decipher.final()]);
+    return JSON.parse(plain.toString('utf8')) as CredentialData;
+  }
+
+  listCredentials(): CredentialMeta[] {
+    return [...this.credentials]
+      .sort((a, b) => (a.meta.createdAt < b.meta.createdAt ? 1 : a.meta.createdAt > b.meta.createdAt ? -1 : 0))
+      .map((c) => ({ ...c.meta }));
+  }
+
+  addCredential(input: unknown): CredentialMeta {
+    const { name, type, data } = normalizeCredentialInput(input);
+    const meta: CredentialMeta = {
+      id: newId('cred'),
+      name,
+      type,
+      createdAt: new Date().toISOString(),
+      hint: credentialHint(type, data),
+    };
+    const encrypted = this.encrypt(data);
+    this.credentials.push({ meta, ...encrypted });
+    this.persistCredentials();
+    return { ...meta };
+  }
+
+  deleteCredential(id: string): boolean {
+    const before = this.credentials.length;
+    this.credentials = this.credentials.filter((c) => c.meta.id !== id);
+    if (this.credentials.length === before) return false;
+    this.persistCredentials();
+    return true;
+  }
+
+  getCredentialSecret(id: string): CredentialSecret | undefined {
+    const record = this.credentials.find((c) => c.meta.id === id);
+    if (!record) return undefined;
+    try {
+      return {
+        id: record.meta.id,
+        name: record.meta.name,
+        type: record.meta.type,
+        data: this.decrypt(record),
+      };
+    } catch {
+      return undefined;
+    }
+  }
+
+  getCredentialSecrets(): Record<string, CredentialSecret> {
+    const result: Record<string, CredentialSecret> = {};
+    for (const record of this.credentials) {
+      const secret = this.getCredentialSecret(record.meta.id);
+      if (secret) result[secret.id] = secret;
+    }
+    return result;
+  }
+
+  /* ------------------------------ Variables ------------------------------ */
+
+  listVariables(): Variable[] {
+    return [...this.variables]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((v) => ({ ...v }));
+  }
+
+  getVariableMap(): Record<string, string> {
+    return Object.fromEntries(this.variables.map((v) => [v.name, v.value]));
+  }
+
+  private cleanVariable(input: { name?: unknown; value?: unknown }, allowMissingValue = false): { name: string; value: string } {
+    const name = asString(input.name).trim();
+    if (!name) throw new InputError('Variable name is required.');
+    if (!VARIABLE_NAME.test(name)) {
+      throw new InputError('Variable names must start with a letter or underscore and use only letters, digits, and underscores.');
+    }
+    if (name.length > 48) throw new InputError('Variable names must be 48 characters or fewer.');
+    if (input.value !== undefined && typeof input.value !== 'string') {
+      throw new InputError('Variable value must be text.');
+    }
+    if (!allowMissingValue && input.value === undefined) throw new InputError('Variable value is required.');
+    const value = asString(input.value);
+    if (value.length > 4000) throw new InputError('Variable values must be 4,000 characters or fewer.');
+    return { name, value };
+  }
+
+  saveVariable(input: unknown): Variable {
+    if (!isRecord(input)) throw new InputError('Variable details are required.');
+    const { name, value } = this.cleanVariable(input);
+    const now = new Date().toISOString();
+    const existing = this.variables.find((v) => v.name === name);
+    if (existing) {
+      existing.value = value;
+      existing.updatedAt = now;
+      this.persistVariables();
+      return { ...existing };
+    }
+    const created: Variable = { id: newId('var'), name, value, createdAt: now, updatedAt: now };
+    this.variables.push(created);
+    this.persistVariables();
+    return { ...created };
+  }
+
+  updateVariable(id: string, input: unknown): Variable | undefined {
+    const existing = this.variables.find((v) => v.id === id);
+    if (!existing) return undefined;
+    if (!isRecord(input)) throw new InputError('Variable details are required.');
+    const { name, value } = this.cleanVariable(input);
+    if (name !== existing.name && this.variables.some((v) => v.name === name && v.id !== id)) {
+      throw new InputError(`A variable named "${name}" already exists.`);
+    }
+    existing.name = name;
+    existing.value = value;
+    existing.updatedAt = new Date().toISOString();
+    this.persistVariables();
+    return { ...existing };
+  }
+
+  deleteVariable(id: string): boolean {
+    const before = this.variables.length;
+    this.variables = this.variables.filter((v) => v.id !== id);
+    if (this.variables.length === before) return false;
+    this.persistVariables();
+    return true;
+  }
+
+  /* ------------------------------ API keys ------------------------------- */
+
+  listApiKeys(): ApiKeyMeta[] {
+    return [...this.apiKeys]
+      .sort((a, b) => (a.meta.createdAt < b.meta.createdAt ? 1 : a.meta.createdAt > b.meta.createdAt ? -1 : 0))
+      .map((k) => ({ ...k.meta }));
+  }
+
+  createApiKey(input: unknown): ApiKeyCreated {
+    if (!isRecord(input)) throw new InputError('API key details are required.');
+    const name = asString(input.name).trim();
+    if (!name) throw new InputError('API key name is required.');
+    if (name.length > 80) throw new InputError('API key name must be 80 characters or fewer.');
+    if (this.apiKeys.length >= 20) throw new InputError('You can keep up to 20 API keys. Remove an old key first.');
+    const secret = `trm_${randomBytes(24).toString('base64url')}`;
+    const meta: ApiKeyMeta = {
+      id: newId('key'),
+      name,
+      prefix: secret.slice(0, 12),
+      createdAt: new Date().toISOString(),
+    };
+    this.apiKeys.push({ meta, hash: createHash('sha256').update(secret).digest('hex') });
+    this.persistApiKeys();
+    return { key: secret, meta: { ...meta } };
+  }
+
+  deleteApiKey(id: string): boolean {
+    const before = this.apiKeys.length;
+    this.apiKeys = this.apiKeys.filter((k) => k.meta.id !== id);
+    if (this.apiKeys.length === before) return false;
+    this.persistApiKeys();
+    return true;
+  }
+
+  /** Return the key record for a raw secret, and record its last use. */
+  verifyApiKey(raw: string): ApiKeyMeta | undefined {
+    const value = raw.trim();
+    if (!value.startsWith('trm_')) return undefined;
+    const digest = createHash('sha256').update(value).digest();
+    const found = this.apiKeys.find((k) => {
+      const stored = Buffer.from(k.hash, 'hex');
+      return stored.length === digest.length && timingSafeEqual(stored, digest);
+    });
+    if (!found) return undefined;
+    const nowMs = Date.now();
+    const lastMs = found.meta.lastUsedAt ? Date.parse(found.meta.lastUsedAt) : 0;
+    if (!Number.isFinite(lastMs) || nowMs - lastMs > 60_000) {
+      found.meta.lastUsedAt = new Date(nowMs).toISOString();
+      this.persistApiKeys();
+    }
+    return { ...found.meta };
+  }
+
+  /* ------------------------------- Schedules ------------------------------ */
+
+  getScheduleState(): Record<string, string> {
+    return { ...this.scheduleState };
+  }
+
+  setScheduleState(state: Record<string, string>): void {
+    this.scheduleState = { ...state };
+    this.writeJson('schedules.json', { runs: this.scheduleState });
+  }
+}

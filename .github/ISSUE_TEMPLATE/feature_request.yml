@@ -1,0 +1,53 @@
+name: Feature request
+description: Suggest a new capability or an improvement to an existing one.
+title: "[Feature]: "
+labels: ["enhancement", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check `docs/FEATURES.md` and `docs/ROADMAP.md` first. If the item is already listed as planned, add your use case here so it can be prioritized.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What job are you trying to get done?
+      description: Describe the workflow or outcome, not only the UI you imagine.
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: What do you do today?
+      description: How do you work around this with Terressamation or another tool, such as n8n?
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior you would like. Mockups and example JSON are welcome.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Builder / canvas
+        - A new node or integration
+        - AI features
+        - Triggers (webhook, schedule, form, chat)
+        - Reliability / error handling
+        - Templates
+        - Import / export
+        - REST API v1
+        - Variables / version history
+        - Deployment / operations
+        - Documentation / community
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I checked the feature map and roadmap for an existing entry.
+          required: true
+        - label: I am willing to help test or implement this if I can.

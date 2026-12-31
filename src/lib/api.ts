@@ -1,0 +1,340 @@
+import type {
+  ApiKeyCreated,
+  ApiKeyMeta,
+  CredentialData,
+  CredentialMeta,
+  CredentialType,
+  Execution,
+  ExecutionSummary,
+  FormFieldDef,
+  Variable,
+  Workflow,
+  WorkflowInput,
+  WorkflowVersionSummary,
+} from '../../shared/types';
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status = 0) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+export function errorMessage(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  return String(err ?? 'Something went wrong');
+}
+
+export interface SessionState {
+  locked: boolean;
+  unlocked: boolean;
+}
+
+const ACCESS_KEY_STORAGE = 'terressamation.accessKey';
+const LOCK_EVENT = 'terressamation:access-key-required';
+let memoryAccessKey = '';
+
+export function getStoredAccessKey(): string {
+  try {
+    return window.sessionStorage.getItem(ACCESS_KEY_STORAGE) ?? memoryAccessKey;
+  } catch {
+    return memoryAccessKey;
+  }
+}
+
+export function setStoredAccessKey(key: string): void {
+  memoryAccessKey = key;
+  try {
+    if (key) window.sessionStorage.setItem(ACCESS_KEY_STORAGE, key);
+    else window.sessionStorage.removeItem(ACCESS_KEY_STORAGE);
+  } catch {
+    // Storage can be blocked in private mode. The key stays in memory for this page.
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const accessKey = getStoredAccessKey();
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      ...init,
+      headers: {
+        ...(accessKey ? { Authorization: `Bearer ${accessKey}` } : {}),
+        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(init.headers ?? {}),
+      },
+    });
+  } catch {
+    throw new ApiError('Cannot reach the Terressamation server. Is it running?', 0);
+  }
+  const text = await response.text();
+  let data: unknown = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = text;
+    }
+  }
+  if (!response.ok) {
+    const message =
+      data && typeof data === 'object' && typeof (data as { error?: unknown }).error === 'string'
+        ? (data as { error: string }).error
+        : `Request failed (${response.status})`;
+    const code =
+      data && typeof data === 'object' && typeof (data as { code?: unknown }).code === 'string'
+        ? (data as { code: string }).code
+        : undefined;
+    if (response.status === 401 && code === 'access_key_required' && path !== '/api/session') {
+      window.dispatchEvent(new Event(LOCK_EVENT));
+    }
+    throw new ApiError(message, response.status);
+  }
+  return data as T;
+}
+
+function jsonBody(value: unknown): RequestInit {
+  return { body: JSON.stringify(value) };
+}
+
+export interface ExecutionFilters {
+  workflowId?: string;
+  status?: string;
+  mode?: string;
+  q?: string;
+  limit?: number;
+}
+
+function queryString(params: Record<string, string | number | undefined>): string {
+  const q = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') q.set(key, String(value));
+  }
+  const text = q.toString();
+  return text ? `?${text}` : '';
+}
+
+export interface PublicForm {
+  path: string;
+  title: string;
+  description: string;
+  fields: FormFieldDef[];
+  submitLabel: string;
+  successMessage: string;
+  workflowName: string;
+}
+
+export interface PublicChat {
+  path: string;
+  title: string;
+  greeting: string;
+  placeholder: string;
+  workflowName: string;
+}
+
+export const api = {
+  health(): Promise<{ ok: boolean; service: string; version: string; time: string }> {
+    return request('/api/health');
+  },
+
+  session(): Promise<SessionState> {
+    return request<SessionState>('/api/session');
+  },
+
+  async unlock(key: string): Promise<SessionState> {
+    const state = await request<SessionState>('/api/session', {
+      headers: { Authorization: `Bearer ${key}` },
+    });
+    if (state.unlocked) setStoredAccessKey(key);
+    return state;
+  },
+
+  async listWorkflows(): Promise<Workflow[]> {
+    const res = await request<{ workflows: Workflow[] }>('/api/workflows');
+    return res.workflows;
+  },
+
+  async getWorkflow(id: string): Promise<Workflow> {
+    const res = await request<{ workflow: Workflow }>(`/api/workflows/${encodeURIComponent(id)}`);
+    return res.workflow;
+  },
+
+  async createWorkflow(input: {
+    name?: string;
+    description?: string;
+    templateId?: string;
+    workflow?: Partial<WorkflowInput>;
+  } = {}): Promise<Workflow> {
+    const res = await request<{ workflow: Workflow }>('/api/workflows', {
+      method: 'POST',
+      ...jsonBody(input),
+    });
+    return res.workflow;
+  },
+
+  async saveWorkflow(id: string, patch: Partial<WorkflowInput>): Promise<Workflow> {
+    const res = await request<{ workflow: Workflow }>(`/api/workflows/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      ...jsonBody(patch),
+    });
+    return res.workflow;
+  },
+
+  async deleteWorkflow(id: string): Promise<void> {
+    await request(`/api/workflows/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+
+  async duplicateWorkflow(id: string): Promise<Workflow> {
+    const res = await request<{ workflow: Workflow }>(
+      `/api/workflows/${encodeURIComponent(id)}/duplicate`,
+      { method: 'POST' },
+    );
+    return res.workflow;
+  },
+
+  async runWorkflow(
+    id: string,
+    payload: { triggerData?: Record<string, unknown>; startNodeId?: string; triggerNodeId?: string } = {},
+  ): Promise<Execution> {
+    const res = await request<{ execution: Execution }>(
+      `/api/workflows/${encodeURIComponent(id)}/run`,
+      { method: 'POST', ...jsonBody(payload) },
+    );
+    return res.execution;
+  },
+
+  async listVersions(id: string): Promise<WorkflowVersionSummary[]> {
+    const res = await request<{ versions: WorkflowVersionSummary[] }>(
+      `/api/workflows/${encodeURIComponent(id)}/versions`,
+    );
+    return res.versions;
+  },
+
+  async restoreVersion(id: string, versionId: string): Promise<Workflow> {
+    const res = await request<{ workflow: Workflow }>(
+      `/api/workflows/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}/restore`,
+      { method: 'POST' },
+    );
+    return res.workflow;
+  },
+
+  async retryExecution(id: string): Promise<Execution> {
+    const res = await request<{ execution: Execution }>(
+      `/api/executions/${encodeURIComponent(id)}/retry`,
+      { method: 'POST' },
+    );
+    return res.execution;
+  },
+
+  async listWorkflowExecutions(id: string, limit = 25): Promise<ExecutionSummary[]> {
+    const res = await request<{ executions: ExecutionSummary[] }>(
+      `/api/workflows/${encodeURIComponent(id)}/executions${queryString({ limit })}`,
+    );
+    return res.executions;
+  },
+
+  async clearWorkflowExecutions(id: string): Promise<void> {
+    await request(`/api/workflows/${encodeURIComponent(id)}/executions`, { method: 'DELETE' });
+  },
+
+  async listExecutions(filters: ExecutionFilters = {}): Promise<ExecutionSummary[]> {
+    const res = await request<{ executions: ExecutionSummary[] }>(
+      `/api/executions${queryString({ ...filters })}`,
+    );
+    return res.executions;
+  },
+
+  async getExecution(id: string): Promise<Execution> {
+    const res = await request<{ execution: Execution }>(`/api/executions/${encodeURIComponent(id)}`);
+    return res.execution;
+  },
+
+  async listCredentials(): Promise<CredentialMeta[]> {
+    const res = await request<{ credentials: CredentialMeta[] }>('/api/credentials');
+    return res.credentials;
+  },
+
+  async createCredential(input: {
+    name: string;
+    type: CredentialType;
+    data: CredentialData;
+  }): Promise<CredentialMeta> {
+    const res = await request<{ credential: CredentialMeta }>('/api/credentials', {
+      method: 'POST',
+      ...jsonBody(input),
+    });
+    return res.credential;
+  },
+
+  async deleteCredential(id: string): Promise<void> {
+    await request(`/api/credentials/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+
+  async testCredential(id: string): Promise<{ ok: boolean; message: string }> {
+    return request(`/api/credentials/${encodeURIComponent(id)}/test`, { method: 'POST' });
+  },
+
+  async listVariables(): Promise<Variable[]> {
+    const res = await request<{ variables: Variable[] }>('/api/variables');
+    return res.variables;
+  },
+
+  async saveVariable(input: { name: string; value: string }): Promise<Variable> {
+    const res = await request<{ variable: Variable }>('/api/variables', {
+      method: 'POST',
+      ...jsonBody(input),
+    });
+    return res.variable;
+  },
+
+  async updateVariable(id: string, input: { name: string; value: string }): Promise<Variable> {
+    const res = await request<{ variable: Variable }>(`/api/variables/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      ...jsonBody(input),
+    });
+    return res.variable;
+  },
+
+  async deleteVariable(id: string): Promise<void> {
+    await request(`/api/variables/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+
+  async listApiKeys(): Promise<ApiKeyMeta[]> {
+    const res = await request<{ keys: ApiKeyMeta[] }>('/api/api-keys');
+    return res.keys;
+  },
+
+  async createApiKey(name: string): Promise<ApiKeyCreated> {
+    return request<ApiKeyCreated>('/api/api-keys', { method: 'POST', ...jsonBody({ name }) });
+  },
+
+  async deleteApiKey(id: string): Promise<void> {
+    await request(`/api/api-keys/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+
+  async getPublicForm(path: string): Promise<PublicForm> {
+    const res = await request<{ form: PublicForm }>(`/api/forms/${encodeURIComponent(path)}`);
+    return res.form;
+  },
+
+  submitPublicForm(
+    path: string,
+    values: Record<string, unknown>,
+  ): Promise<{ ok: boolean; message?: string; executionId?: string }> {
+    return request(`/api/forms/${encodeURIComponent(path)}`, { method: 'POST', ...jsonBody(values) });
+  },
+
+  async getPublicChat(path: string): Promise<PublicChat> {
+    const res = await request<{ chat: PublicChat }>(`/api/chat/${encodeURIComponent(path)}`);
+    return res.chat;
+  },
+
+  sendPublicChat(
+    path: string,
+    payload: { message: string; sessionId?: string; history?: { role: 'user' | 'assistant'; content: string }[] },
+  ): Promise<{ ok: boolean; reply: string; sessionId: string; executionId: string }> {
+    return request(`/api/chat/${encodeURIComponent(path)}`, { method: 'POST', ...jsonBody(payload) });
+  },
+};

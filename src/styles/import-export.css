@@ -1,0 +1,319 @@
+/* Import / export controls shared by the studio dashboard and the builder top bar. */
+
+.ie-file-input {
+  position: fixed;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ie-import-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.16s var(--ease),
+    background-color 0.16s var(--ease),
+    border-color 0.16s var(--ease),
+    box-shadow 0.16s var(--ease),
+    color 0.16s var(--ease);
+}
+
+.ie-import-btn svg {
+  flex: none;
+}
+
+.ie-import-btn:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.ie-import-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.ie-import-btn--outline {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--ink);
+  box-shadow: var(--shadow-xs);
+}
+
+.ie-import-btn--outline:hover:not(:disabled) {
+  border-color: var(--ink);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.ie-import-btn--primary {
+  background: var(--lime);
+  border-color: #b9e53c;
+  color: var(--lime-ink);
+  box-shadow: var(--shadow-lime);
+}
+
+.ie-import-btn--primary:hover:not(:disabled) {
+  background: var(--lime-strong);
+  transform: translateY(-1px);
+}
+
+.ie-import-btn--ghost {
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+.ie-import-btn--ghost:hover:not(:disabled) {
+  background: var(--ink-wash);
+  color: var(--ink);
+}
+
+.ie-spin {
+  animation: ie-spin 0.8s linear infinite;
+}
+
+@keyframes ie-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Dashboard header actions next to "New workflow". */
+.ie-dash-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ie-dash-import {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+
+.ie-dash-import svg {
+  color: var(--muted);
+}
+
+.ie-dash-import:hover:not(:disabled) svg {
+  color: var(--ink);
+}
+
+/* Builder top-bar export menu. */
+.tb-export-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.tb-export .tb-export-caret {
+  margin-left: -2px;
+  opacity: 0.65;
+  transition: transform 0.16s var(--ease);
+}
+
+.tb-export[aria-expanded='true'] .tb-export-caret {
+  transform: rotate(180deg);
+  opacity: 1;
+}
+
+.tb-export-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 60;
+  width: 286px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  animation: ie-menu-in 0.16s var(--ease);
+}
+
+@keyframes ie-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.tb-export-kicker {
+  display: block;
+  padding: 4px 8px 6px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.tb-export-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  transition: background-color 0.14s var(--ease);
+}
+
+.tb-export-item:hover,
+.tb-export-item:focus-visible {
+  background: var(--ink-wash);
+  outline: none;
+}
+
+.tb-export-item:focus-visible {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.tb-export-item-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(24, 25, 20, 0.08);
+  border-radius: 10px;
+}
+
+.tb-export-item-icon.is-lime {
+  background: var(--lime-soft);
+  color: #4f650b;
+}
+
+.tb-export-item-icon.is-iris {
+  background: var(--iris-soft);
+  color: var(--iris-ink);
+}
+
+.tb-export-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.tb-export-item-text strong {
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.tb-export-item-text small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tb-export-sep {
+  height: 1px;
+  margin: 6px 8px;
+  background: var(--line);
+}
+
+.tb-export-menu .tb-export-import {
+  width: 100%;
+  height: auto;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 9px 8px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.tb-export-menu .tb-export-import:hover:not(:disabled) {
+  background: var(--ink-wash);
+  color: var(--ink);
+  box-shadow: none;
+  transform: none;
+}
+
+.tb-export-menu .tb-export-import svg {
+  color: var(--iris);
+}
+
+.tb-export-note {
+  margin: 4px 8px;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+@media (max-width: 1180px) {
+  .tb-export .tb-export-caret {
+    display: none;
+  }
+
+  .tb-export-wrap .tb-soft-btn.tb-export {
+    gap: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  /* Keep import/export reachable when the bar gets tight. */
+  .tb-export-wrap .tb-soft-btn.tb-export {
+    display: inline-flex;
+  }
+
+  .tb-export-menu {
+    right: -44px;
+  }
+}
+
+@media (max-width: 560px) {
+  .ie-dash-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .tb-export-menu {
+    position: fixed;
+    top: 68px;
+    right: 10px;
+    left: 10px;
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ie-spin,
+  .tb-export-menu {
+    animation: none;
+  }
+}

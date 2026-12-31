@@ -1,0 +1,166 @@
+# Architecture
+
+Terressamation is a single Node.js process with a React single-page app. There is no database server, message queue, or external service required. Production builds serve the built frontend and the API from one port.
+
+```text
+Browser
+  ├─ React 19 SPA (Vite build)
+  │    ├─ Studio, Templates, Runs, Connections, Variables, Developers, Guide
+  │    ├─ Builder (React Flow canvas, inspector, run panel)
+  │    └─ Public form and chat pages
+  └─ fetch /api/*, /api/webhooks/*, /api/forms/*, /api/chat/*
+           │
+Express 5 server (server/index.ts, server/app.ts)
+  ├─ /api/*          internal API for the UI
+  ├─ /api/v1/*       public REST API, API-key protected
+  ├─ webhooks, forms, chat trigger routes
+  ├─ static files + SPA fallback (production only)
+  ├─ scheduler (server/scheduler.ts) — polls every 15 s
+  └─ Store (server/store.ts) ── atomic JSON files in TERRESSAMATION_DATA_DIR
+           │
+     Workflow engine (server/engine.ts)
+       ├─ DAG traversal over items
+       ├─ expressions (server/expression.ts)
+       ├─ AI providers (server/ai.ts)
+       └─ sub-workflows, retries, error workflows
+```
+
+## Repository layout
+
+| Path | Responsibility |
+| --- | --- |
+| `shared/types.ts` | Contracts shared by client, server, engine, and tests: workflows, nodes, executions, credentials, variables, versions, API keys, AI requests |
+| `shared/catalog.ts` | Node definitions, field metadata, defaults, defaults factory, node summaries, search matching |
+| `shared/templates.ts` | Built-in blueprints and instantiation |
+| `shared/schedule.ts` | Schedule config and next-run math |
+| `server/engine.ts` | Item-array DAG runner and node handlers |
+| `server/expression.ts` | `{{ ... }}` expression context and evaluation |
+| `server/ai.ts` | Demo AI, Ollama, OpenAI-compatible, and AI Horde clients |
+| `server/store.ts` | Persistence, workflow versions, execution history, variables, API key hashes, encrypted credentials |
+| `server/app.ts` | Routes, validation, webhooks, forms, chat, versioned API, error handler |
+| `server/scheduler.ts` | In-process polling scheduler for Live schedule triggers |
+| `server/index.ts` | Startup, seeding, production static mode, graceful shutdown |
+| `src/lib/n8n.ts` | Terressamation/n8n JSON conversion and export sanitization |
+| `src/builder/*` | Canvas, nodes, library, inspector, top bar, run panel, editor state and undo/redo |
+| `src/pages/*` | Studio, Templates, Runs, Connections, Variables, Developers, Guide, public Form/Chat |
+| `tests/*` | Vitest suites for engine, AI, expressions, API, store, scheduler, n8n conversion, template quality, contracts |
+| `scripts/self-check.mjs` | Typecheck → tests → production build → production smoke test |
+| `scripts/smoke-api.mjs` | Boots the production server on a temporary data directory and checks real HTTP behavior |
+
+## Data model
+
+A workflow is a named graph:
+
+- **Nodes** have `id`, `type`, `name`, `position`, `config`, optional `notes`, `disabled`, and reliability `settings` (`retryOnFail`, `maxTries`, `retryWaitMs`, `onError`).
+- **Edges** connect a `source` node and `sourceHandle` to a `target` node and `targetHandle`.
+- **Settings** hold `errorMode`, optional `errorWorkflowId`, and optional `timezone`.
+- **Active** is the Live/draft flag. Only Live workflows are reachable from webhooks, forms, chat, and schedules.
+
+Workflows are saved as complete snapshots. Each save pushes the previous snapshot into the workflow's version history (capped at 30). Restoring saves the current state as a version first, then applies the selected snapshot.
+
+Every step works on an array of items: `{ json: Record<string, unknown> }[]`. Handles carry separate item arrays so a Switch has `case1`, `case2`, `case3`, and `fallback` outputs, IF has `true`/`false`, Filter has `kept`/`discarded`, and Merge has two inputs.
+
+## Execution flow
+
+1. **Choose a start node.** The first trigger node is used by default; webhooks, forms, chat, and schedules pass the trigger node id. Manual step testing can start at any node with injected data.
+2. **Normalize edges.** Invalid handles fall back to the first port. Unreachable nodes are ignored.
+3. **Check for cycles.** The reachable subgraph must be acyclic. A cycle returns an execution error before any node runs.
+4. **Topological delivery.** A node enters the queue when all incoming edges have delivered. Missing inputs make downstream nodes skip and pass nothing.
+5. **Run each node.** Node handlers resolve expressions per item, call AI or HTTP when needed, and return items by output handle. Node-level retry repeats failing handlers up to `maxTries` with `retryWaitMs` between attempts.
+6. **Handle errors.** By default the run stops and records the failing step. If the node or workflow is set to continue, the error message is added as an `error` field on each item and passed downstream. If the workflow has an error workflow configured, it runs with mode `error` and error context; error workflows do not trigger another error workflow.
+7. **Collect output and persist.** Terminal nodes' non-reject outputs become the execution output. The execution is added to history, together with retry input (without headers) and any custom webhook response set by Respond to Webhook.
+
+Each run records per-step input, output, status (`success`, `error`, `skipped`), timing, attempt count, logs from Code nodes, and any error. Logical failures are returned as execution records with `status: "error"`; they do not throw out of the engine.
+
+### Triggers
+
+| Trigger | Engine input | Notes |
+| --- | --- | --- |
+| Manual | Configured sample payload, or injected `triggerData` | Default start for runs without explicit data |
+| Webhook | `{ body, query, headers, method }` | Sample body for manual runs; Live-only HTTP route checks method and optional header token |
+| Schedule | `{ executedAt, scheduledAt }` | Scheduler compares next run against stored last-run timestamp |
+| Form | `{ body, query, headers, method }` | Public form handler validates fields and marks mode `form` |
+| Chat | `{ message, sessionId, history }` | Public chat handler marks mode `chat`; chat page reads the reply from a Respond to Webhook body or final output |
+
+Webhook and form callers normally receive Terressamation's JSON summary. A Respond to Webhook node records a custom status, headers, and body on the execution; `server/app.ts` uses it when present.
+
+### Sub-workflows
+
+A Sub-workflow node resolves another workflow by exact id or name, passes the current item as trigger data, and runs it through the same engine with a recursion depth limit of 4. The child's output items become the node's output. Only the parent execution is saved to run history; child runs are internal unless started directly. Sub-workflow calls work even when the caller is created from an API or another workflow.
+
+## Expressions and Code
+
+Expressions are evaluated with `new Function` in strict mode against a small context: `$json`, `$node`, `$now`, `$today`, `$itemIndex`, `$workflow`, `$execution`, and `$vars`. A string that is exactly one `{{ ... }}` expression keeps its raw type; mixed strings are interpolated. Errors include the expression source.
+
+The Code node compiles user JavaScript with an async function constructor and passes `$input`, `$json`, `$itemIndex`, `$now`, `input`, a capturing `console`, and `fetch`. It supports top-level `await` and returns items, an array, or a single value. This is powerful and intentionally **not sandboxed**: Code runs with the server process's privileges. Only run workflows you trust.
+
+## Storage
+
+`TERRESSAMATION_DATA_DIR` contains human-readable JSON files plus the credential key file. Writes go to a temporary file in the same directory and are renamed atomically.
+
+| File | Contents |
+| --- | --- |
+| `workflows.json` | Workflow definitions |
+| `executions.json` | Latest 500 full executions |
+| `credentials.json` | Credential metadata plus AES-256-GCM ciphertext, IV, and auth tag |
+| `secret.key` | Generated 32-byte key file (mode 600) when `TERRESSAMATION_ENCRYPTION_KEY` is not set |
+| `schedules.json` | Last scheduler tick timestamp per workflow trigger |
+| `variables.json` | Instance variables (plain values) |
+| `versions.json` | Per-workflow version snapshots (latest 30 each) |
+| `api-keys.json` | API key metadata and SHA-256 hashes; never the raw key |
+| `access-key.txt` | Generated studio access key in production (mode `600`) when `TERRESSAMATION_ACCESS_KEY` is not set |
+
+Data files are written with mode `600` and the data directory is created with mode `700`. All records live in memory for fast reads and are persisted on change. The store is process-local: run one Terressamation instance per data directory. Replacing the store with SQLite or Postgres would not change the engine contract.
+
+### Credentials
+
+Credential values are serialized to JSON and encrypted with AES-256-GCM using a random 96-bit IV per record. The 256-bit key is derived from `TERRESSAMATION_ENCRYPTION_KEY` with SHA-256, or read from `secret.key` (generated with mode 600 when missing). Only ciphertext, IV, tag, and non-secret metadata are written. `GET /api/credentials` returns metadata and a masked hint; decryption happens on the server only when an execution needs the credential.
+
+### API keys
+
+`POST /api/api-keys` generates a random key with a `trm_` prefix, returns the raw key once, and stores a SHA-256 hash plus metadata. `/api/v1` middleware hashes the presented key and compares it with stored hashes. Revoking a key removes its record immediately.
+
+## HTTP and UI layers
+
+- **Express app** (`server/app.ts`) applies JSON body limits, validates input with small helpers, wraps async handlers, converts `InputError` to `400`, and maps unexpected errors to `500`. It serves the built SPA when `--prod` or `NODE_ENV=production` is used.
+- **API client** (`src/lib/api.ts`) is a typed fetch wrapper used by the UI and store. It sends the studio access key from session storage when present, unwraps single-resource responses, and throws `ApiError` with server messages.
+- **Access gate** (`src/components/AccessGate.tsx`) wraps studio routes, asks `GET /api/session` whether the studio is locked, and shows an unlock screen when it is. Public `/forms/*` and `/chat/*` pages skip the gate.
+- **Web clip and mobile** (`public/manifest.webmanifest`, `public/apple-touch-icon.png`, `src/components/IosInstallHint.tsx`) let the studio run full screen from a phone Home Screen. The shell adds safe-area padding and an iOS-only tip with Add to Home Screen steps; the tip hides after dismissal or in standalone display mode.
+- **Zustand store** (`src/store/appStore.ts`) caches workflows, credentials, executions, and toasts across pages.
+- **Editor hook** (`src/builder/useEditor.ts`) owns workflow loading, immutable node/edge edits, drag transactions, undo/redo history, dirty tracking, debounced autosave, and flushing before runs or navigation.
+- **Builder** wires the canvas, library, inspector, top bar, and run panel. Run results come either from the live run API or from the global runs list.
+- **Public pages** (`/forms/:path`, `/chat/:path`) read the same SPA bundle and call the public form/chat APIs. They do not require an API key or the app shell.
+
+## Scheduler
+
+The scheduler polls every 15 seconds (configurable in tests). For each Live schedule trigger it stores the current time on first sight, computes the next run from the schedule config, and fires when that time has passed. State is persisted so restarts do not replay missed runs or fire every schedule at once. Each scheduled run uses the same run/persist path as manual runs, including error workflows.
+
+## Security boundaries
+
+| Boundary | Control |
+| --- | --- |
+| Credentials at rest | AES-256-GCM; key from env or mode-600 file |
+| Credential exposure | Metadata-only API; masked hints; stripped from exports |
+| Export files | Secret-named keys, credential ids, webhook tokens, and sensitive header/query rows removed |
+| Public REST API | Hashed API keys via Bearer or `X-API-Key`; `/api/v1` only |
+| Webhooks | Live-only, method check, optional header-token check, CORS enabled |
+| Forms and chat | Live-only, required-field validation, public by design |
+| Studio UI and internal API | One shared access key in production: `TERRESSAMATION_ACCESS_KEY` or generated `access-key.txt` (mode `600`); hashed comparison; wrong keys rate limited. Development is open unless a key is set |
+| Access-key transport | `Authorization: Bearer` or `X-Terressamation-Key`; the UI keeps it in session storage |
+| Cross-origin writes | `Origin` / `Sec-Fetch-Site` check on studio routes; public trigger routes keep open CORS |
+| Request limits | Per-IP in-memory rate limits on API, webhooks, forms, chat, and API v1; 2 MB JSON body cap; 300 nodes / 600 connections per workflow |
+| Run history secrets | Sensitive webhook headers are redacted before an execution is saved |
+| Browser hardening | `nosniff`, referrer and permissions policies, JSON escaping, `Cache-Control: no-store`; strict CSP on production pages |
+| Custom responses | Respond-to-Webhook header names and values are validated; hop-by-hop headers are dropped |
+| API keys | SHA-256 hashes with constant-time comparison; last-use writes throttled |
+| Code node | In-process, trusted code only; not a sandbox |
+| Outbound HTTP | Unrestricted; no SSRF/egress allowlist yet |
+
+See [`SECURITY.md`](../SECURITY.md) and [`DEPLOYMENT.md`](DEPLOYMENT.md) for operator guidance.
+
+## Testing strategy
+
+- **Unit and integration tests (Vitest, Supertest):** engine branches, retries, sub-workflows, new nodes, expressions, AI providers with mocked fetch, import/export security, API validation, API v1 auth, studio access key, rate limits, CSRF checks, header redaction, security headers, store persistence, scheduler ticks, catalog contracts, template quality.
+- **Contract tests:** every node has valid fields, defaults, ports, icon in both icon registries, and a non-empty summary; every template is acyclic, wired, and has a trigger and AI step.
+- **Self-check:** `npm run check` runs typecheck, all tests, a Vite production build, and a smoke test against a freshly booted production server with a temporary data directory.
+- **Manual browser checks:** Chromium preview checks cover the main pages and builder flows. There is no committed cross-browser end-to-end suite yet; see the roadmap.

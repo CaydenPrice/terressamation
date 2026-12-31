@@ -1,0 +1,70 @@
+/* Terressamation design tokens — warm paper, ink, and one acid-lime highlighter. */
+:root {
+  --font-sans: 'Instrument Sans Variable', 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --paper: #f4f0e7;
+  --paper-deep: #eae3d6;
+  --canvas: #f2ede3;
+  --canvas-dot: #d2c8b5;
+  --surface: #fffdf8;
+  --surface-raised: #ffffff;
+  --surface-dim: #f8f4ec;
+  --ink: #181914;
+  --ink-soft: #3d3a33;
+  --muted: #716b5f;
+  --faint: #999180;
+  --line: #ded6c6;
+  --line-strong: #c8bca7;
+  --ink-wash: #ebe5d8;
+
+  --lime: #d6fb5a;
+  --lime-strong: #c3ef3a;
+  --lime-soft: #eff8ca;
+  --lime-ink: #1a2008;
+
+  --coral: #ff6b45;
+  --coral-soft: #ffe2d7;
+  --coral-ink: #7a250d;
+  --iris: #6558f5;
+  --iris-soft: #e9e6ff;
+  --iris-ink: #2d238f;
+  --teal: #0f9d7a;
+  --teal-soft: #d6f2e8;
+  --teal-ink: #074c3b;
+  --amber: #e39912;
+  --amber-soft: #fceecb;
+  --amber-ink: #6c4604;
+  --rose: #df437b;
+  --rose-soft: #fbdfe9;
+  --rose-ink: #741639;
+  --cyan: #0b8fb0;
+  --cyan-soft: #d8f1f7;
+  --cyan-ink: #064858;
+
+  --success: #16855a;
+  --success-soft: #d8f2e3;
+  --danger: #c93c32;
+  --danger-soft: #fce1dc;
+  --warning: #a86b06;
+  --warning-soft: #fbeecf;
+
+  --radius-xs: 8px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+
+  --shadow-xs: 0 1px 2px rgba(32, 26, 14, 0.06);
+  --shadow-sm: 0 2px 8px rgba(32, 26, 14, 0.07), 0 1px 2px rgba(32, 26, 14, 0.05);
+  --shadow-md: 0 14px 34px -14px rgba(32, 26, 14, 0.24), 0 2px 6px rgba(32, 26, 14, 0.05);
+  --shadow-lg: 0 30px 72px -26px rgba(32, 26, 14, 0.36), 0 6px 16px rgba(32, 26, 14, 0.06);
+  --shadow-lime: 0 14px 28px -14px rgba(120, 160, 20, 0.62);
+
+  --sidebar-w: 252px;
+  --topbar-h: 64px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}

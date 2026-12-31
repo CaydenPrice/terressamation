@@ -1,0 +1,1605 @@
+import type {
+  Accent,
+  AIProvider,
+  Condition,
+  FieldDef,
+  NodeCategory,
+  NodeTypeDef,
+  WorkflowNode,
+} from './types';
+import { describeSchedule, type ScheduleConfig } from './schedule';
+
+export const CATEGORY_META: Record<
+  NodeCategory,
+  { label: string; description: string; accent: Accent }
+> = {
+  trigger: { label: 'Triggers', description: 'Start a workflow', accent: 'coral' },
+  ai: { label: 'AI', description: 'Think, read, and write', accent: 'iris' },
+  core: { label: 'Core', description: 'Connect and control', accent: 'teal' },
+  logic: { label: 'Logic', description: 'Branch and filter', accent: 'amber' },
+  data: { label: 'Data', description: 'Shape items and lists', accent: 'cyan' },
+  action: { label: 'Actions', description: 'Send it somewhere', accent: 'rose' },
+};
+
+export const CATEGORY_ORDER: NodeCategory[] = ['trigger', 'ai', 'logic', 'data', 'core', 'action'];
+
+export const AI_PROVIDER_OPTIONS = [
+  { label: 'Demo AI · built in', value: 'demo' },
+  { label: 'Ollama · free & local', value: 'ollama' },
+  { label: 'OpenAI-compatible API', value: 'openai' },
+  { label: 'AI Horde · free community', value: 'horde' },
+];
+
+export const CONDITION_OPERATORS = [
+  { label: 'equals', value: 'equals' },
+  { label: 'does not equal', value: 'notEquals' },
+  { label: 'contains', value: 'contains' },
+  { label: 'does not contain', value: 'notContains' },
+  { label: 'is greater than', value: 'gt' },
+  { label: 'is at least', value: 'gte' },
+  { label: 'is less than', value: 'lt' },
+  { label: 'is at most', value: 'lte' },
+  { label: 'exists', value: 'exists' },
+  { label: 'does not exist', value: 'notExists' },
+  { label: 'matches regex', value: 'regex' },
+  { label: 'is empty', value: 'isEmpty' },
+  { label: 'is not empty', value: 'isNotEmpty' },
+];
+
+const DEMO_AI: Record<string, unknown> = {
+  provider: 'demo',
+  credentialId: '',
+  model: '',
+  temperature: 0.4,
+};
+
+function aiModelFields(): FieldDef[] {
+  return [
+    {
+      key: 'provider',
+      label: 'AI provider',
+      type: 'select',
+      options: AI_PROVIDER_OPTIONS,
+      defaultValue: 'demo',
+      help: 'Demo AI works offline for instant tests. Ollama is free on your machine. OpenAI-compatible and AI Horde need a model name.',
+      advanced: true,
+    },
+    {
+      key: 'credentialId',
+      label: 'Connection',
+      type: 'credential',
+      credentialKind: 'ai',
+      showIf: { key: 'provider', equals: ['ollama', 'openai'] },
+      help: 'Optional. Add a connection under Connections. Ollama defaults to http://127.0.0.1:11434.',
+      advanced: true,
+    },
+    {
+      key: 'model',
+      label: 'Model',
+      type: 'text',
+      placeholder: 'gemma4:e2b · gpt-4o-mini · auto',
+      help: 'Leave empty to use the provider default.',
+      advanced: true,
+    },
+    {
+      key: 'temperature',
+      label: 'Temperature',
+      type: 'number',
+      placeholder: '0.4',
+      help: 'Lower is more focused. Higher is more creative.',
+      advanced: true,
+    },
+  ];
+}
+
+const DEFAULT_FORM_FIELDS = JSON.stringify(
+  [
+    { name: 'name', label: 'Name', type: 'text', required: true },
+    { name: 'email', label: 'Email', type: 'email', required: true },
+    { name: 'message', label: 'How can we help?', type: 'textarea', required: true },
+  ],
+  null,
+  2,
+);
+
+const defaultCondition: Condition[] = [
+  { left: '{{ $json.status }}', operator: 'equals', right: 'active' },
+];
+
+const logicConditionFields: FieldDef[] = [
+  {
+    key: 'combinator',
+    label: 'Match',
+    type: 'select',
+    options: [
+      { label: 'All conditions (AND)', value: 'AND' },
+      { label: 'Any condition (OR)', value: 'OR' },
+    ],
+    defaultValue: 'AND',
+  },
+  {
+    key: 'conditions',
+    label: 'Conditions',
+    type: 'conditions',
+    defaultValue: defaultCondition,
+    help: 'Values can be plain text, numbers, or expressions like {{ $json.score }}.',
+  },
+];
+
+export const NODE_TYPES: NodeTypeDef[] = [
+  /* ------------------------------ Triggers ------------------------------ */
+  {
+    type: 'trigger.manual',
+    label: 'Manual Trigger',
+    category: 'trigger',
+    description: 'Start the workflow by hand from the editor.',
+    icon: 'MousePointerClick',
+    accent: 'coral',
+    trigger: true,
+    inputs: [],
+    outputs: [{ id: 'main', label: 'Start' }],
+    fields: [
+      {
+        key: 'samplePayload',
+        label: 'Sample payload',
+        type: 'json',
+        rows: 8,
+        defaultValue: '{\n  "message": "Hello Terressamation"\n}',
+        help: 'This JSON is sent to the first step when you press Run.',
+      },
+    ],
+    defaults: {
+      samplePayload: '{\n  "message": "Hello Terressamation"\n}',
+    },
+    aliases: ['start', 'button', 'run', 'test'],
+  },
+  {
+    type: 'trigger.webhook',
+    label: 'Webhook Trigger',
+    category: 'trigger',
+    description: 'Run when an HTTP request hits your URL.',
+    icon: 'Webhook',
+    accent: 'coral',
+    trigger: true,
+    inputs: [],
+    outputs: [{ id: 'main', label: 'Request' }],
+    fields: [
+      {
+        key: 'path',
+        label: 'Webhook path',
+        type: 'text',
+        required: true,
+        placeholder: 'incoming-lead',
+        help: 'Your endpoint becomes /api/webhooks/<path>. Only published workflows accept requests.',
+      },
+      {
+        key: 'method',
+        label: 'Method',
+        type: 'select',
+        options: [
+          { label: 'Any method', value: 'ANY' },
+          { label: 'POST', value: 'POST' },
+          { label: 'GET', value: 'GET' },
+          { label: 'PUT', value: 'PUT' },
+          { label: 'PATCH', value: 'PATCH' },
+          { label: 'DELETE', value: 'DELETE' },
+        ],
+        defaultValue: 'POST',
+      },
+      {
+        key: 'sampleBody',
+        label: 'Sample body',
+        type: 'json',
+        rows: 6,
+        defaultValue: '{\n  "message": "Hello from a webhook"\n}',
+        help: 'Used for manual test runs. Incoming requests arrive as { body, query, headers, method }.',
+      },
+      {
+        key: 'auth',
+        label: 'Request auth',
+        type: 'select',
+        options: [
+          { label: 'None — open endpoint', value: 'none' },
+          { label: 'Shared secret header', value: 'header' },
+        ],
+        defaultValue: 'none',
+        help: 'Require a secret header before this webhook accepts a request.',
+      },
+      {
+        key: 'authHeader',
+        label: 'Header name',
+        type: 'text',
+        defaultValue: 'X-Webhook-Token',
+        placeholder: 'X-Webhook-Token',
+        showIf: { key: 'auth', equals: ['header'] },
+      },
+      {
+        key: 'authToken',
+        label: 'Secret token',
+        type: 'text',
+        defaultValue: '',
+        placeholder: 'A long random value',
+        showIf: { key: 'auth', equals: ['header'] },
+        help: 'Stored in this workflow config. Exports remove it, and it is never shown to callers.',
+      },
+    ],
+    defaults: {
+      path: '',
+      method: 'POST',
+      sampleBody: '{\n  "message": "Hello from a webhook"\n}',
+      auth: 'none',
+      authHeader: 'X-Webhook-Token',
+      authToken: '',
+    },
+    aliases: ['http', 'endpoint', 'api', 'post', 'listen'],
+  },
+  {
+    type: 'trigger.schedule',
+    label: 'Schedule Trigger',
+    category: 'trigger',
+    description: 'Run on a repeating schedule while Terressamation is running.',
+    icon: 'CalendarClock',
+    accent: 'coral',
+    trigger: true,
+    inputs: [],
+    outputs: [{ id: 'main', label: 'Tick' }],
+    fields: [
+      {
+        key: 'frequency',
+        label: 'Repeat every',
+        type: 'select',
+        options: [
+          { label: 'Minutes', value: 'minutes' },
+          { label: 'Hours', value: 'hours' },
+          { label: 'Day at a time', value: 'daily' },
+        ],
+        defaultValue: 'minutes',
+      },
+      {
+        key: 'interval',
+        label: 'Interval',
+        type: 'number',
+        defaultValue: 15,
+        placeholder: '15',
+        showIf: { key: 'frequency', equals: ['minutes', 'hours'] },
+        help: 'For minutes, use 1 or more. Schedules run while the Terressamation server is up.',
+      },
+      {
+        key: 'atTime',
+        label: 'Time (24h)',
+        type: 'text',
+        defaultValue: '09:00',
+        placeholder: '09:00',
+        showIf: { key: 'frequency', equals: ['daily'] },
+        help: 'Uses the server timezone.',
+      },
+    ],
+    defaults: { frequency: 'minutes', interval: 15, atTime: '09:00' },
+    aliases: ['cron', 'timer', 'daily', 'interval', 'every'],
+  },
+  {
+    type: 'trigger.form',
+    label: 'Form Trigger',
+    category: 'trigger',
+    description: 'Show a hosted form and run when someone submits it.',
+    icon: 'ClipboardList',
+    accent: 'coral',
+    trigger: true,
+    inputs: [],
+    outputs: [{ id: 'main', label: 'Submission' }],
+    fields: [
+      {
+        key: 'path',
+        label: 'Form link',
+        type: 'text',
+        required: true,
+        placeholder: 'feedback',
+        help: 'Your public form lives at /forms/<path>. Publish the workflow to accept replies.',
+      },
+      {
+        key: 'title',
+        label: 'Form title',
+        type: 'text',
+        defaultValue: 'Share your feedback',
+        placeholder: 'Share your feedback',
+      },
+      {
+        key: 'description',
+        label: 'Intro text',
+        type: 'textarea',
+        rows: 2,
+        defaultValue: 'Tell us what is working and what we can make better.',
+      },
+      {
+        key: 'fields',
+        label: 'Form fields (JSON)',
+        type: 'json',
+        rows: 10,
+        defaultValue: DEFAULT_FORM_FIELDS,
+        help: 'A list of fields: name, label, type (text, email, textarea, number, select, checkbox), required, and options for selects.',
+      },
+      {
+        key: 'submitLabel',
+        label: 'Button text',
+        type: 'text',
+        defaultValue: 'Send',
+      },
+      {
+        key: 'successMessage',
+        label: 'Message after submit',
+        type: 'text',
+        defaultValue: 'Thanks — your reply is in.',
+      },
+      {
+        key: 'sampleBody',
+        label: 'Sample submission (JSON)',
+        type: 'json',
+        rows: 5,
+        advanced: true,
+        defaultValue: '{\n  "name": "Maya Chen",\n  "email": "maya@northwind.co",\n  "message": "The new dashboard is fast and clear."\n}',
+        help: 'Used when you test the workflow in the builder. Real submissions arrive as { body, query, headers, method }.',
+      },
+    ],
+    defaults: {
+      path: '',
+      title: 'Share your feedback',
+      description: 'Tell us what is working and what we can make better.',
+      fields: DEFAULT_FORM_FIELDS,
+      submitLabel: 'Send',
+      successMessage: 'Thanks — your reply is in.',
+      sampleBody: '{\n  "name": "Maya Chen",\n  "email": "maya@northwind.co",\n  "message": "The new dashboard is fast and clear."\n}',
+    },
+    aliases: ['form', 'survey', 'intake', 'public', 'page', 'submit'],
+  },
+  {
+    type: 'trigger.chat',
+    label: 'Chat Trigger',
+    category: 'trigger',
+    description: 'Give your workflow its own public chat page.',
+    icon: 'MessagesSquare',
+    accent: 'coral',
+    trigger: true,
+    inputs: [],
+    outputs: [{ id: 'main', label: 'Message' }],
+    fields: [
+      {
+        key: 'path',
+        label: 'Chat link',
+        type: 'text',
+        required: true,
+        placeholder: 'ask-terressamation',
+        help: 'Your chat page lives at /chat/<path>. Publish the workflow to accept messages.',
+      },
+      {
+        key: 'title',
+        label: 'Chat title',
+        type: 'text',
+        defaultValue: 'Ask Terressamation',
+      },
+      {
+        key: 'greeting',
+        label: 'Welcome message',
+        type: 'textarea',
+        rows: 2,
+        defaultValue: 'Hi! Send a message and I will run the workflow for you.',
+      },
+      {
+        key: 'placeholder',
+        label: 'Input placeholder',
+        type: 'text',
+        defaultValue: 'Type your message…',
+      },
+      {
+        key: 'sampleMessage',
+        label: 'Sample message',
+        type: 'text',
+        advanced: true,
+        defaultValue: 'Hello!',
+        help: 'Used when you test the workflow in the builder. Real messages arrive as { message, sessionId, history }.',
+      },
+    ],
+    defaults: {
+      path: '',
+      title: 'Ask Terressamation',
+      greeting: 'Hi! Send a message and I will run the workflow for you.',
+      placeholder: 'Type your message…',
+      sampleMessage: 'Hello!',
+    },
+    aliases: ['chat', 'assistant', 'bot', 'widget', 'public'],
+  },
+
+  /* --------------------------------- AI --------------------------------- */
+  {
+    type: 'ai.agent',
+    label: 'AI Agent',
+    category: 'ai',
+    description: 'Write, draft, or reason with a prompt and your data.',
+    icon: 'Sparkles',
+    accent: 'iris',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Output' }],
+    fields: [
+      {
+        key: 'systemPrompt',
+        label: 'Role and instructions',
+        type: 'textarea',
+        rows: 4,
+        placeholder: 'You are a warm, concise assistant…',
+        help: 'Sets the voice, rules, and output format.',
+      },
+      {
+        key: 'prompt',
+        label: 'Prompt',
+        type: 'textarea',
+        rows: 6,
+        placeholder: 'Write a reply to {{ $json.name }} about {{ $json.topic }}',
+        help: 'Use {{ $json.field }} to pull data from the current item. Leave empty to send the item as JSON.',
+      },
+      {
+        key: 'outputField',
+        label: 'Save answer in field',
+        type: 'text',
+        defaultValue: 'text',
+        help: 'The input item is kept and the answer is added under this key.',
+      },
+      ...aiModelFields(),
+    ],
+    defaults: {
+      systemPrompt: 'You are a clear, useful assistant. Keep answers short and concrete.',
+      prompt: '{{ $json.message }}',
+      outputField: 'text',
+      ...DEMO_AI,
+    },
+    aliases: ['llm', 'chatgpt', 'ollama', 'openai', 'gpt', 'generate', 'prompt', 'writer'],
+    outputHint: 'Each item gets the answer in config.outputField (default: text).',
+  },
+  {
+    type: 'ai.summarize',
+    label: 'AI Summarizer',
+    category: 'ai',
+    description: 'Turn long text into a short, clear summary.',
+    icon: 'ScrollText',
+    accent: 'iris',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Summary' }],
+    fields: [
+      {
+        key: 'text',
+        label: 'Text to summarize',
+        type: 'textarea',
+        rows: 4,
+        defaultValue: '{{ $json.text }}',
+        placeholder: '{{ $json.article }}',
+      },
+      { key: 'maxWords', label: 'Max words', type: 'number', defaultValue: 80 },
+      { key: 'outputField', label: 'Save summary in field', type: 'text', defaultValue: 'summary' },
+      ...aiModelFields(),
+    ],
+    defaults: { text: '{{ $json.text }}', maxWords: 80, outputField: 'summary', ...DEMO_AI },
+    aliases: ['summary', 'tldr', 'condense', 'digest'],
+    outputHint: 'Input item plus config.outputField (default: summary).',
+  },
+  {
+    type: 'ai.classify',
+    label: 'AI Classifier',
+    category: 'ai',
+    description: 'Sort text into one of your categories.',
+    icon: 'Tags',
+    accent: 'iris',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Classified' }],
+    fields: [
+      {
+        key: 'text',
+        label: 'Text to classify',
+        type: 'textarea',
+        rows: 4,
+        defaultValue: '{{ $json.message }}',
+      },
+      {
+        key: 'categories',
+        label: 'Categories',
+        type: 'text',
+        defaultValue: 'urgent, billing, general',
+        placeholder: 'urgent, billing, general',
+        help: 'Comma-separated labels. The best match is returned.',
+      },
+      { key: 'outputField', label: 'Save label in field', type: 'text', defaultValue: 'category' },
+      ...aiModelFields(),
+    ],
+    defaults: {
+      text: '{{ $json.message }}',
+      categories: 'urgent, billing, general',
+      outputField: 'category',
+      ...DEMO_AI,
+    },
+    aliases: ['intent', 'route', 'label', 'triage', 'sentiment', 'tag'],
+    outputHint: 'Input item plus category, confidence, and reason.',
+  },
+  {
+    type: 'ai.extract',
+    label: 'AI Extract',
+    category: 'ai',
+    description: 'Pull structured fields out of messy text.',
+    icon: 'ScanText',
+    accent: 'iris',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Structured' }],
+    fields: [
+      {
+        key: 'text',
+        label: 'Source text',
+        type: 'textarea',
+        rows: 5,
+        defaultValue: '{{ $json.message }}',
+        help: 'Key: value lines work even in Demo AI mode.',
+      },
+      {
+        key: 'schema',
+        label: 'Fields to extract',
+        type: 'textarea',
+        rows: 3,
+        defaultValue: 'name, email, company, priority',
+        placeholder: 'name, email, company, amount',
+        help: 'A comma-separated list of field names. Numbers, emails, and booleans are detected automatically.',
+      },
+      { key: 'outputField', label: 'Save object in field', type: 'text', defaultValue: 'data' },
+      ...aiModelFields(),
+    ],
+    defaults: {
+      text: '{{ $json.message }}',
+      schema: 'name, email, company, priority',
+      outputField: 'data',
+      ...DEMO_AI,
+    },
+    aliases: ['parse', 'structured', 'json', 'entities', 'fields'],
+    outputHint: 'Input item plus config.outputField (default: data) containing the object.',
+  },
+  {
+    type: 'ai.sentiment',
+    label: 'AI Sentiment',
+    category: 'ai',
+    description: 'Read the mood of a message: positive, neutral, or negative.',
+    icon: 'SmilePlus',
+    accent: 'iris',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Scored' }],
+    fields: [
+      {
+        key: 'text',
+        label: 'Text to read',
+        type: 'textarea',
+        rows: 4,
+        defaultValue: '{{ $json.message }}',
+      },
+      { key: 'outputField', label: 'Save mood in field', type: 'text', defaultValue: 'sentiment' },
+      ...aiModelFields(),
+    ],
+    defaults: { text: '{{ $json.message }}', outputField: 'sentiment', ...DEMO_AI },
+    aliases: ['mood', 'tone', 'positive', 'negative', 'feeling'],
+    outputHint: 'Input item plus sentiment, score (-1 to 1), and reason.',
+  },
+  {
+    type: 'ai.translate',
+    label: 'AI Translate',
+    category: 'ai',
+    description: 'Translate text into another language.',
+    icon: 'Languages',
+    accent: 'iris',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Translated' }],
+    fields: [
+      {
+        key: 'text',
+        label: 'Text to translate',
+        type: 'textarea',
+        rows: 4,
+        defaultValue: '{{ $json.message }}',
+      },
+      {
+        key: 'targetLanguage',
+        label: 'Translate to',
+        type: 'text',
+        defaultValue: 'Spanish',
+        placeholder: 'Spanish, French, Japanese…',
+      },
+      {
+        key: 'outputField',
+        label: 'Save translation in field',
+        type: 'text',
+        defaultValue: 'translation',
+      },
+      ...aiModelFields(),
+    ],
+    defaults: {
+      text: '{{ $json.message }}',
+      targetLanguage: 'Spanish',
+      outputField: 'translation',
+      ...DEMO_AI,
+    },
+    aliases: ['language', 'spanish', 'french', 'localize'],
+    outputHint: 'Input item plus config.outputField (default: translation). Demo AI needs a real provider for translation.',
+  },
+
+  /* -------------------------------- Logic ------------------------------- */
+  {
+    type: 'logic.if',
+    label: 'IF',
+    category: 'logic',
+    description: 'Send each item down a true or false path.',
+    icon: 'GitFork',
+    accent: 'amber',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [
+      { id: 'true', label: 'True' },
+      { id: 'false', label: 'False' },
+    ],
+    fields: logicConditionFields,
+    defaults: { combinator: 'AND', conditions: defaultCondition },
+    aliases: ['condition', 'branch', 'decision', 'check'],
+    outputHint: 'True and False outputs, each with matching items.',
+  },
+  {
+    type: 'logic.filter',
+    label: 'Filter',
+    category: 'logic',
+    description: 'Keep only the items that match a condition.',
+    icon: 'Filter',
+    accent: 'amber',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [
+      { id: 'kept', label: 'Kept' },
+      { id: 'discarded', label: 'Discarded' },
+    ],
+    fields: logicConditionFields,
+    defaults: {
+      combinator: 'AND',
+      conditions: [{ left: '{{ $json.score }}', operator: 'gte', right: '50' }],
+    },
+    aliases: ['where', 'only', 'keep', 'remove'],
+    outputHint: 'Kept and Discarded outputs.',
+  },
+  {
+    type: 'logic.switch',
+    label: 'Switch',
+    category: 'logic',
+    description: 'Route items to one of several cases.',
+    icon: 'Split',
+    accent: 'amber',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [
+      { id: 'case1', label: 'Case 1' },
+      { id: 'case2', label: 'Case 2' },
+      { id: 'case3', label: 'Case 3' },
+      { id: 'fallback', label: 'No match' },
+    ],
+    fields: [
+      {
+        key: 'value',
+        label: 'Value to check',
+        type: 'text',
+        defaultValue: '{{ $json.category }}',
+        placeholder: '{{ $json.category }}',
+      },
+      { key: 'case1', label: 'Case 1 equals', type: 'text', defaultValue: 'urgent', placeholder: 'urgent' },
+      { key: 'case2', label: 'Case 2 equals', type: 'text', defaultValue: 'billing', placeholder: 'billing' },
+      { key: 'case3', label: 'Case 3 equals', type: 'text', defaultValue: 'general', placeholder: 'general' },
+    ],
+    defaults: { value: '{{ $json.category }}', case1: 'urgent', case2: 'billing', case3: 'general' },
+    aliases: ['route', 'cases', 'branch', 'paths'],
+    outputHint: 'One output per case, plus No match.',
+  },
+
+  /* -------------------------------- Core -------------------------------- */
+  {
+    type: 'core.http',
+    label: 'HTTP Request',
+    category: 'core',
+    description: 'Call any REST API, with no code.',
+    icon: 'Globe',
+    accent: 'teal',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Response' }],
+    fields: [
+      {
+        key: 'method',
+        label: 'Method',
+        type: 'select',
+        options: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((m) => ({ label: m, value: m })),
+        defaultValue: 'GET',
+      },
+      {
+        key: 'url',
+        label: 'URL',
+        type: 'text',
+        required: true,
+        placeholder: 'https://api.example.com/items/{{ $json.id }}',
+        help: 'Expressions are allowed in the URL, headers, query, and body.',
+      },
+      {
+        key: 'headers',
+        label: 'Headers',
+        type: 'keyvalue',
+        defaultValue: [],
+        placeholder: 'Name → value',
+      },
+      {
+        key: 'query',
+        label: 'Query parameters',
+        type: 'keyvalue',
+        defaultValue: [],
+        placeholder: 'Name → value',
+      },
+      {
+        key: 'bodyType',
+        label: 'Body type',
+        type: 'select',
+        options: [
+          { label: 'JSON', value: 'json' },
+          { label: 'Form encoded', value: 'form' },
+          { label: 'Plain text', value: 'text' },
+        ],
+        defaultValue: 'json',
+        showIf: { key: 'method', equals: ['POST', 'PUT', 'PATCH', 'DELETE'] },
+      },
+      {
+        key: 'body',
+        label: 'Body',
+        type: 'textarea',
+        rows: 5,
+        defaultValue: '{\n  "message": "{{ $json.message }}"\n}',
+        showIf: { key: 'method', equals: ['POST', 'PUT', 'PATCH', 'DELETE'] },
+      },
+      {
+        key: 'credentialId',
+        label: 'Header auth (optional)',
+        type: 'credential',
+        credentialKind: 'http',
+        help: 'Adds encrypted headers from a connection.',
+      },
+      {
+        key: 'timeout',
+        label: 'Timeout (seconds)',
+        type: 'number',
+        defaultValue: 20,
+        advanced: true,
+      },
+    ],
+    defaults: {
+      method: 'GET',
+      url: 'https://api.example.com',
+      headers: [],
+      query: [],
+      bodyType: 'json',
+      body: '{\n  "message": "{{ $json.message }}"\n}',
+      credentialId: '',
+      timeout: 20,
+    },
+    aliases: ['api', 'fetch', 'rest', 'request', 'curl', 'webhook'],
+    outputHint: 'JSON responses are merged into the item with _http.statusCode. Other responses arrive as { data, _http }.',
+  },
+  {
+    type: 'core.set',
+    label: 'Edit Fields',
+    category: 'core',
+    description: 'Add or overwrite values on each item.',
+    icon: 'SlidersHorizontal',
+    accent: 'teal',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Output' }],
+    fields: [
+      {
+        key: 'fields',
+        label: 'Fields to set',
+        type: 'keyvalue',
+        defaultValue: [{ name: 'greeting', value: 'Hello {{ $json.name }}' }],
+        placeholder: 'Value',
+        help: 'A value that is one full {{ expression }} keeps its type. Mixed text becomes a string.',
+      },
+      {
+        key: 'includeOtherFields',
+        label: 'Keep incoming fields',
+        type: 'boolean',
+        defaultValue: true,
+        help: 'Leave on to add to each item. Turn off to output only the fields above.',
+      },
+    ],
+    defaults: {
+      fields: [{ name: 'greeting', value: 'Hello {{ $json.name }}' }],
+      includeOtherFields: true,
+    },
+    aliases: ['set', 'edit', 'map', 'assign', 'variable', 'transform'],
+    outputHint: 'Items with the new fields applied.',
+  },
+  {
+    type: 'core.code',
+    label: 'Code',
+    category: 'core',
+    description: 'Shape data with JavaScript for full control.',
+    icon: 'Code2',
+    accent: 'teal',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Output' }],
+    fields: [
+      {
+        key: 'mode',
+        label: 'Mode',
+        type: 'select',
+        options: [
+          { label: 'Run once for all items', value: 'all' },
+          { label: 'Run once for each item', value: 'each' },
+        ],
+        defaultValue: 'all',
+      },
+      {
+        key: 'code',
+        label: 'JavaScript',
+        type: 'code',
+        rows: 12,
+        defaultValue:
+          "// Return items, an array, or one value.\nreturn $input.all().map((item) => ({\n  ...item.json,\n  upper: String(item.json.message ?? '').toUpperCase(),\n}));",
+        help: 'Available: $input.all(), $input.first(), $json, $itemIndex, $now, console.log(). Top-level await works. Code runs on your own server; only run workflows you trust.',
+      },
+    ],
+    defaults: {
+      mode: 'all',
+      code: "// Return items, an array, or one value.\nreturn $input.all().map((item) => ({\n  ...item.json,\n  upper: String(item.json.message ?? '').toUpperCase(),\n}));",
+    },
+    aliases: ['javascript', 'function', 'script', 'custom', 'transform'],
+    outputHint: 'Whatever your code returns, wrapped as items.',
+  },
+  {
+    type: 'core.merge',
+    label: 'Merge',
+    category: 'core',
+    description: 'Join two branches back together.',
+    icon: 'Merge',
+    accent: 'teal',
+    inputs: [
+      { id: 'input1', label: 'Input 1' },
+      { id: 'input2', label: 'Input 2' },
+    ],
+    outputs: [{ id: 'main', label: 'Merged' }],
+    fields: [
+      {
+        key: 'mode',
+        label: 'How to join',
+        type: 'select',
+        options: [
+          { label: 'Append — all items, one after another', value: 'append' },
+          { label: 'Combine by position — pair items up', value: 'combineByPosition' },
+        ],
+        defaultValue: 'append',
+      },
+    ],
+    defaults: { mode: 'append' },
+    aliases: ['join', 'combine', 'append', 'union'],
+    outputHint: 'One combined list of items.',
+  },
+  {
+    type: 'core.wait',
+    label: 'Wait',
+    category: 'core',
+    description: 'Pause the workflow for a short time.',
+    icon: 'Timer',
+    accent: 'teal',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Continue' }],
+    fields: [
+      {
+        key: 'seconds',
+        label: 'Seconds',
+        type: 'number',
+        defaultValue: 1,
+        help: 'Use 0–60 seconds. Items pass through unchanged.',
+      },
+    ],
+    defaults: { seconds: 1 },
+    aliases: ['delay', 'sleep', 'pause', 'timer'],
+    outputHint: 'The same items after the pause.',
+  },
+
+  /* -------------------------------- Data -------------------------------- */
+  {
+    type: 'core.splitOut',
+    label: 'Split Out',
+    category: 'data',
+    description: 'Turn a list inside one item into separate items.',
+    icon: 'ListTree',
+    accent: 'cyan',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Items' }],
+    fields: [
+      {
+        key: 'field',
+        label: 'Array field',
+        type: 'text',
+        defaultValue: '{{ $json.items }}',
+        placeholder: '{{ $json.items }}',
+        help: 'An expression that returns an array. Objects are kept; plain values become { value }.',
+      },
+    ],
+    defaults: { field: '{{ $json.items }}' },
+    aliases: ['split', 'unpack', 'each', 'explode', 'list'],
+    outputHint: 'One item per element of the array.',
+  },
+  {
+    type: 'core.aggregate',
+    label: 'Aggregate',
+    category: 'data',
+    description: 'Collect many items into one result.',
+    icon: 'PackageOpen',
+    accent: 'cyan',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Result' }],
+    fields: [
+      {
+        key: 'mode',
+        label: 'Operation',
+        type: 'select',
+        options: [
+          { label: 'Collect — array of all items', value: 'collect' },
+          { label: 'Count items', value: 'count' },
+          { label: 'Sum a value', value: 'sum' },
+          { label: 'Join values into text', value: 'join' },
+          { label: 'First item', value: 'first' },
+        ],
+        defaultValue: 'collect',
+      },
+      {
+        key: 'outputField',
+        label: 'Output field',
+        type: 'text',
+        defaultValue: 'items',
+      },
+      {
+        key: 'valueExpression',
+        label: 'Value expression',
+        type: 'text',
+        defaultValue: '{{ $json.value }}',
+        placeholder: '{{ $json.amount }}',
+        showIf: { key: 'mode', equals: ['sum', 'join'] },
+      },
+      {
+        key: 'separator',
+        label: 'Separator',
+        type: 'text',
+        defaultValue: ', ',
+        showIf: { key: 'mode', equals: ['join'] },
+      },
+    ],
+    defaults: { mode: 'collect', outputField: 'items', valueExpression: '{{ $json.value }}', separator: ', ' },
+    aliases: ['collect', 'sum', 'count', 'join', 'group', 'reduce'],
+    outputHint: 'A single item with the result in config.outputField.',
+  },
+  {
+    type: 'core.limit',
+    label: 'Limit',
+    category: 'data',
+    description: 'Keep only the first or last items.',
+    icon: 'Slice',
+    accent: 'cyan',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Limited' }],
+    fields: [
+      { key: 'max', label: 'Max items', type: 'number', defaultValue: 5 },
+      {
+        key: 'from',
+        label: 'Keep',
+        type: 'select',
+        options: [
+          { label: 'First items', value: 'first' },
+          { label: 'Last items', value: 'last' },
+        ],
+        defaultValue: 'first',
+      },
+    ],
+    defaults: { max: 5, from: 'first' },
+    aliases: ['take', 'top', 'head', 'slice'],
+    outputHint: 'At most config.max items.',
+  },
+  {
+    type: 'core.sort',
+    label: 'Sort',
+    category: 'data',
+    description: 'Order items by any value.',
+    icon: 'ArrowUpDown',
+    accent: 'cyan',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Sorted' }],
+    fields: [
+      {
+        key: 'field',
+        label: 'Sort by',
+        type: 'text',
+        defaultValue: '{{ $json.score }}',
+        placeholder: '{{ $json.score }}',
+        help: 'Numbers sort as numbers; other values sort as text.',
+      },
+      {
+        key: 'order',
+        label: 'Order',
+        type: 'select',
+        options: [
+          { label: 'Descending (high to low)', value: 'desc' },
+          { label: 'Ascending (low to high)', value: 'asc' },
+        ],
+        defaultValue: 'desc',
+      },
+    ],
+    defaults: { field: '{{ $json.score }}', order: 'desc' },
+    aliases: ['order', 'rank', 'ascending', 'descending'],
+    outputHint: 'The same items in sorted order.',
+  },
+  {
+    type: 'core.dedupe',
+    label: 'Remove Duplicates',
+    category: 'data',
+    description: 'Drop repeated items based on a value.',
+    icon: 'CopyCheck',
+    accent: 'cyan',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Unique' }],
+    fields: [
+      {
+        key: 'field',
+        label: 'Compare by',
+        type: 'text',
+        defaultValue: '{{ $json.email }}',
+        placeholder: '{{ $json.email }}',
+      },
+    ],
+    defaults: { field: '{{ $json.email }}' },
+    aliases: ['unique', 'distinct', 'duplicate', 'deduplicate'],
+    outputHint: 'First occurrence of each value.',
+  },
+  {
+    type: 'core.json',
+    label: 'JSON',
+    category: 'data',
+    description: 'Parse a JSON string or turn a value into JSON text.',
+    icon: 'FileJson',
+    accent: 'cyan',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Output' }],
+    fields: [
+      {
+        key: 'mode',
+        label: 'Operation',
+        type: 'select',
+        options: [
+          { label: 'Parse JSON string', value: 'parse' },
+          { label: 'Stringify value', value: 'stringify' },
+        ],
+        defaultValue: 'parse',
+      },
+      {
+        key: 'value',
+        label: 'Value',
+        type: 'textarea',
+        rows: 4,
+        defaultValue: '{{ $json.payload }}',
+        help: 'A JSON string to parse, or a value to stringify. Expressions welcome.',
+      },
+      {
+        key: 'outputField',
+        label: 'Save result in field',
+        type: 'text',
+        defaultValue: 'data',
+      },
+    ],
+    defaults: { mode: 'parse', value: '{{ $json.payload }}', outputField: 'data' },
+    aliases: ['parse', 'stringify', 'object', 'convert'],
+    outputHint: 'Input item plus config.outputField (default: data).',
+  },
+
+  {
+    type: 'core.dateTime',
+    label: 'Date & Time',
+    category: 'core',
+    description: 'Format, shift, or read the current date and time.',
+    icon: 'Clock3',
+    accent: 'teal',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Result' }],
+    fields: [
+      {
+        key: 'operation',
+        label: 'Operation',
+        type: 'select',
+        options: [
+          { label: 'Format a date', value: 'format' },
+          { label: 'Add or subtract time', value: 'add' },
+          { label: 'Current timestamp', value: 'now' },
+        ],
+        defaultValue: 'format',
+      },
+      {
+        key: 'value',
+        label: 'Date value',
+        type: 'text',
+        defaultValue: '{{ $now }}',
+        placeholder: '{{ $now }} · {{ $json.createdAt }}',
+        showIf: { key: 'operation', equals: ['format', 'add'] },
+        help: 'An ISO date, a readable date, or an expression that returns one.',
+      },
+      {
+        key: 'format',
+        label: 'Format',
+        type: 'text',
+        defaultValue: 'YYYY-MM-DD HH:mm',
+        placeholder: 'YYYY-MM-DD HH:mm',
+        showIf: { key: 'operation', equals: ['format'] },
+        help: 'Tokens: YYYY, MM, DD, HH, mm, ss. Leave empty for an ISO timestamp.',
+      },
+      {
+        key: 'amount',
+        label: 'Amount',
+        type: 'number',
+        defaultValue: 1,
+        showIf: { key: 'operation', equals: ['add'] },
+      },
+      {
+        key: 'unit',
+        label: 'Unit',
+        type: 'select',
+        options: [
+          { label: 'Minutes', value: 'minutes' },
+          { label: 'Hours', value: 'hours' },
+          { label: 'Days', value: 'days' },
+          { label: 'Weeks', value: 'weeks' },
+        ],
+        defaultValue: 'days',
+        showIf: { key: 'operation', equals: ['add'] },
+        help: 'Use a negative amount to subtract time.',
+      },
+      {
+        key: 'outputField',
+        label: 'Save result in field',
+        type: 'text',
+        defaultValue: 'date',
+      },
+    ],
+    defaults: { operation: 'format', value: '{{ $now }}', format: 'YYYY-MM-DD HH:mm', amount: 1, unit: 'days', outputField: 'date' },
+    aliases: ['date', 'time', 'now', 'today', 'schedule', 'format'],
+    outputHint: 'Input item plus config.outputField (default: date).',
+  },
+  {
+    type: 'core.crypto',
+    label: 'Crypto',
+    category: 'core',
+    description: 'Hash text, sign with HMAC, or create a UUID.',
+    icon: 'Fingerprint',
+    accent: 'teal',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Result' }],
+    fields: [
+      {
+        key: 'operation',
+        label: 'Operation',
+        type: 'select',
+        options: [
+          { label: 'Hash text', value: 'hash' },
+          { label: 'HMAC signature', value: 'hmac' },
+          { label: 'Random UUID', value: 'uuid' },
+        ],
+        defaultValue: 'hash',
+      },
+      {
+        key: 'algorithm',
+        label: 'Algorithm',
+        type: 'select',
+        options: ['sha256', 'sha512', 'sha1', 'md5'].map((value) => ({ label: value.toUpperCase(), value })),
+        defaultValue: 'sha256',
+        showIf: { key: 'operation', equals: ['hash', 'hmac'] },
+      },
+      {
+        key: 'value',
+        label: 'Text to process',
+        type: 'textarea',
+        rows: 3,
+        defaultValue: '{{ $json.message }}',
+        showIf: { key: 'operation', equals: ['hash', 'hmac'] },
+      },
+      {
+        key: 'secret',
+        label: 'HMAC secret',
+        type: 'text',
+        defaultValue: '',
+        showIf: { key: 'operation', equals: ['hmac'] },
+        help: 'Kept in workflow config and stripped from exports when stored as a secret field.',
+      },
+      {
+        key: 'encoding',
+        label: 'Output encoding',
+        type: 'select',
+        options: [
+          { label: 'Hex', value: 'hex' },
+          { label: 'Base64', value: 'base64' },
+        ],
+        defaultValue: 'hex',
+        showIf: { key: 'operation', equals: ['hash', 'hmac'] },
+      },
+      {
+        key: 'outputField',
+        label: 'Save result in field',
+        type: 'text',
+        defaultValue: 'hash',
+      },
+    ],
+    defaults: { operation: 'hash', algorithm: 'sha256', value: '{{ $json.message }}', secret: '', encoding: 'hex', outputField: 'hash' },
+    aliases: ['hash', 'sha', 'hmac', 'sign', 'uuid', 'encrypt', 'checksum'],
+    outputHint: 'Input item plus config.outputField (default: hash).',
+  },
+  {
+    type: 'core.csv',
+    label: 'CSV',
+    category: 'data',
+    description: 'Parse CSV text into items or turn items into CSV.',
+    icon: 'Table2',
+    accent: 'cyan',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Result' }],
+    fields: [
+      {
+        key: 'operation',
+        label: 'Operation',
+        type: 'select',
+        options: [
+          { label: 'Parse CSV text into items', value: 'parse' },
+          { label: 'Turn items into CSV text', value: 'stringify' },
+        ],
+        defaultValue: 'parse',
+      },
+      {
+        key: 'value',
+        label: 'CSV text',
+        type: 'textarea',
+        rows: 5,
+        defaultValue: '{{ $json.csv }}',
+        showIf: { key: 'operation', equals: ['parse'] },
+        help: 'Handles quoted fields, commas, and line breaks inside quotes.',
+      },
+      {
+        key: 'delimiter',
+        label: 'Delimiter',
+        type: 'text',
+        defaultValue: ',',
+        help: 'Usually a comma. Use a tab or semicolon if your file needs it.',
+      },
+      {
+        key: 'hasHeader',
+        label: 'First row has column names',
+        type: 'boolean',
+        defaultValue: true,
+        help: 'On: each row becomes fields named by the first row. Off: columns are named column_1, column_2, and so on.',
+      },
+      {
+        key: 'outputField',
+        label: 'Save CSV text in field',
+        type: 'text',
+        defaultValue: 'csv',
+        showIf: { key: 'operation', equals: ['stringify'] },
+      },
+    ],
+    defaults: { operation: 'parse', value: '{{ $json.csv }}', delimiter: ',', hasHeader: true, outputField: 'csv' },
+    aliases: ['csv', 'spreadsheet', 'table', 'export', 'import', 'parse'],
+    outputHint: 'Parse returns one item per CSV row. Stringify returns one item with the CSV text.',
+  },
+  {
+    type: 'core.subworkflow',
+    label: 'Sub-workflow',
+    category: 'core',
+    description: 'Run another workflow and use its result.',
+    icon: 'Workflow',
+    accent: 'teal',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Result' }],
+    fields: [
+      {
+        key: 'workflow',
+        label: 'Workflow',
+        type: 'text',
+        required: true,
+        placeholder: 'Workflow name or ID',
+        help: 'Enter the exact name or ID of another workflow. Its first trigger receives each item as JSON. Up to 4 levels deep.',
+      },
+      {
+        key: 'waitForResult',
+        label: 'Wait for the result',
+        type: 'boolean',
+        defaultValue: true,
+        help: 'On: this node outputs what the child workflow returned. Off: items pass through after the child finishes.',
+      },
+    ],
+    defaults: { workflow: '', waitForResult: true },
+    aliases: ['sub', 'child', 'workflow', 'nested', 'reuse', 'call'],
+    outputHint: 'Child workflow final output, or the input items when Wait is off.',
+  },
+  {
+    type: 'core.respond',
+    label: 'Respond to Webhook',
+    category: 'core',
+    description: 'Send your own status, headers, and body back to the caller.',
+    icon: 'Reply',
+    accent: 'teal',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Continue' }],
+    fields: [
+      {
+        key: 'statusCode',
+        label: 'Status code',
+        type: 'number',
+        defaultValue: 200,
+      },
+      {
+        key: 'body',
+        label: 'Response body',
+        type: 'textarea',
+        rows: 5,
+        defaultValue: '{\n  "ok": true,\n  "message": "Received {{ $json.name }}"\n}',
+        help: 'JSON with expressions. Leave empty to return the items unchanged.',
+      },
+      {
+        key: 'headers',
+        label: 'Response headers',
+        type: 'keyvalue',
+        defaultValue: [],
+      },
+    ],
+    defaults: {
+      statusCode: 200,
+      body: '{\n  "ok": true,\n  "message": "Received {{ $json.name }}"\n}',
+      headers: [],
+    },
+    aliases: ['respond', 'response', 'webhook', 'return', 'reply', 'http'],
+    outputHint: 'Items continue unchanged. For webhook, form, and chat triggers the caller gets this response.',
+  },
+
+  /* ------------------------------- Actions ------------------------------ */
+  {
+    type: 'action.slack',
+    label: 'Slack',
+    category: 'action',
+    description: 'Post a message with a Slack incoming webhook.',
+    icon: 'MessageSquare',
+    accent: 'rose',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Sent' }],
+    fields: [
+      {
+        key: 'webhookUrl',
+        label: 'Slack webhook URL',
+        type: 'text',
+        required: true,
+        placeholder: 'https://hooks.slack.com/services/…',
+        help: 'Create an incoming webhook in Slack. The URL is saved in this workflow, so avoid exporting it to others.',
+      },
+      {
+        key: 'message',
+        label: 'Message',
+        type: 'textarea',
+        rows: 4,
+        defaultValue: '*{{ $json.title }}*\n{{ $json.text }}',
+        help: 'Slack formatting is supported. Expressions are resolved per item.',
+      },
+    ],
+    defaults: {
+      webhookUrl: '',
+      message: '*{{ $json.title }}*\n{{ $json.text }}',
+    },
+    aliases: ['chat', 'notify', 'channel', 'webhook'],
+    outputHint: 'Input item plus sent: true and channel: "slack".',
+  },
+  {
+    type: 'action.discord',
+    label: 'Discord',
+    category: 'action',
+    description: 'Send a message to a Discord channel webhook.',
+    icon: 'MessageCircle',
+    accent: 'rose',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Sent' }],
+    fields: [
+      {
+        key: 'webhookUrl',
+        label: 'Discord webhook URL',
+        type: 'text',
+        required: true,
+        placeholder: 'https://discord.com/api/webhooks/…',
+        help: 'Channel settings → Integrations → Webhooks. The URL is saved in this workflow.',
+      },
+      {
+        key: 'content',
+        label: 'Message',
+        type: 'textarea',
+        rows: 4,
+        defaultValue: '{{ $json.summary }}',
+        help: 'Expressions are resolved per item.',
+      },
+      {
+        key: 'username',
+        label: 'Bot name (optional)',
+        type: 'text',
+        placeholder: 'Terressamation',
+      },
+    ],
+    defaults: { webhookUrl: '', content: '{{ $json.summary }}', username: '' },
+    aliases: ['chat', 'notify', 'channel', 'webhook', 'community'],
+    outputHint: 'Input item plus sent: true and channel: "discord".',
+  },
+];
+
+export const NODE_TYPE_MAP: Record<string, NodeTypeDef> = Object.fromEntries(
+  NODE_TYPES.map((def) => [def.type, def]),
+);
+
+export function getNodeType(type: string): NodeTypeDef | undefined {
+  return NODE_TYPE_MAP[type];
+}
+
+let fallbackCounter = 0;
+
+/** Create a short unique id. Works in browsers and Node. */
+export function newId(prefix = 'id'): string {
+  fallbackCounter += 1;
+  const uuid =
+    typeof globalThis.crypto !== 'undefined' && 'randomUUID' in globalThis.crypto
+      ? globalThis.crypto.randomUUID()
+      : `${Date.now().toString(36)}-${fallbackCounter}-${Math.random().toString(36).slice(2, 10)}`;
+  return `${prefix}_${uuid.replace(/-/g, '').slice(0, 10)}`;
+}
+
+export function defaultConfigFor(type: string): Record<string, unknown> {
+  const def = getNodeType(type);
+  if (!def) return {};
+  const config = structuredClone(def.defaults);
+  if (type === 'trigger.webhook' && !config.path) {
+    config.path = `hook-${newId('w').slice(-6)}`;
+  }
+  if (type === 'trigger.form' && !config.path) {
+    config.path = `form-${newId('f').slice(-6)}`;
+  }
+  if (type === 'trigger.chat' && !config.path) {
+    config.path = `chat-${newId('c').slice(-6)}`;
+  }
+  return config;
+}
+
+export function createNode(
+  type: string,
+  position: { x: number; y: number } = { x: 120, y: 140 },
+  opts: { id?: string; name?: string; config?: Record<string, unknown> } = {},
+): WorkflowNode {
+  const def = getNodeType(type);
+  if (!def) throw new Error(`Unknown node type: ${type}`);
+  return {
+    id: opts.id ?? newId('node'),
+    type,
+    name: opts.name ?? def.label,
+    position,
+    config: { ...defaultConfigFor(type), ...(opts.config ?? {}) },
+  };
+}
+
+/** Add a numeric suffix when a default node name is already taken. */
+export function nextNodeName(base: string, nodes: { name: string }[]): string {
+  const names = new Set(nodes.map((n) => n.name));
+  if (!names.has(base)) return base;
+  let i = 2;
+  while (names.has(`${base} ${i}`)) i += 1;
+  return `${base} ${i}`;
+}
+
+export function providerLabel(provider: unknown): string {
+  return AI_PROVIDER_OPTIONS.find((o) => o.value === provider)?.label.split(' ·')[0] ?? 'Demo AI';
+}
+
+function clip(value: unknown, max = 46): string {
+  const text = String(value ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+/** One-line summary of a node's configuration, shown on the node card. */
+export function describeNode(node: Pick<WorkflowNode, 'type' | 'config'>): string {
+  const c = node.config ?? {};
+  switch (node.type) {
+    case 'trigger.manual':
+      return 'Run by hand';
+    case 'trigger.webhook': {
+      const method = String(c.method ?? 'POST');
+      return `${method === 'ANY' ? 'ANY' : method} /${String(c.path ?? '').replace(/^\/+/, '') || 'webhook'}`;
+    }
+    case 'trigger.schedule':
+      return describeSchedule(c as ScheduleConfig);
+    case 'trigger.form':
+      return `Form /forms/${String(c.path ?? '').replace(/^\/+/, '') || 'form'} · ${clip(c.title || 'Hosted form', 24)}`;
+    case 'trigger.chat':
+      return `Chat /chat/${String(c.path ?? '').replace(/^\/+/, '') || 'chat'} · ${clip(c.title || 'Chat', 24)}`;
+    case 'ai.agent':
+      return `${providerLabel(c.provider)} · ${clip(c.prompt || c.systemPrompt || 'Prompt', 34)}`;
+    case 'ai.summarize':
+      return `${providerLabel(c.provider)} · up to ${Number(c.maxWords ?? 80)} words`;
+    case 'ai.classify':
+      return `${providerLabel(c.provider)} · ${clip(c.categories, 30)}`;
+    case 'ai.extract':
+      return `${providerLabel(c.provider)} · ${clip(c.schema, 30)}`;
+    case 'ai.sentiment':
+      return `${providerLabel(c.provider)} · mood score`;
+    case 'ai.translate':
+      return `${providerLabel(c.provider)} · to ${clip(c.targetLanguage || 'Spanish', 24)}`;
+    case 'logic.if':
+    case 'logic.filter': {
+      const conditions = Array.isArray(c.conditions) ? (c.conditions as Condition[]) : [];
+      if (!conditions.length) return 'No condition yet';
+      const first = conditions[0];
+      const op = CONDITION_OPERATORS.find((o) => o.value === first.operator)?.label ?? first.operator;
+      const n = conditions.length > 1 ? ` +${conditions.length - 1}` : '';
+      return clip(`${first.left} ${op} ${first.right ?? ''}${n}`, 40);
+    }
+    case 'logic.switch':
+      return clip(`${c.value || 'value'} → ${c.case1 || 'case 1'}`, 40);
+    case 'core.http':
+      return `${String(c.method ?? 'GET')} ${clip(c.url, 32)}`;
+    case 'core.set': {
+      const fields = Array.isArray(c.fields) ? c.fields : [];
+      return fields.length === 1
+        ? `Set ${clip((fields[0] as { name?: string }).name || 'field', 30)}`
+        : `Set ${fields.length} fields`;
+    }
+    case 'core.code':
+      return `JavaScript · ${c.mode === 'each' ? 'each item' : 'all items'}`;
+    case 'core.merge':
+      return c.mode === 'combineByPosition' ? 'Combine by position' : 'Append both inputs';
+    case 'core.wait':
+      return `Pause ${Number(c.seconds ?? 1)}s`;
+    case 'core.splitOut':
+      return `Split ${clip(c.field, 32)}`;
+    case 'core.aggregate':
+      return `${clip(String(c.mode ?? 'collect'), 14)} → ${clip(c.outputField || 'items', 20)}`;
+    case 'core.limit':
+      return `${c.from === 'last' ? 'Last' : 'First'} ${Number(c.max ?? 5)} items`;
+    case 'core.sort':
+      return `${clip(c.field, 26)} · ${c.order === 'asc' ? 'ascending' : 'descending'}`;
+    case 'core.dedupe':
+      return `Unique by ${clip(c.field, 28)}`;
+    case 'core.json':
+      return `${c.mode === 'stringify' ? 'Stringify' : 'Parse'} → ${clip(c.outputField || 'data', 20)}`;
+    case 'core.dateTime': {
+      const op = String(c.operation ?? 'format');
+      if (op === 'now') return 'Current timestamp';
+      if (op === 'add') return `${Number(c.amount ?? 1) >= 0 ? 'Add' : 'Subtract'} ${Math.abs(Number(c.amount ?? 1))} ${clip(c.unit || 'days', 10)}`;
+      return `Format ${clip(c.format || 'ISO', 24)}`;
+    }
+    case 'core.crypto': {
+      const op = String(c.operation ?? 'hash');
+      if (op === 'uuid') return 'Generate UUID';
+      return `${String(c.algorithm ?? 'sha256').toUpperCase()} ${op === 'hmac' ? 'HMAC' : 'hash'} → ${clip(c.outputField || 'hash', 16)}`;
+    }
+    case 'core.csv':
+      return `${c.operation === 'stringify' ? 'Items to CSV' : 'CSV to items'} · ${clip(c.delimiter || ',', 6)}`;
+    case 'core.subworkflow':
+      return `Run ${clip(c.workflow || 'another workflow', 32)}`;
+    case 'core.respond':
+      return `Reply ${Number(c.statusCode ?? 200)} · ${clip(c.body || 'items', 24)}`;
+    case 'action.slack':
+      return clip(c.message || 'Slack webhook', 38);
+    case 'action.discord':
+      return clip(c.content || 'Discord webhook', 38);
+    default:
+      return getNodeType(node.type)?.description ?? node.type;
+  }
+}
+
+/** Filter search helper used by the palette and template search. */
+export function matchesNodeSearch(def: NodeTypeDef, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  const terms = q.split(/\s+/);
+  const haystack = [def.label, def.type, def.description, def.category, ...(def.aliases ?? [])]
+    .join(' ')
+    .toLowerCase();
+  return terms.every((term) => haystack.includes(term));
+}

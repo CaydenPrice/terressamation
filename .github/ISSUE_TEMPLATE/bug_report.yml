@@ -1,0 +1,79 @@
+name: Bug report
+description: Report something that is broken or behaves differently than expected.
+title: "[Bug]: "
+labels: ["bug", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Do **not** include API keys, webhook tokens, credentials, or private workflow data. For security vulnerabilities, use private reporting in the Security tab instead of opening an issue.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the actual result in plain words.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Add a ... node
+        3. Press Run
+        4. See error ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Builder / canvas
+        - Run panel or execution history
+        - A specific node or engine behavior
+        - Triggers (webhook, schedule, form, chat)
+        - Templates
+        - Connections / credentials
+        - Import / export
+        - REST API v1 / API keys
+        - Variables / version history
+        - UI or accessibility
+        - Docker / deployment
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Terressamation version or commit
+      placeholder: "1.0.0 or commit hash"
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "OS, Node version, browser, npm run dev or Docker"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error text or logs
+      description: Paste the error from the run panel, browser console, or server log. Remove secrets first.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I removed secrets, tokens, and private data from this report.
+          required: true
+        - label: I searched existing issues for the same problem.
+          required: true
