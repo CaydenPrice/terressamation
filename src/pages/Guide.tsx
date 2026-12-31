@@ -45,7 +45,7 @@ const AVAILABLE: Coverage[] = [
   },
   {
     area: 'New utility nodes',
-    detail: 'Date & Time, Crypto, CSV, Sub-workflow, and Respond to Webhook round out the 32-node catalog.',
+    detail: 'Date & Time, Crypto, CSV, Sub-workflow, and Respond to Webhook round out the 60+ node catalog, which includes Google Calendar, iCloud Calendar, Gmail, Notion, GitHub, Stripe, and more.',
   },
   {
     area: 'Reliability',

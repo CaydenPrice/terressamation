@@ -1,0 +1,137 @@
+import type { FieldDef, FieldOption, NodeTypeDef } from '../types';
+import { T } from './base';
+import type { IntegrationAuth, IntegrationDef, IntegrationField } from './base';
+import { GOOGLE_INTEGRATIONS } from './google';
+import { MICROSOFT_INTEGRATIONS } from './microsoft';
+import { DEV_INTEGRATIONS } from './dev';
+import { OTHER_INTEGRATIONS } from './other';
+
+export * from './base';
+
+/** Every app/integration node that ships with Terressamation, as `app.<id>`. */
+export const INTEGRATIONS: IntegrationDef[] = [
+  ...GOOGLE_INTEGRATIONS,
+  ...MICROSOFT_INTEGRATIONS,
+  ...DEV_INTEGRATIONS,
+  ...OTHER_INTEGRATIONS,
+];
+
+const INTEGRATION_MAP = new Map(INTEGRATIONS.map((def) => [def.id, def]));
+
+export function getIntegrationDef(typeOrId: string): IntegrationDef | undefined {
+  const id = typeOrId.startsWith('app.') ? typeOrId.slice(4) : typeOrId;
+  return INTEGRATION_MAP.get(id);
+}
+
+function authFields(auth: IntegrationAuth): IntegrationField[] {
+  if (auth.kind === 'none') return [];
+  if (auth.kind === 'basic') {
+    return [
+      T('username', auth.usernameLabel, '', { placeholder: auth.usernamePlaceholder, help: auth.help }),
+      T('password', auth.passwordLabel, '', {
+        placeholder: auth.passwordPlaceholder,
+        help: 'Stored in the workflow config; exports strip secrets.',
+      }),
+    ];
+  }
+  const help = [auth.tokenHelp, 'Stored in the workflow config; exports strip secrets.'].filter(Boolean).join(' ');
+  return [T('token', auth.tokenLabel, '', { placeholder: auth.tokenPlaceholder, help })];
+}
+
+function normalizeOptions(field: IntegrationField): FieldOption[] | undefined {
+  if (!field.options) return undefined;
+  return field.options.map((option) =>
+    typeof option === 'string' ? { label: option === '' ? '(none)' : option, value: option } : option,
+  );
+}
+
+function toFieldDef(field: IntegrationField, showIfOps?: string[]): FieldDef {
+  const def: FieldDef = {
+    key: field.key,
+    label: field.label,
+    type: field.type ?? 'text',
+    placeholder: field.placeholder,
+    help: field.help,
+    options: normalizeOptions(field),
+    defaultValue: field.defaultValue,
+    required: field.required,
+    rows: field.rows,
+    credentialKind: field.credentialKind,
+  };
+  if (showIfOps && showIfOps.length) {
+    def.showIf = { key: 'operation', equals: showIfOps };
+  }
+  return def;
+}
+
+export function buildIntegrationNodeDefs(): NodeTypeDef[] {
+  return INTEGRATIONS.map((def) => {
+    const fields: FieldDef[] = [];
+    const defaults: Record<string, unknown> = {};
+    const seen = new Set<string>();
+
+    const add = (field: IntegrationField, showIfOps?: string[]) => {
+      if (seen.has(field.key)) return;
+      seen.add(field.key);
+      fields.push(toFieldDef(field, showIfOps));
+      defaults[field.key] = field.defaultValue ?? '';
+    };
+
+    add({
+      key: 'operation',
+      label: 'Operation',
+      type: 'select',
+      options: def.operations.map((op) => ({ label: op.label, value: op.id })),
+      defaultValue: def.operations[0].id,
+      help: 'Pick what this step does. The settings below change with the operation.',
+    });
+
+    if (def.baseUrlField) {
+      add(T(def.baseUrlField.key, def.baseUrlField.label, def.baseUrlField.defaultValue, { help: def.baseUrlField.help }));
+    }
+    for (const field of authFields(def.auth)) add(field);
+    for (const field of def.sharedFields ?? []) add(field);
+
+    add({
+      key: 'credentialId',
+      label: 'Saved connection (optional)',
+      type: 'credential',
+      credentialKind: 'http',
+      defaultValue: '',
+      help: 'Server edition: use headers from a saved HTTP header connection instead of the token field above.',
+    });
+
+    // Operation fields: a key shared by several operations gets one field that
+    // shows up for every operation that uses it.
+    const opFields = new Map<string, { field: IntegrationField; ops: string[] }>();
+    for (const op of def.operations) {
+      for (const field of op.fields ?? []) {
+        const existing = opFields.get(field.key);
+        if (existing) {
+          existing.ops.push(op.id);
+          if (existing.field.defaultValue === undefined && field.defaultValue !== undefined) {
+            existing.field.defaultValue = field.defaultValue;
+          }
+        } else {
+          opFields.set(field.key, { field: { ...field }, ops: [op.id] });
+        }
+      }
+    }
+    for (const entry of opFields.values()) add(entry.field, entry.ops);
+
+    return {
+      type: `app.${def.id}`,
+      label: def.label,
+      category: 'action',
+      description: def.description,
+      icon: def.icon,
+      accent: def.accent,
+      inputs: [{ id: 'main', label: 'Input' }],
+      outputs: [{ id: 'main', label: 'Output' }],
+      fields,
+      defaults,
+      aliases: ['integration', 'app', 'api', ...(def.aliases ?? [])],
+      outputHint: `${def.label} API response. List operations emit one item per record when the result is an array.`,
+    };
+  });
+}

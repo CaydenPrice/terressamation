@@ -182,7 +182,7 @@ export function Sidebar({ active, mobileOpen, onClose }: SidebarProps) {
           <div className="promo-top">
             <Logo size={26} markOnly />
             <span className="promo-title">Always free</span>
-            <span className="promo-badge">v1.4</span>
+            <span className="promo-badge">v1.5</span>
           </div>
           <p className="promo-copy">No account. No seat limits. No paywall. Every run is yours.</p>
           <div className="promo-foot">

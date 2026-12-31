@@ -8,6 +8,7 @@ import type {
   WorkflowNode,
 } from './types';
 import { describeSchedule, type ScheduleConfig } from './schedule';
+import { buildIntegrationNodeDefs, getIntegrationDef } from './integrations/index';
 
 export const CATEGORY_META: Record<
   NodeCategory,
@@ -1428,6 +1429,7 @@ export const NODE_TYPES: NodeTypeDef[] = [
     aliases: ['chat', 'notify', 'channel', 'webhook', 'community'],
     outputHint: 'Input item plus sent: true and channel: "discord".',
   },
+  ...buildIntegrationNodeDefs(),
 ];
 
 export const NODE_TYPE_MAP: Record<string, NodeTypeDef> = Object.fromEntries(
@@ -1505,6 +1507,13 @@ function clip(value: unknown, max = 46): string {
 /** One-line summary of a node's configuration, shown on the node card. */
 export function describeNode(node: Pick<WorkflowNode, 'type' | 'config'>): string {
   const c = node.config ?? {};
+  if (node.type.startsWith('app.')) {
+    const def = getIntegrationDef(node.type);
+    if (def) {
+      const op = def.operations.find((entry) => entry.id === String(c.operation ?? ''));
+      return `${def.label} · ${op?.label ?? 'Integration'}`;
+    }
+  }
   switch (node.type) {
     case 'trigger.manual':
       return 'Run by hand';

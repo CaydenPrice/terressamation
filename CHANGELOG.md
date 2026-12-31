@@ -2,11 +2,24 @@
 
 All notable changes to Terressamation are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - 2026-12-31
+
+### Added
+
+- **31 new app and integration nodes.** The palette now has 60+ node types. New `app.*` nodes call service APIs directly: Google Calendar, iCloud Calendar (CalDAV with an Apple ID app-specific password), Gmail, Google Sheets, Google Drive, Google Tasks, Google Contacts, Microsoft Outlook, Microsoft Teams, Notion, Airtable, Trello, Asana, ClickUp, GitHub, GitLab, Linear, Jira, Stripe, Shopify, HubSpot, Salesforce, Zendesk, Telegram, Twilio, WhatsApp Business, Dropbox, Zoom, Calendly, Open-Meteo Weather, and Hacker News. Open-Meteo and Hacker News need no key. Each node has an operation picker and shows only the settings for that operation.
+- **Integration engine.** A shared integration registry in `shared/integrations/` builds the node definitions, and `server/integrations.ts` runs them: URL and query templates, path and body expressions, JSON and form bodies, bearer, header, and basic auth, saved HTTP header connections (`credentialId`), result shaping (one item per record for lists), timeouts, and clear error messages. iCloud Calendar uses CalDAV discovery, REPORT, PUT, and DELETE in `server/icloud-calendar.ts`; Gmail Send builds a MIME message.
+
+### Changed
+
+- **Sponsorship contact.** The Studio button is now **Contact for sponsorship** and opens an email to <kidder797@gmail.com>. README links, `FUNDING.yml`, and docs use the same address.
+- **GitHub username.** All links, badges, clone URLs, package metadata, and docs now point to `caydenwolfe/terressamation` and <https://caydenwolfe.github.io/terressamation/>.
+- **Guide** node library text now describes the 60+ node catalog including Google Calendar, iCloud Calendar, Gmail, Notion, GitHub, and Stripe.
+
 ## [1.4.0] - 2026-12-31
 
 ### Added
 
-- **Working browser edition on GitHub Pages.** The published site at <https://caydenprice.github.io/terressamation/> is now the real Terressamation studio, not a static preview page. The workflow engine, Demo AI, and a browser-local store run entirely in the visitor's browser, with seeded example workflows and runs on first load. Workflows, runs, version history, and variables save in local storage. A top bar explains what stays local and what needs the server edition.
+- **Working browser edition on GitHub Pages.** The published site at <https://caydenwolfe.github.io/terressamation/> is now the real Terressamation studio, not a static preview page. The workflow engine, Demo AI, and a browser-local store run entirely in the visitor's browser, with seeded example workflows and runs on first load. Workflows, runs, version history, and variables save in local storage. A top bar explains what stays local and what needs the server edition.
 - **Usage guide.** New [`docs/USAGE.md`](docs/USAGE.md) covers using the studio in the browser, the iPhone Home Screen web clip, browser data, triggers, AI, troubleshooting, and the optional server edition.
 - **Browser edition build.** `npm run build:web` typechecks and builds the static browser app into `docs/` with relative paths and hash routing for GitHub Pages.
 - **Browser edition tests.** New tests cover the in-browser backend (seeding, template runs, version history, retry, variables, forms, storage errors) and check the browser crypto stand-in against Node's crypto for MD5, SHA-1, SHA-256, SHA-512, and HMAC.
@@ -30,7 +43,7 @@ All notable changes to Terressamation are recorded here. The format follows [Kee
 - **Animated front-page hero.** The Studio headline reveals word by word, the lime highlighter sweeps in behind "Amplify the thinking.", and a small line cycles through real use cases. Motion turns off for visitors who prefer reduced motion.
 - **Four new preset workflows** (12 total): Review Responder, Applicant Screener, Bug Report Triage, and Contract Reviewer. Each one runs in Demo AI mode with sample data.
 - **Demo AI interview invite.** The Applicant Screener template drafts a short interview invite without an API key.
-- **Static GitHub Pages preview.** A plain HTML and CSS launch page in `docs/` with a strict content security policy, no scripts, no forms, and no tracking. Published at <https://caydenprice.github.io/terressamation/>.
+- **Static GitHub Pages preview.** A plain HTML and CSS launch page in `docs/` with a strict content security policy, no scripts, no forms, and no tracking. Published at <https://caydenwolfe.github.io/terressamation/>.
 
 ### Changed
 

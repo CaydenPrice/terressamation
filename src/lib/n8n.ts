@@ -7,6 +7,7 @@ import type {
   WorkflowNode,
 } from '../../shared/types';
 import { defaultConfigFor, getNodeType, newId } from '../../shared/catalog';
+import { getIntegrationDef } from '../../shared/integrations/index';
 
 /* ------------------------------- Public types ------------------------------ */
 
@@ -841,13 +842,45 @@ function exportNodeSpec(node: WorkflowNode): ExportSpec {
         hint: `Terressamation ${getNodeType(node.type)?.label ?? node.type} has no direct n8n export yet. Recreate it with the matching n8n node, or keep the file in Terressamation.`,
       };
 
-    default:
+    default: {
+      const integration = node.type.startsWith('app.') ? getIntegrationDef(node.type) : undefined;
+      if (integration) {
+        const op = integration.operations.find((entry) => entry.id === String(c.operation ?? '')) ?? integration.operations[0];
+        const url = `${integration.baseUrl}${op.path === '/' ? '' : op.path}`.replace(/\{(\w+)\}/g, (_, key: string) => `={{ $json.${key} }}`);
+        const parameters: Record<string, unknown> = { method: op.method, url, options: {} };
+        const queryEntries = Object.entries(op.query ?? {}).map(([param, field]) => ({
+          name: param,
+          value: toN8nExpr(str(c[field])),
+        }));
+        if (queryEntries.length) {
+          parameters.sendQuery = true;
+          parameters.queryParameters = { parameters: queryEntries };
+        }
+        if (op.body !== undefined && op.method !== 'GET') {
+          parameters.sendBody = true;
+          if (op.contentType === 'form') {
+            parameters.contentType = 'form-urlencoded';
+            parameters.bodyParameters = { parameters: [] };
+          } else {
+            parameters.contentType = 'json';
+            parameters.specifyBody = 'json';
+            parameters.jsonBody = '={{ JSON.stringify($json) }}';
+          }
+        }
+        return {
+          type: 'n8n-nodes-base.httpRequest',
+          typeVersion: 4.2,
+          parameters,
+          hint: `Terressamation ${integration.label} (${op.label}) exported as a generic HTTP Request. Recreate auth and the exact body in n8n, or keep this node in Terressamation.`,
+        };
+      }
       return {
         type: 'n8n-nodes-base.noOp',
         typeVersion: 1,
         parameters: {},
         hint: `Unknown Terressamation node type "${node.type}".`,
       };
+    }
   }
 }
 

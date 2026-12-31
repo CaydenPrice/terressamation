@@ -18,6 +18,7 @@ import type {
 } from '../shared/types';
 import { getNodeType, newId } from '../shared/catalog';
 import { completeChat, parseJsonLoose } from './ai';
+import { executeIntegration } from './integrations';
 import {
   createExpressionContext,
   isPlainObject,
@@ -34,12 +35,12 @@ interface NormalizedEdge {
   targetHandle: string;
 }
 
-interface NamedNodeOutput {
+export interface NamedNodeOutput {
   json: Record<string, unknown>;
   all: Record<string, unknown>[];
 }
 
-interface RunState {
+export interface RunState {
   workflow: Workflow;
   node: WorkflowNode;
   def: NodeTypeDef | undefined;
@@ -2252,10 +2253,14 @@ async function executeNode(state: RunState): Promise<ItemsByHandle> {
       return { main: output };
     }
 
-    default:
+    default: {
+      if (node.type.startsWith('app.')) {
+        return { main: await executeIntegration(state) };
+      }
       throw new Error(
         `Unknown node type "${node.type}". This workflow may use a node from another tool. Replace or remove "${node.name}".`,
       );
+    }
   }
 }
 

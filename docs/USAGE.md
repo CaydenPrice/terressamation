@@ -1,12 +1,12 @@
 # Usage guide
 
-Terressamation is a free AI automation studio. The fastest way to use it is the **browser edition** at <https://caydenprice.github.io/terressamation/>. It runs the full studio, the workflow engine, and Demo AI inside your browser. There is nothing to install, no account, and no server.
+Terressamation is a free AI automation studio. The fastest way to use it is the **browser edition** at <https://caydenwolfe.github.io/terressamation/>. It runs the full studio, the workflow engine, and Demo AI inside your browser. There is nothing to install, no account, and no server.
 
 This guide shows how to use the studio, where your data lives, and how to run your own copy if you want the extra server features.
 
 ## 1. Open Terressamation
 
-Open <https://caydenprice.github.io/terressamation/> in any modern browser: Chrome, Edge, Firefox, Safari, or a mobile browser.
+Open <https://caydenwolfe.github.io/terressamation/> in any modern browser: Chrome, Edge, Firefox, Safari, or a mobile browser.
 
 - No account and no sign-up.
 - No download. The page is the studio.
@@ -46,6 +46,20 @@ You can also start from scratch with **New workflow**, or type a task in the pro
 - **Shortcuts:** press `?` in the builder for the keyboard shortcut list.
 - **Import / export:** use the export menu in the builder. **Terressamation JSON** round-trips everything. **n8n JSON** is a best-effort import for core nodes. Export files never include saved credentials.
 
+### App and integration nodes
+
+The palette has 31 app nodes besides Slack and Discord: Google Calendar, iCloud Calendar, Gmail, Google Sheets, Google Drive, Google Tasks, Google Contacts, Microsoft Outlook, Microsoft Teams, Notion, Airtable, Trello, Asana, ClickUp, GitHub, GitLab, Linear, Jira, Stripe, Shopify, HubSpot, Salesforce, Zendesk, Telegram, Twilio, WhatsApp Business, Dropbox, Zoom, Calendly, Open-Meteo Weather, and Hacker News.
+
+1. Add the service node, then pick its **Operation** (for example **Google Calendar → List events**). The settings below change to match the operation.
+2. Add the token, API key, or email and password in the node settings. Open-Meteo and Hacker News need no key. **iCloud Calendar** uses your Apple ID and an app-specific password from appleid.apple.com (Sign in and Security), not your normal Apple ID password.
+3. Run the workflow. List operations output one item per record, so you can pass the results to the next node.
+
+In the **browser edition**, the node calls the service API directly from your browser. The service must allow cross-origin requests (CORS). Tokens you type in node settings are saved in this browser's local storage, so do not use production keys there.
+
+In the **server edition**, you can also pick a saved **HTTP header** connection in the node's **Saved connection** field instead of typing a token. Tokens, passwords, and API keys are stripped from Terressamation JSON, n8n JSON, and template exports.
+
+> Reverse-engineered private or undocumented APIs can break without warning and may break a service's terms. The nodes above use the services' documented REST, GraphQL, and CalDAV APIs.
+
 ## 4. Where your data lives in the browser edition
 
 Everything you create in the browser edition stays in **this browser on this device**:
@@ -79,7 +93,7 @@ Ollama, OpenAI-compatible endpoints, and AI Horde can be selected in AI nodes, b
 
 You can pin the website to your Home Screen. It opens full screen with the Terressamation icon.
 
-1. Open <https://caydenprice.github.io/terressamation/> in **Safari** on iPhone or iPad.
+1. Open <https://caydenwolfe.github.io/terressamation/> in **Safari** on iPhone or iPad.
 2. Tap **Share**.
 3. Tap **Add to Home Screen**, then tap **Add**.
 
@@ -96,7 +110,7 @@ The repository also contains a self-hosted server edition for Node.js. It serves
 Development mode (open on your machine, no access key):
 
 ```bash
-git clone https://github.com/CaydenPrice/terressamation.git
+git clone https://github.com/caydenwolfe/terressamation.git
 cd terressamation
 npm ci
 npm run dev

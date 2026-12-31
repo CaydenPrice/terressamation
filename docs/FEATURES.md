@@ -251,7 +251,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Docker and Docker Compose | S | Multi-step image build, `/data` volume, healthcheck in Compose |
 | Single-port production serving | S | `npm run build && npm start` |
 | Mobile layout and iPhone web clip | S | Responsive layouts, web app manifest, Apple touch icon, standalone display, and an Add to Home Screen tip for iPhone and iPad |
-| Open to sponsors | S | GitHub Sponsors link, `FUNDING.yml`, and three in-app sponsor slots |
+| Open to sponsors | S | Contact for sponsorship email link, `FUNDING.yml`, and three in-app sponsor slots |
 | SQLite / Postgres storage | N | Atomic JSON files in `TERRESSAMATION_DATA_DIR` |
 | Encryption at rest for credentials | S | AES-256-GCM |
 | Built-in authentication | S | One shared studio access key locks the UI and internal API in production (`TERRESSAMATION_ACCESS_KEY` or generated `access-key.txt`); development is open unless a key is set |

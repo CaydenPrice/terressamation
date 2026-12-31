@@ -383,6 +383,31 @@ describe('n8n export', () => {
     expect(text).not.toContain('credentialId');
     expect(JSON.parse(text).nodes[0].type).toBe('@n8n/n8n-nodes-langchain.chainLlm');
   });
+
+  it('strips tokens and passwords from integration nodes and exports them as HTTP Request nodes to n8n', () => {
+    const workflow = makeWorkflow([
+      node('a', 'app.google-calendar', 'Calendar', { x: 0, y: 0 }, { operation: 'listEvents', token: 'secret-google-token', calendarId: 'primary' }),
+      node('b', 'app.twilio', 'SMS', { x: 0, y: 0 }, {
+        operation: 'sendSms',
+        username: 'AC123',
+        password: 'secret-auth-token',
+        to: '+1555',
+        from: '+1666',
+        message: 'hi',
+      }),
+    ]);
+    const terressamation = exportTerressamationJson(workflow);
+    expect(terressamation).not.toContain('secret-google-token');
+    expect(terressamation).not.toContain('secret-auth-token');
+    expect(terressamation).toContain('listEvents');
+    const text = exportN8nJson(workflow);
+    expect(text).not.toContain('secret-google-token');
+    expect(text).not.toContain('secret-auth-token');
+    expect((JSON.parse(text).nodes as { type: string }[]).map((entry) => entry.type)).toEqual([
+      'n8n-nodes-base.httpRequest',
+      'n8n-nodes-base.httpRequest',
+    ]);
+  });
 });
 
 describe('n8n import', () => {

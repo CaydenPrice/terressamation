@@ -12,15 +12,15 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-181914?style=flat-square" alt="License: MIT" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.4.0-0f9d7a?style=flat-square" alt="Version 1.4.0" /></a>
-  <a href="https://caydenprice.github.io/terressamation/"><img src="https://img.shields.io/badge/browser_edition-live-d6fb5a?style=flat-square&labelColor=181914" alt="Browser edition is live" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.5.0-0f9d7a?style=flat-square" alt="Version 1.5.0" /></a>
+  <a href="https://caydenwolfe.github.io/terressamation/"><img src="https://img.shields.io/badge/browser_edition-live-d6fb5a?style=flat-square&labelColor=181914" alt="Browser edition is live" /></a>
   <a href="package.json"><img src="https://img.shields.io/badge/node-%E2%89%A520.19-0f9d7a?style=flat-square" alt="Node.js 20.19 or newer" /></a>
-  <a href="https://github.com/sponsors/CaydenPrice"><img src="https://img.shields.io/badge/sponsors-welcome-ff6b45?style=flat-square" alt="Sponsors welcome" /></a>
+  <a href="mailto:kidder797@gmail.com?subject=Terressamation%20sponsorship"><img src="https://img.shields.io/badge/sponsorship-contact-ff6b45?style=flat-square" alt="Contact for sponsorship" /></a>
   <a href="#made-by-ai"><img src="https://img.shields.io/badge/made_by-AI-6558f5?style=flat-square" alt="Made by AI" /></a>
 </p>
 
 <h3 align="center">
-  <a href="https://caydenprice.github.io/terressamation/">▶ Open Terressamation in your browser →</a>
+  <a href="https://caydenwolfe.github.io/terressamation/">▶ Open Terressamation in your browser →</a>
 </h3>
 
 <p align="center">
@@ -29,14 +29,14 @@
 
 **Terressamation** is a free studio for building and running AI automations on a visual canvas. Open the website and the studio is there: pick a template, edit it, click **Run**, and read every step's output. It is a **free n8n alternative made by AI**, built for **free AI automations**: no account, no seat limits, no paywalled run history, and no paid tier.
 
-- **Website (browser edition):** <https://caydenprice.github.io/terressamation/>
+- **Website (browser edition):** <https://caydenwolfe.github.io/terressamation/>
 - **Usage guide:** [`docs/USAGE.md`](docs/USAGE.md)
 
 ![Terressamation browser edition](screenshots/web-edition-home.png)
 
 ## Try it in 30 seconds
 
-1. Open <https://caydenprice.github.io/terressamation/> in any modern browser.
+1. Open <https://caydenwolfe.github.io/terressamation/> in any modern browser.
 2. Click **Templates**, pick a blueprint such as **Review Responder**, and click **Use template**.
 3. Click **Run**. Demo AI fills the steps, and the run panel shows each step's input, output, and timing.
 
@@ -111,7 +111,7 @@ Twelve editable, runnable blueprints. Every one runs right away with Demo AI.
 
 ### Node library
 
-30+ node types over six categories. Every node processes a list of items, like n8n.
+60+ node types over six categories. Every node processes a list of items, like n8n.
 
 | Category | Nodes |
 | --- | --- |
@@ -120,9 +120,49 @@ Twelve editable, runnable blueprints. Every one runs right away with Demo AI.
 | **Logic** | IF, Filter, Switch |
 | **Data** | Split Out, Aggregate, Limit, Sort, Remove Duplicates, JSON, CSV |
 | **Core** | HTTP Request, Edit Fields, Code, Merge, Wait, Date & Time, Crypto, Sub-workflow, Respond to Webhook |
-| **Actions** | Slack, Discord |
+| **Actions** | Slack, Discord, plus 31 app and integration nodes (see below) |
 
 Branches use named outputs (`true` / `false`, `kept` / `discarded`, `case1`–`case3` / `no match`). Merge joins two inputs. Code runs JavaScript with `$input.all()`, `$json`, `$itemIndex`, `$now`, top-level `await`, and captured `console.log`.
+
+### App and integration nodes
+
+Each `app.*` node has an **Operation** picker and shows only the settings for that operation. Enter a token in the node settings, or (server edition) pick a saved HTTP header connection. Exports strip token, password, API key, and similar secret fields.
+
+| Service | Example operations | How it connects |
+| --- | --- | --- |
+| **Google Calendar** | List calendars, list / create / update / delete events, check free/busy | Google OAuth access token |
+| **iCloud Calendar** | List events, create, update, delete | Apple ID + app-specific password (CalDAV) |
+| **Gmail** | Send email, list messages, get message | Google OAuth access token |
+| **Google Sheets** | Read range, append row, update range, clear range | Google OAuth access token |
+| **Google Drive** | List files, get file, create folder, delete file | Google OAuth access token |
+| **Google Tasks** | List tasks, create task, complete task | Google OAuth access token |
+| **Google Contacts** | List contacts, create contact | Google OAuth access token |
+| **Microsoft Outlook** | List messages, send email, list / create calendar events | Microsoft Graph token |
+| **Microsoft Teams** | List teams, send channel message | Microsoft Graph token |
+| **Notion** | Search, query database, create page, get page, append block | Notion integration token |
+| **Airtable** | List, create, update, delete records | Airtable personal access token |
+| **Trello** | List boards and cards, create card, move card, comment | API key + token |
+| **Asana** | List workspaces, projects, tasks; create and complete tasks | Asana personal access token |
+| **ClickUp** | List, create, update tasks; comment | ClickUp personal token |
+| **GitHub** | Get repo, list / create issues, comment, list pull requests | GitHub token |
+| **GitLab** | List projects, list / create issues, list merge requests | GitLab access token |
+| **Linear** | List issues, create issue (GraphQL) | Linear API key |
+| **Jira** | Search issues (JQL), create issue, add comment | Atlassian email + API token |
+| **Stripe** | List customers, create customer, list charges, create payment intent, list invoices | Stripe secret key |
+| **Shopify** | List orders, get order, list products, create product | Admin API access token |
+| **HubSpot** | List / create / update contacts, create deal | HubSpot private app token |
+| **Salesforce** | SOQL query, get / create / update record | Salesforce access token |
+| **Zendesk** | List tickets, create ticket, update ticket | Agent email + API token |
+| **Telegram** | Send message, send photo, get updates | Bot token |
+| **Twilio** | Send SMS, list messages | Account SID + auth token |
+| **WhatsApp Business** | Send message | Meta WhatsApp Cloud API token |
+| **Dropbox** | List folder, create folder, get file or folder info | Dropbox access token |
+| **Zoom** | List, create, get, delete meetings | Zoom access token |
+| **Calendly** | Get current user, list scheduled events, list invitees | Calendly personal access token |
+| **Open-Meteo Weather** | Current weather, hourly forecast | No key needed |
+| **Hacker News** | Top story IDs, get story or comment | No key needed |
+
+Integration nodes call the service API from wherever the workflow runs. In the browser edition that is your browser, so the service must allow cross-origin requests (CORS) and any token you paste is saved in this browser's local storage. For secrets, use the server edition and a saved connection, or an OAuth token passed with an expression.
 
 ### Editor and runtime
 
@@ -160,7 +200,7 @@ Terressamation has no paid tier. Saved connections and API keys belong to the se
 
 ## iPhone Home Screen web clip
 
-Open <https://caydenprice.github.io/terressamation/> in **Safari** on iPhone or iPad, tap **Share**, then **Add to Home Screen**, then **Add**. The new **Terressamation** icon opens the studio full screen like an app, with its own icon.
+Open <https://caydenwolfe.github.io/terressamation/> in **Safari** on iPhone or iPad, tap **Share**, then **Add to Home Screen**, then **Add**. The new **Terressamation** icon opens the studio full screen like an app, with its own icon.
 
 The studio also shows a small tip with these steps on iPhone and iPad, and the tip stays hidden after you dismiss it or open the installed web clip. On Android, choose **Install app** or **Add to Home screen** in Chrome. A web clip needs a network connection to load, and workflows and runs stay saved in that browser's local storage. See the [usage guide](docs/USAGE.md#7-iphone-and-ipad-home-screen-web-clip) for details.
 
@@ -174,8 +214,8 @@ The goal is a **free n8n alternative** for **free AI automations**: start in the
 
 **Terressamation is open to sponsors.** The project has no paid tier and no open-core paywall. Sponsors pay for the time it takes to keep it that way.
 
-- **GitHub Sponsors:** <https://github.com/sponsors/CaydenPrice>
-- The repository includes [`.github/FUNDING.yml`](.github/FUNDING.yml), so GitHub shows a **Sponsor** button on the repo.
+- **Contact for sponsorship:** [kidder797@gmail.com](mailto:kidder797@gmail.com?subject=Terressamation%20sponsorship) — the **Contact for sponsorship** button in the studio and the badges above open an email to this address.
+- The repository includes [`.github/FUNDING.yml`](.github/FUNDING.yml), so GitHub shows a **Sponsor** button on the repo that points to the same email.
 - The Studio home page has three sponsor slots. Add your logo and link in [`src/lib/sponsors.ts`](src/lib/sponsors.ts). Sponsors never change what stays free: no sponsored features, no ads, and no tracking.
 
 ## Development and checks
@@ -230,4 +270,4 @@ Contributions are welcome. Start with [`CONTRIBUTING.md`](CONTRIBUTING.md), foll
 
 MIT — see [LICENSE](LICENSE).
 
-Made by AI with Freebuff. Open to sponsors on [GitHub Sponsors](https://github.com/sponsors/CaydenPrice).
+Made by AI with Freebuff. Open to sponsors: [Contact for sponsorship](mailto:kidder797@gmail.com?subject=Terressamation%20sponsorship).

@@ -12,8 +12,14 @@ export interface SponsorSlot {
 /** Number of sponsor slots shown on the Studio home page. */
 export const SPONSOR_SLOT_COUNT = 3;
 
-/** Where the "Become a sponsor" button points. Change this to your own page. */
-export const SPONSOR_OFFER_URL = 'https://github.com/sponsors/CaydenPrice';
+/** Email address shown on the "Contact for sponsorship" button and links. */
+export const SPONSOR_CONTACT_EMAIL = 'kidder797@gmail.com';
+
+/** Label for the sponsorship call to action. */
+export const SPONSOR_CTA_LABEL = 'Contact for sponsorship';
+
+/** Where the "Contact for sponsorship" button points. */
+export const SPONSOR_OFFER_URL = `mailto:${SPONSOR_CONTACT_EMAIL}?subject=Terressamation%20sponsorship`;
 
 /**
  * Filled sponsor slots, in display order. Leave empty to show "Your logo here"

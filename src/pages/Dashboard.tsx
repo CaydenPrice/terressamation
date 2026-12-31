@@ -46,7 +46,7 @@ import { IconForName } from '../components/home/icons';
 import { useAppStore } from '../store/appStore';
 import { HOW_TO_STEPS } from '../lib/howTo';
 import { BROWSER_EDITION } from '../lib/edition';
-import { SPONSOR_OFFER_URL, sponsorBoard } from '../lib/sponsors';
+import { SPONSOR_CTA_LABEL, SPONSOR_OFFER_URL, sponsorBoard } from '../lib/sponsors';
 import {
   formatDuration,
   formatRelativeTime,
@@ -1060,14 +1060,9 @@ export function Dashboard() {
                   ) : null}
                 </h2>
               </div>
-              <a
-                className="d-btn d-btn--outline sponsor-cta"
-                href={SPONSOR_OFFER_URL}
-                target="_blank"
-                rel="noreferrer"
-              >
+              <a className="d-btn d-btn--outline sponsor-cta" href={SPONSOR_OFFER_URL}>
                 <HeartHandshake size={17} strokeWidth={2.2} aria-hidden="true" />
-                Become a sponsor
+                {SPONSOR_CTA_LABEL}
                 <ArrowUpRight size={16} strokeWidth={2.4} aria-hidden="true" />
               </a>
             </div>
