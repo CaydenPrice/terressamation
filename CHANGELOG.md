@@ -2,6 +2,18 @@
 
 All notable changes to Terressamation are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.5.1] - 2026-12-31
+
+### Security
+
+- **Gmail header injection guard.** Gmail Send now rejects line breaks in the To, Cc, and From fields and flattens line breaks in the subject. Untrusted form or chat input that reaches these fields through expressions can no longer add extra email headers.
+- **Sensitive query redaction.** Webhook and form trigger runs now save sensitive query parameters (`token`, `key`, `secret`, `api_key`, `password`, `auth`, `session`, `cookie`) as `[redacted]` in run history, like sensitive headers.
+- **Content Security Policy for the browser edition.** The GitHub Pages build now includes a CSP meta tag. Scripts load only from the site itself (`'unsafe-eval'` stays allowed for the workflow expression engine), inline and third-party scripts are blocked, and frames and plugins are locked down. This limits the damage from injected scripts and helps protect tokens kept in browser storage.
+
+### Changed
+
+- Rebuilt the `docs/` browser edition at version 1.5.1.
+
 ## [1.5.0] - 2026-12-31
 
 ### Added

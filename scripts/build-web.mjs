@@ -52,4 +52,8 @@ if (!html.includes('./assets/')) {
   console.error('[build:web] docs/index.html does not point at the relative assets folder.');
   process.exit(1);
 }
+if (!html.includes('Content-Security-Policy')) {
+  console.error('[build:web] docs/index.html is missing the Content-Security-Policy meta tag.');
+  process.exit(1);
+}
 console.log('\n[build:web] Ready: docs/index.html + docs/assets/');

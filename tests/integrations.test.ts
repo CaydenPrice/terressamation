@@ -345,6 +345,29 @@ describe('executeIntegration: Gmail', () => {
     expect(Buffer.from(encodedBody, 'base64').toString('utf8')).toBe('Line one\nLine two');
     expect(stepOutput(execution, 'app.gmail').output.main[0].json.id).toBe('msg-1');
   });
+
+  it('blocks line breaks in address fields and flattens them in the subject', async () => {
+    const { calls, fetchImpl } = captureFetch(() => jsonResponse({ id: 'msg-2' }));
+    const injected = await runIntegrationNode(
+      'app.gmail',
+      { operation: 'send', token: 'g-token', to: 'victim@example.com\r\nBcc: evil@example.com', subject: 'Hello', body: 'Body' },
+      fetchImpl,
+    );
+    expect(injected.status).toBe('error');
+    expect(injected.error).toContain('Gmail To address cannot contain line breaks');
+    expect(calls).toHaveLength(0);
+
+    const flattened = await runIntegrationNode(
+      'app.gmail',
+      { operation: 'send', token: 'g-token', to: 'victim@example.com', subject: 'Hello\r\nX-Evil: 1', body: 'Body' },
+      fetchImpl,
+    );
+    expect(flattened.status).toBe('success');
+    const payload = JSON.parse(calls[0].body ?? '{}') as { raw: string };
+    const mime = Buffer.from(payload.raw.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');
+    expect(mime).toContain('Subject: Hello X-Evil: 1\r\n');
+    expect(mime).not.toContain('\r\nX-Evil:');
+  });
 });
 
 describe('executeIntegration: iCloud Calendar (CalDAV)', () => {

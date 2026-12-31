@@ -398,11 +398,18 @@ async function executeGmailSend(state: RunState, def: IntegrationDef): Promise<I
   for (let i = 0; i < state.inputItems.length; i += 1) {
     const item = state.inputItems[i];
     const ctx = integrationContext(state, item, i);
-    const to = resolveText(configValue(state, 'to') ?? '', ctx).trim();
+    // Header injection guard: public form or chat input can reach these fields through expressions.
+    const address = (raw: string, label: string): string => {
+      const value = raw.trim();
+      if (/[\r\n]/.test(value)) throw new Error(`Gmail ${label} cannot contain line breaks.`);
+      return value;
+    };
+    const singleLine = (raw: string): string => raw.replace(/[\r\n]+/g, ' ').trim();
+    const to = address(resolveText(configValue(state, 'to') ?? '', ctx), 'To address');
     if (!to) throw new Error('Gmail needs a To address. Add it in the node settings.');
-    const cc = resolveText(configValue(state, 'cc') ?? '', ctx).trim();
-    const from = resolveText(configValue(state, 'from') ?? '', ctx).trim();
-    const subject = resolveText(configValue(state, 'subject') ?? '', ctx).trim();
+    const cc = address(resolveText(configValue(state, 'cc') ?? '', ctx), 'Cc address');
+    const from = address(resolveText(configValue(state, 'from') ?? '', ctx), 'From address');
+    const subject = singleLine(resolveText(configValue(state, 'subject') ?? '', ctx));
     const body = resolveText(configValue(state, 'body') ?? '', ctx);
 
     const headers: Record<string, string> = { ...savedHeaders };

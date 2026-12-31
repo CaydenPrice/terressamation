@@ -272,6 +272,7 @@ describe('request protections', () => {
 
     const res = await request(app)
       .post('/api/webhooks/secret-hook')
+      .query({ token: 'query-secret-999', source: 'newsletter' })
       .set('X-Custom-Secret', 'hook-secret-value-123')
       .set('Authorization', 'Bearer should-not-be-saved')
       .set('X-Trace-Id', 'trace-77')
@@ -283,11 +284,15 @@ describe('request protections', () => {
     const serialized = JSON.stringify(execution.body);
     expect(serialized).not.toContain('hook-secret-value-123');
     expect(serialized).not.toContain('should-not-be-saved');
+    expect(serialized).not.toContain('query-secret-999');
     const trigger = execution.body.execution.steps.find((step: { nodeId: string }) => step.nodeId === 'hook');
     const headers = trigger.output.main[0].json.headers as Record<string, string>;
     expect(headers['x-custom-secret']).toBe('[redacted]');
     expect(headers.authorization).toBe('[redacted]');
     expect(headers['x-trace-id']).toBe('trace-77');
+    const query = trigger.output.main[0].json.query as Record<string, string>;
+    expect(query.token).toBe('[redacted]');
+    expect(query.source).toBe('newsletter');
   });
 
   it('caps workflow node and edge counts', async () => {

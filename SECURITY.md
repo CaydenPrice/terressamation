@@ -56,7 +56,7 @@ These are known limits of the current single-user, local-first design. Reports a
 - **Code node executes trusted JavaScript in-process.** There is no sandbox or task runner. Do not run workflows from people you do not trust.
 - **Public form, chat, and webhook endpoints are open by design** when a workflow is Live, except for optional webhook header-token auth. They are intended to be shared; use unguessable paths and network controls where needed.
 - **Outbound HTTP has no SSRF allowlist.** HTTP Request nodes and integrations can reach hosts the server can reach, including internal networks.
-- **Secrets typed into ordinary fields** (URLs, bodies, prompts, Slack or Discord webhook URLs, Code nodes) remain in workflow config and exports. Use Connections for credentials.
+- **Tokens typed into node fields or ordinary fields** (integration tokens, passwords, API keys, URLs, bodies, prompts, Slack or Discord webhook URLs, Code nodes) remain in workflow config and in the data folder. Token, password, and API key fields are stripped from exports, but anyone with the studio access key or an API key can read the workflow API that returns them. Use Connections for secrets you want encrypted at rest.
 - **Local data folder access.** An attacker who can read `TERRESSAMATION_DATA_DIR` and the encryption key can decrypt saved credentials. Protect the volume and the key with OS or container permissions and backups.
 - **Social engineering, denial of service from an authenticated operator, and third-party AI providers' handling of prompts.**
 
@@ -64,6 +64,7 @@ These are known limits of the current single-user, local-first design. Reports a
 
 - Keep the studio access key private. Set `TERRESSAMATION_ACCESS_KEY` or use the generated `access-key.txt` (mode `600`) in the data folder. Do not set `TERRESSAMATION_ALLOW_OPEN` unless you really mean to run production with an open studio API.
 - Never expose the development server (`npm run dev`) to the internet. It is open unless `TERRESSAMATION_ACCESS_KEY` is set.
+- Browser edition: tokens typed into integration node fields stay in this browser's local storage. Do not use production keys there; use the server edition with saved Connections instead.
 - Run Terressamation on `127.0.0.1` or a private network. The app listens on `0.0.0.0` by default so containers work; use firewall rules, Docker network settings, or a reverse proxy to restrict access.
 - Put an authenticating proxy (for example Caddy, Nginx, or an identity-aware proxy) in front of the app and terminate TLS there when you need per-user accounts, SSO, or an extra layer beyond the studio access key.
 - Set `TERRESSAMATION_ENCRYPTION_KEY` to a long random value and keep it out of version control. Back it up separately from the data volume. If you use a generated `access-key.txt`, back that up too, or set `TERRESSAMATION_ACCESS_KEY` so the key survives restarts.

@@ -17,7 +17,7 @@ import {
   type StorageLike,
 } from './store';
 
-export const BROWSER_EDITION_VERSION = '1.5.0';
+export const BROWSER_EDITION_VERSION = '1.5.1';
 const STORAGE_KEY = 'terressamation.browser.v1';
 
 export class BrowserRequestError extends Error {

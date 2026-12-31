@@ -556,7 +556,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
 
   /* -------------------------------- Health ------------------------------- */
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'terressamation', version: '1.5.0', time: new Date().toISOString() });
+    res.json({ ok: true, service: 'terressamation', version: '1.5.1', time: new Date().toISOString() });
   });
 
   /* ------------------------------- Session ------------------------------- */
@@ -978,7 +978,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
           startNodeId: match.nodeId,
           triggerData: {
             body: req.body ?? {},
-            query: { ...(req.query as Record<string, unknown>) },
+            query: redactHeaders({ ...(req.query as Record<string, unknown>) }),
             headers: redactHeaders({ ...req.headers }, [match.authHeader]),
             method,
           },
@@ -1032,7 +1032,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
         startNodeId: found.node.id,
         triggerData: {
           body: submission,
-          query: { ...(req.query as Record<string, unknown>) },
+          query: redactHeaders({ ...(req.query as Record<string, unknown>) }),
           headers: {},
           method: 'POST',
         },
