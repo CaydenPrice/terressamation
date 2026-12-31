@@ -17,6 +17,8 @@
 
 **Terressamation** is a free, self-hosted studio for building and running AI automations on a visual canvas. It is a **free n8n alternative made by AI**, built for **free AI automations**: no account, no seat limits, no paywalled run history, and no paid tier. Bring your own model, use the built-in offline Demo AI, or run free local models with Ollama. Your workflows, execution logs, and encrypted credentials stay in your own data folder.
 
+**Static preview:** <https://caydenprice.github.io/terressamation/> — a plain HTML and CSS launch page on GitHub Pages with no scripts, forms, or tracking. The full studio runs on your machine.
+
 ![Terressamation Studio dashboard](screenshots/dashboard.png)
 
 ## Why Terressamation

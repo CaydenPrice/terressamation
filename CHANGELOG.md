@@ -9,6 +9,7 @@ All notable changes to Terressamation are recorded here. The format follows [Kee
 - **Animated front-page hero.** The Studio headline reveals word by word, the lime highlighter sweeps in behind "Amplify the thinking.", and a small line cycles through real use cases. Motion turns off for visitors who prefer reduced motion.
 - **Four new preset workflows** (12 total): Review Responder, Applicant Screener, Bug Report Triage, and Contract Reviewer. Each one runs in Demo AI mode with sample data.
 - **Demo AI interview invite.** The Applicant Screener template drafts a short interview invite without an API key.
+- **Static GitHub Pages preview.** A plain HTML and CSS launch page in `docs/` with a strict content security policy, no scripts, no forms, and no tracking. Published at <https://caydenprice.github.io/terressamation/>.
 
 ### Changed
 
