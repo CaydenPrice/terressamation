@@ -15,12 +15,12 @@ export const CATEGORY_META: Record<
   NodeCategory,
   { label: string; description: string; accent: Accent }
 > = {
-  trigger: { label: 'Triggers', description: 'Start a workflow', accent: 'coral' },
-  ai: { label: 'AI', description: 'Think, read, and write', accent: 'iris' },
-  core: { label: 'Core', description: 'Connect and control', accent: 'teal' },
-  logic: { label: 'Logic', description: 'Branch and filter', accent: 'amber' },
-  data: { label: 'Data', description: 'Shape items and lists', accent: 'cyan' },
-  action: { label: 'Actions', description: 'Send it somewhere', accent: 'rose' },
+  trigger: { label: 'Triggers', description: 'Start the workflow', accent: 'coral' },
+  ai: { label: 'AI', description: 'Write, read, and understand text', accent: 'iris' },
+  core: { label: 'Core', description: 'Connect apps and tools', accent: 'teal' },
+  logic: { label: 'Logic', description: 'Make choices and control the flow', accent: 'amber' },
+  data: { label: 'Data', description: 'Change and shape records', accent: 'cyan' },
+  action: { label: 'Actions', description: 'Send messages somewhere', accent: 'rose' },
 };
 
 export const CATEGORY_ORDER: NodeCategory[] = ['trigger', 'ai', 'logic', 'data', 'core', 'action'];
@@ -111,20 +111,21 @@ const defaultCondition: Condition[] = [
 const logicConditionFields: FieldDef[] = [
   {
     key: 'combinator',
-    label: 'Match',
+    label: 'Run this path when',
     type: 'select',
     options: [
-      { label: 'All conditions (AND)', value: 'AND' },
-      { label: 'Any condition (OR)', value: 'OR' },
+      { label: 'Every condition is true', value: 'AND' },
+      { label: 'At least one condition is true', value: 'OR' },
     ],
     defaultValue: 'AND',
+    help: 'Choose how the conditions below work together.',
   },
   {
     key: 'conditions',
     label: 'Conditions',
     type: 'conditions',
     defaultValue: defaultCondition,
-    help: 'Values can be plain text, numbers, or expressions like {{ $json.score }}.',
+    help: 'Example: check {{ $json.email }} contains @gmail.com. Values can be plain text, numbers, or {{ $json.field }}.',
   },
 ];
 
@@ -784,18 +785,176 @@ export const NODE_TYPES: NodeTypeDef[] = [
     fields: [
       {
         key: 'value',
-        label: 'Value to check',
+        label: 'Value to compare',
         type: 'text',
         defaultValue: '{{ $json.category }}',
         placeholder: '{{ $json.category }}',
+        help: 'Usually a field from the previous step, like {{ $json.category }}.',
       },
-      { key: 'case1', label: 'Case 1 equals', type: 'text', defaultValue: 'urgent', placeholder: 'urgent' },
-      { key: 'case2', label: 'Case 2 equals', type: 'text', defaultValue: 'billing', placeholder: 'billing' },
-      { key: 'case3', label: 'Case 3 equals', type: 'text', defaultValue: 'general', placeholder: 'general' },
+      {
+        key: 'case1',
+        label: 'Case 1 — send here if value equals',
+        type: 'text',
+        defaultValue: 'urgent',
+        placeholder: 'urgent',
+        help: 'Text, a number, or {{ $json.field }}. Leave blank to skip this case.',
+      },
+      {
+        key: 'case2',
+        label: 'Case 2 — send here if value equals',
+        type: 'text',
+        defaultValue: 'billing',
+        placeholder: 'billing',
+        help: 'Text, a number, or {{ $json.field }}. Leave blank to skip this case.',
+      },
+      {
+        key: 'case3',
+        label: 'Case 3 — send here if value equals',
+        type: 'text',
+        defaultValue: 'general',
+        placeholder: 'general',
+        help: 'Text, a number, or {{ $json.field }}. Leave blank to skip this case.',
+      },
     ],
     defaults: { value: '{{ $json.category }}', case1: 'urgent', case2: 'billing', case3: 'general' },
     aliases: ['route', 'cases', 'branch', 'paths'],
-    outputHint: 'One output per case, plus No match.',
+    outputHint: 'One output for each matching case, plus No match for the rest.',
+  },
+  {
+    type: 'logic.noop',
+    label: 'Do Nothing',
+    category: 'logic',
+    description: 'Let items pass through unchanged.',
+    icon: 'CircleDot',
+    accent: 'amber',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Continue' }],
+    fields: [],
+    defaults: {},
+    aliases: ['noop', 'pass', 'continue', 'nothing', 'placeholder', 'end'],
+    outputHint: 'The same items, unchanged.',
+  },
+  {
+    type: 'logic.chance',
+    label: 'Random Chance',
+    category: 'logic',
+    description: 'Send each item to one path by chance.',
+    icon: 'GitFork',
+    accent: 'amber',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [
+      { id: 'true', label: 'True' },
+      { id: 'false', label: 'False' },
+    ],
+    fields: [
+      {
+        key: 'percent',
+        label: 'Chance of True (%)',
+        type: 'number',
+        defaultValue: 50,
+        placeholder: '50',
+        help: 'Use 0 to 100. Each item rolls a random number and goes to True when it is below this value.',
+      },
+    ],
+    defaults: { percent: 50 },
+    aliases: ['random', 'chance', 'ab', 'split', 'percent', '50/50', 'test'],
+    outputHint: 'True and False outputs, split by chance.',
+  },
+  {
+    type: 'logic.errorCheck',
+    label: 'Check for Errors',
+    category: 'logic',
+    description: 'Send failed items to one path and clean items to another.',
+    icon: 'ListChecks',
+    accent: 'amber',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [
+      { id: 'error', label: 'Has error' },
+      { id: 'ok', label: 'No error' },
+    ],
+    fields: [
+      {
+        key: 'field',
+        label: 'Error field',
+        type: 'text',
+        defaultValue: 'error',
+        placeholder: 'error',
+        help: 'Items with a value in this field go to Has error. Steps set this field when they continue after a failure.',
+      },
+    ],
+    defaults: { field: 'error' },
+    aliases: ['error', 'catch', 'failed', 'try', 'ok', 'success'],
+    outputHint: 'Has error and No error lists.',
+  },
+  {
+    type: 'logic.compare',
+    label: 'Compare Lists',
+    category: 'logic',
+    description: 'Find what is the same or different between two lists.',
+    icon: 'CopyCheck',
+    accent: 'amber',
+    inputs: [
+      { id: 'input1', label: 'Input 1' },
+      { id: 'input2', label: 'Input 2' },
+    ],
+    outputs: [
+      { id: 'onlyInFirst', label: 'Only in Input 1' },
+      { id: 'onlyInSecond', label: 'Only in Input 2' },
+      { id: 'same', label: 'In both' },
+    ],
+    fields: [
+      {
+        key: 'key1',
+        label: 'Match Input 1 by',
+        type: 'text',
+        defaultValue: '{{ $json.id }}',
+        placeholder: '{{ $json.id }}',
+        help: 'A value that identifies each record, like an email or ID. Leave both match fields empty to compare whole items.',
+      },
+      {
+        key: 'key2',
+        label: 'Match Input 2 by',
+        type: 'text',
+        defaultValue: '{{ $json.id }}',
+        placeholder: '{{ $json.id }}',
+        help: 'Use the same kind of value as Input 1 so records can pair up.',
+      },
+    ],
+    defaults: { key1: '{{ $json.id }}', key2: '{{ $json.id }}' },
+    aliases: ['compare', 'diff', 'difference', 'match', 'missing', 'duplicate'],
+    outputHint: 'Three lists: items only in Input 1, only in Input 2, and items found in both.',
+  },
+  {
+    type: 'logic.waitUntil',
+    label: 'Wait Until Time',
+    category: 'logic',
+    description: 'Pause until a date and time, then continue.',
+    icon: 'Timer',
+    accent: 'amber',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Continue' }],
+    fields: [
+      {
+        key: 'until',
+        label: 'Wait until',
+        type: 'text',
+        defaultValue: '{{ $json.sendAt }}',
+        placeholder: '{{ $json.sendAt }}',
+        required: true,
+        help: 'A date and time like 2027-01-01T09:00:00Z, or a field that holds one.',
+      },
+      {
+        key: 'maxSeconds',
+        label: 'Longest wait (seconds)',
+        type: 'number',
+        defaultValue: 60,
+        placeholder: '60',
+        help: 'Use 0 to 300. The step stops with an error if the target time is later than this.',
+      },
+    ],
+    defaults: { until: '{{ $json.sendAt }}', maxSeconds: 60 },
+    aliases: ['wait', 'until', 'delay', 'schedule', 'time', 'later', 'sleep'],
+    outputHint: 'The same items, after the wait.',
   },
 
   /* -------------------------------- Core -------------------------------- */
@@ -1197,12 +1356,32 @@ export const NODE_TYPES: NodeTypeDef[] = [
         options: [
           { label: 'Append — all items, one after another', value: 'append' },
           { label: 'Combine by position — pair items up', value: 'combineByPosition' },
+          { label: 'Combine by matching field — join on an ID or email', value: 'combineByKey' },
         ],
         defaultValue: 'append',
+        help: 'Pick how items from the two inputs should meet.',
+      },
+      {
+        key: 'key1',
+        label: 'Match Input 1 by',
+        type: 'text',
+        defaultValue: '{{ $json.id }}',
+        placeholder: '{{ $json.id }}',
+        showIf: { key: 'mode', equals: ['combineByKey'] },
+        help: 'A field that identifies each record, like an email or ID.',
+      },
+      {
+        key: 'key2',
+        label: 'Match Input 2 by',
+        type: 'text',
+        defaultValue: '{{ $json.id }}',
+        placeholder: '{{ $json.id }}',
+        showIf: { key: 'mode', equals: ['combineByKey'] },
+        help: 'Use the same kind of value as Input 1 so records can pair up.',
       },
     ],
-    defaults: { mode: 'append' },
-    aliases: ['join', 'combine', 'append', 'union'],
+    defaults: { mode: 'append', key1: '{{ $json.id }}', key2: '{{ $json.id }}' },
+    aliases: ['join', 'combine', 'append', 'union', 'match'],
     outputHint: 'One combined list of items.',
   },
   {
@@ -2237,6 +2416,16 @@ export function describeNode(node: Pick<WorkflowNode, 'type' | 'config' | 'custo
     }
     case 'logic.switch':
       return clip(`${c.value || 'value'} → ${c.case1 || 'case 1'}`, 40);
+    case 'logic.noop':
+      return 'Pass items through';
+    case 'logic.chance':
+      return `${Number(c.percent ?? 50)}% chance`;
+    case 'logic.errorCheck':
+      return `Error field: ${clip(c.field || 'error', 28)}`;
+    case 'logic.compare':
+      return `Match by ${clip(c.key1 || 'whole item', 26)}`;
+    case 'logic.waitUntil':
+      return `Wait until ${clip(c.until || 'a time', 28)}`;
     case 'core.http':
       return `${String(c.method ?? 'GET')} ${clip(c.url, 32)}`;
     case 'core.set': {
@@ -2266,7 +2455,9 @@ export function describeNode(node: Pick<WorkflowNode, 'type' | 'config' | 'custo
     case 'core.note':
       return clip(c.text || 'Canvas note — not executed', 38);
     case 'core.merge':
-      return c.mode === 'combineByPosition' ? 'Combine by position' : 'Append both inputs';
+      if (c.mode === 'combineByPosition') return 'Combine by position';
+      if (c.mode === 'combineByKey') return `Match by ${clip(c.key1 || 'field', 24)}`;
+      return 'Append both inputs';
     case 'core.wait':
       return `Pause ${Number(c.seconds ?? 1)}s`;
     case 'core.splitOut':
@@ -2312,7 +2503,10 @@ export function matchesNodeSearch(def: NodeTypeDef, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
   const terms = q.split(/\s+/);
-  const haystack = [def.label, def.type, def.description, def.category, ...(def.aliases ?? [])]
+  const fieldText = def.fields
+    .map((field) => `${field.label} ${field.help ?? ''} ${field.placeholder ?? ''}`)
+    .join(' ');
+  const haystack = [def.label, def.type, def.description, def.category, fieldText, ...(def.aliases ?? [])]
     .join(' ')
     .toLowerCase();
   return terms.every((term) => haystack.includes(term));

@@ -57,29 +57,43 @@ export interface CanvasProps {
   onEndDrag: () => void;
 }
 
+function isTypingTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  if (!el) return false;
+  const tag = el.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+}
+
 function CanvasZoomControls({ onFit }: { onFit: () => void }) {
-  const { zoomIn, zoomOut } = useReactFlow();
+  const { zoomIn, zoomOut, zoomTo } = useReactFlow();
   const { zoom } = useViewport();
+  const percent = Math.round(zoom * 100);
   return (
-    <div className="canvas-controls" role="group" aria-label="Canvas zoom controls">
+    <div className="canvas-controls" role="group" aria-label="Canvas zoom controls. Pinch or use plus and minus to zoom.">
       <button
         type="button"
         className="canvas-ctl-btn"
         onClick={() => void zoomOut({ duration: 160 })}
         aria-label="Zoom out"
-        title="Zoom out"
+        title="Zoom out (−)"
       >
         <Minus size={15} />
       </button>
-      <span className="canvas-zoom" aria-label={`Zoom ${Math.round(zoom * 100)} percent`}>
-        {Math.round(zoom * 100)}%
-      </span>
+      <button
+        type="button"
+        className="canvas-zoom"
+        onClick={() => void zoomTo(1, { duration: 160 })}
+        aria-label={`Zoom ${percent} percent. Reset to 100 percent`}
+        title="Reset zoom to 100% (0)"
+      >
+        <span aria-live="polite">{percent}%</span>
+      </button>
       <button
         type="button"
         className="canvas-ctl-btn"
         onClick={() => void zoomIn({ duration: 160 })}
         aria-label="Zoom in"
-        title="Zoom in"
+        title="Zoom in (+)"
       >
         <Plus size={15} />
       </button>
@@ -114,7 +128,7 @@ function CanvasInner({
   onBeginDrag,
   onEndDrag,
 }: CanvasProps) {
-  const { fitView, screenToFlowPosition } = useReactFlow();
+  const { fitView, screenToFlowPosition, zoomIn, zoomOut, zoomTo } = useReactFlow();
   const [paletteOpen, setPaletteOpen] = useState(
     () => typeof window !== 'undefined' && window.innerWidth >= 1600,
   );
@@ -180,18 +194,48 @@ function CanvasInner({
   // inspector reopen button, minimap, and zoom controls.
   const fitWithChrome = useCallback(
     (duration = 0) =>
-      fitView({
-        padding: {
-          top: 104,
-          right: 28,
-          bottom: 96,
-          left: paletteOpenRef.current ? 332 : 32,
-        },
-        maxZoom: 1,
-        duration,
-      }),
+      (() => {
+        const narrow = typeof window !== 'undefined' && window.innerWidth <= 620;
+        if (narrow) {
+          return fitView({
+            padding: { top: 78, right: 16, bottom: 96, left: 16 },
+            maxZoom: 1,
+            duration,
+          });
+        }
+        return fitView({
+          padding: {
+            top: 104,
+            right: 28,
+            bottom: 96,
+            left: paletteOpenRef.current ? 332 : 32,
+          },
+          maxZoom: 1,
+          duration,
+        });
+      })(),
     [fitView],
   );
+
+  // Zoom with +, −, and 0 when not typing in a field.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isTypingTarget(event.target)) return;
+      if (event.key === '+' || event.key === '=') {
+        event.preventDefault();
+        void zoomIn({ duration: 160 });
+      } else if (event.key === '-' || event.key === '_') {
+        event.preventDefault();
+        void zoomOut({ duration: 160 });
+      } else if (event.key === '0') {
+        event.preventDefault();
+        void zoomTo(1, { duration: 160 });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [zoomIn, zoomOut, zoomTo]);
 
   useEffect(() => {
     if (!hasNodes) {
@@ -332,13 +376,19 @@ function CanvasInner({
           onApplyPositions(positions);
           onEndDrag();
         }}
-        minZoom={0.25}
-        maxZoom={1.6}
+        minZoom={0.15}
+        maxZoom={2}
         snapToGrid
         snapGrid={[8, 8]}
         defaultEdgeOptions={{ type: 'default' }}
         connectionLineStyle={{ stroke: '#181914', strokeWidth: 2, strokeDasharray: '6 6' }}
-        connectionRadius={28}
+        connectionRadius={
+          typeof window !== 'undefined' &&
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(pointer: coarse)').matches
+            ? 40
+            : 28
+        }
         deleteKeyCode={null}
         multiSelectionKeyCode={['Shift', 'Meta', 'Control']}
         selectionKeyCode="Shift"
@@ -422,7 +472,7 @@ function CanvasInner({
             <p className="canvas-empty-kicker">Blank canvas</p>
             <h2>Start with a step</h2>
             <p className="canvas-empty-text">
-              Pick a trigger, or drag any node from the library to begin wiring your workflow.
+              Pick a trigger, or tap a node in the library to add it. Then join the dots to link the steps.
             </p>
             <div className="canvas-empty-actions">
               <button type="button" className="canvas-empty-btn is-primary" onClick={() => onAddNode('trigger.manual')}>
@@ -449,8 +499,8 @@ function CanvasInner({
       <CanvasZoomControls onFit={() => void fitWithChrome(320)} />
 
       <div className="canvas-hint" aria-hidden="true">
-        Drag to pan <span>·</span> Scroll to zoom <span>·</span> Shift-drag to select <span>·</span> <kbd>N</kbd>
-        nodes
+        Drag to pan <span>·</span> Scroll or pinch to zoom <span>·</span> Shift-drag to select{' '}
+        <span>·</span> <kbd>N</kbd> nodes
       </div>
     </div>
   );

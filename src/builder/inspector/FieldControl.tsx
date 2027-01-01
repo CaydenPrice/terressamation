@@ -336,14 +336,16 @@ function ConditionsEditor({
   return (
     <div className="cond-editor">
       {conditions.length === 0 && (
-        <p className="kv-empty">No conditions yet. Add one to route items.</p>
+        <p className="kv-empty">
+          No conditions yet. Add one to choose which items match. An empty list matches everything.
+        </p>
       )}
       {conditions.map((condition, index) => {
         const unary = UNARY_OPERATORS.includes(condition.operator);
         return (
           <div className="cond-card" key={index}>
             <div className="cond-card-head">
-              <span className="cond-index">Condition {String(index + 1).padStart(2, '0')}</span>
+              <span className="cond-index">Condition {index + 1}</span>
               <button
                 type="button"
                 className="kv-remove"
@@ -354,10 +356,14 @@ function ConditionsEditor({
                 <Trash2 size={14} aria-hidden="true" />
               </button>
             </div>
+            <label className="cond-caption" htmlFor={`cond-left-${field.key}-${index}`}>
+              Check this field or value
+            </label>
             <input
+              id={`cond-left-${field.key}-${index}`}
               className="insp-input insp-mono"
-              aria-label={`Condition ${index + 1} value`}
-              placeholder="{{ $json.field }}"
+              aria-label={`Condition ${index + 1} field or value`}
+              placeholder="{{ $json.email }}"
               value={condition.left}
               onChange={(event) =>
                 update(
@@ -370,8 +376,12 @@ function ConditionsEditor({
               autoCapitalize="off"
               autoCorrect="off"
             />
+            <label className="cond-caption" htmlFor={`cond-op-${field.key}-${index}`}>
+              Should be
+            </label>
             <div className="cond-op-row">
               <select
+                id={`cond-op-${field.key}-${index}`}
                 className="insp-select cond-op"
                 aria-label={`Condition ${index + 1} operator`}
                 value={condition.operator}
@@ -394,8 +404,8 @@ function ConditionsEditor({
               {!unary && (
                 <input
                   className="insp-input insp-mono cond-right"
-                  aria-label={`Condition ${index + 1} compare to`}
-                  placeholder="Value or {{ expression }}"
+                  aria-label={`Condition ${index + 1} compare with`}
+                  placeholder="Value, like active"
                   value={condition.right ?? ''}
                   onChange={(event) =>
                     update(
@@ -413,12 +423,14 @@ function ConditionsEditor({
           </div>
         );
       })}
+      <p className="cond-howto">
+        Example: Check this <code>{'{{ $json.status }}'}</code> · Should be · equals ·{' '}
+        <code>active</code>. Plain words and numbers work too.
+      </p>
       <button
         type="button"
         className="insp-add-btn"
-        onClick={() =>
-          update([...conditions, { left: '{{ $json.field }}', operator: 'equals', right: '' }])
-        }
+        onClick={() => update([...conditions, { left: '', operator: 'equals', right: '' }])}
       >
         <Plus size={14} aria-hidden="true" />
         Add condition

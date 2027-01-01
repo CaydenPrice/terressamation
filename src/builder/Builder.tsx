@@ -725,6 +725,9 @@ export function Builder() {
             { label: 'Duplicate selected steps', keys: [modKey, 'D'] },
             { label: 'Select multiple steps', keys: ['Shift', 'Click'] },
             { label: 'Box select steps', keys: ['Shift', 'Drag'] },
+            { label: 'Zoom in', keys: ['+'] },
+            { label: 'Zoom out', keys: ['-'] },
+            { label: 'Reset zoom to 100%', keys: ['0'] },
             { label: 'Delete selected steps or link', keys: ['Delete'] },
             { label: 'Open or close node library', keys: ['N'] },
             { label: 'Search nodes', keys: ['/'] },
@@ -743,7 +746,7 @@ export function Builder() {
         </div>
         <div className="shortcut-tip">
           <strong>Canvas basics</strong>
-          <p>Hold Shift and click or drag a box to select several steps. Drag from a port to connect steps. Scroll to zoom, drag the background to pan, and use the zoom controls to fit the whole flow.</p>
+          <p>Hold Shift and click or drag a box to select several steps. Drag from a port to connect steps. Scroll, pinch, or use the + and − buttons to zoom. Tap the percent button to reset to 100%, or use the fit button to show the whole flow.</p>
         </div>
       </Modal>
     </div>

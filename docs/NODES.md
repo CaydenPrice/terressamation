@@ -600,15 +600,17 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 **What it does.** Join two branches back together.
 
-**How it works.** Append mode joins input1 items then input2 items. Combine by position mode pairs items by index and merges their fields, with input2 winning on key clashes, until the longer input runs out.
+**How it works.** Append mode joins input1 items then input2 items. Combine by position mode pairs items by index and merges their fields, with input2 winning on key clashes, until the longer input runs out. Combine by matching field mode reads a key from each item, for example an ID or email, and joins only items with the same key; unmatched items from Input 1 stay as they are and unmatched items from Input 2 are added at the end.
 
-**In the code.** shared/catalog.ts defines inputs input1 and input2. server/engine.ts case "core.merge" reads inputByHandle and returns appended or index-combined items.
+**In the code.** shared/catalog.ts defines inputs input1 and input2 plus mode, key1, and key2. server/engine.ts case "core.merge" reads inputByHandle and returns appended, index-combined, or key-matched items.
 
 **Settings.**
 
 | Key | Label | Notes |
 | --- | --- | --- |
-| `mode` | How to join |  |
+| `mode` | How to join | Pick how items from the two inputs should meet. |
+| `key1` | Match Input 1 by | A field that identifies each record, like an email or ID. |
+| `key2` | Match Input 2 by | Use the same kind of value as Input 1 so records can pair up. |
 
 **Output.** main: merged items.
 
@@ -616,6 +618,7 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 - Use Append after two parallel branches.
 - Combine by position needs both branches to produce items in the same order.
+- Use Combine by matching field to join contacts or orders on an email or ID.
 
 ### Wait
 
@@ -801,7 +804,7 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 **What it does.** Send each item down a true or false path.
 
-**How it works.** Checks every item against the condition list. With Match set to AND every condition must pass; with OR one is enough. Matching items go to true and the rest go to false. Left and right values support expressions and operators such as equals, contains, gt, exists, and regex.
+**How it works.** Checks every item against the condition list. With Run this path when set to Every condition is true, all conditions must pass; with At least one condition is true, one is enough. Matching items go to true and the rest go to false. Left and right values support expressions and operators such as equals, contains, gt, exists, and regex.
 
 **In the code.** shared/catalog.ts defines combinator and conditions. server/engine.ts case "logic.if" calls evaluateConditions() (which calls evaluateCondition() and looseEquals()) per item and returns { true, false } outputs. The workflow runner only runs nodes connected to a handle that received items.
 
@@ -809,8 +812,8 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 | Key | Label | Notes |
 | --- | --- | --- |
-| `combinator` | Match |  |
-| `conditions` | Conditions | Values can be plain text, numbers, or expressions like {{ $json.score }}. |
+| `combinator` | Run this path when | Choose how the conditions below work together. |
+| `conditions` | Conditions | Example: check {{ $json.email }} contains @gmail.com. Values can be plain text, numbers, or {{ $json.field }}. |
 
 **Output.** true and false: two lists of items.
 
@@ -833,8 +836,8 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 | Key | Label | Notes |
 | --- | --- | --- |
-| `combinator` | Match |  |
-| `conditions` | Conditions | Values can be plain text, numbers, or expressions like {{ $json.score }}. |
+| `combinator` | Run this path when | Choose how the conditions below work together. |
+| `conditions` | Conditions | Example: check {{ $json.email }} contains @gmail.com. Values can be plain text, numbers, or {{ $json.field }}. |
 
 **Output.** kept and discarded: two lists of items.
 
@@ -849,7 +852,7 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 **What it does.** Route items to one of several cases.
 
-**How it works.** Compares the Value to check with each case value using loose equality. The first match wins; items that match no case go to fallback. Each case value is a full expression, so you can write a fixed word or a value from the item.
+**How it works.** Compares the Value to compare with each case value using loose equality. The first match wins; items that match no case go to fallback. Each case value is a full expression, so you can write a fixed word or a value from the item.
 
 **In the code.** server/engine.ts case "logic.switch" loops cases case1..case3 and pushes items to outputs case1, case2, case3, or fallback based on looseEquals().
 
@@ -857,10 +860,10 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 | Key | Label | Notes |
 | --- | --- | --- |
-| `value` | Value to check |  |
-| `case1` | Case 1 equals |  |
-| `case2` | Case 2 equals |  |
-| `case3` | Case 3 equals |  |
+| `value` | Value to compare | Usually a field from the previous step, like {{ $json.category }}. |
+| `case1` | Case 1 — send here if value equals | Text, a number, or {{ $json.field }}. Leave blank to skip this case. |
+| `case2` | Case 2 — send here if value equals | Text, a number, or {{ $json.field }}. Leave blank to skip this case. |
+| `case3` | Case 3 — send here if value equals | Text, a number, or {{ $json.field }}. Leave blank to skip this case. |
 
 **Output.** case1, case2, case3, and fallback lists.
 
@@ -868,6 +871,124 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 - Case values are expressions: use text for constants or {{ $json.x }} for dynamic values.
 - Leave a case blank if you do not need it.
+
+### Do Nothing
+
+`logic.noop` · Logic
+
+**What it does.** Let items pass through unchanged.
+
+**How it works.** Returns the incoming items exactly as they arrived. Use it as a placeholder on a branch, as a clean end point for a path, or while you plan the next step.
+
+**In the code.** server/engine.ts case "logic.noop" returns { main: inputItems }. shared/catalog.ts defines the node with one input and one output and no settings.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `none` | No settings needed | Items pass through unchanged. There is nothing to set. |
+
+**Output.** main: the same items, unchanged.
+
+**Tips.**
+
+- Use it to mark the end of a branch so the flow is easy to read.
+- Disabled nodes already pass items through, so this is best for an active step.
+
+### Random Chance
+
+`logic.chance` · Logic
+
+**What it does.** Send each item to one path by chance.
+
+**How it works.** Each item rolls a random number from 0 to 99. It goes to true when the roll is below the chance value and to false otherwise. A value of 0 sends every item to false and 100 sends every item to true. This is useful for A/B tests, samples, or adding a little randomness.
+
+**In the code.** server/engine.ts case "logic.chance" clamps percent to 0..100 and uses Math.random() per item to fill the true and false outputs.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `percent` | Chance of True (%) | Use 0 to 100. Each item rolls a random number and goes to True when it is below this value. |
+
+**Output.** true and false: two lists of items.
+
+**Tips.**
+
+- Set 50 for an even split, or 10 to send about one item in ten to the True path.
+- Runs are random, so repeated runs can split items differently.
+
+### Check for Errors
+
+`logic.errorCheck` · Logic
+
+**What it does.** Send failed items to one path and clean items to another.
+
+**How it works.** Checks an error field on each item. Items with an empty or missing value go to ok; items with any other value go to error. When an earlier step fails and its error handling is set to continue, it adds an error field to the items it passes on, so this node can separate them.
+
+**In the code.** server/engine.ts case "logic.errorCheck" reads the error field from item.json, checks it with isEmptyValue(), and returns error and ok outputs.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `field` | Error field | Items with a value in this field go to Has error. Steps set this field when they continue after a failure. |
+
+**Output.** error and ok: two lists of items.
+
+**Tips.**
+
+- Connect the Has error output to a Slack message or a cleanup step.
+- Change the error field if an earlier step uses a different field name.
+
+### Compare Lists
+
+`logic.compare` · Logic
+
+**What it does.** Find what is the same or different between two lists.
+
+**How it works.** Reads each list and builds a key for every item with the match fields. Items in Input 1 whose key also appears in Input 2 go to same. Items only in Input 1 go to onlyInFirst, and items only in Input 2 go to onlyInSecond. If both match fields are empty, the whole item JSON is the key. Values are compared as loose text, so the number 7 and the text 7 match.
+
+**In the code.** server/engine.ts case "logic.compare" uses inputByHandle.input1 and inputByHandle.input2, resolves key1 and key2 per item, builds key sets, and returns onlyInFirst, onlyInSecond, and same outputs.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `key1` | Match Input 1 by | A value that identifies each record, like an email or ID. Leave both match fields empty to compare whole items. |
+| `key2` | Match Input 2 by | Use the same kind of value as Input 1 so records can pair up. |
+
+**Output.** onlyInFirst, onlyInSecond, and same lists.
+
+**Tips.**
+
+- Use it to find new records, missing records, or overlaps between two sources.
+- Match on a stable value like an email address or order ID.
+- Connect just the outputs you need; unused outputs are ignored.
+
+### Wait Until Time
+
+`logic.waitUntil` · Logic
+
+**What it does.** Pause until a date and time, then continue.
+
+**How it works.** Reads the Wait until value as a date and time. If the time is in the future, the step sleeps until then and passes the items on. If the time has already passed, it continues at once. Choose a longest wait from 0 to 300 seconds; if the target is later than that, the step stops with a clear error so runs never hang for a long time. Tests can replace the sleep with a fake timer.
+
+**In the code.** server/engine.ts case "logic.waitUntil" resolves the until value, parses it with Date.parse(), checks the maxSeconds limit, uses state.options.sleep when provided or sleepReal(), and returns inputItems.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `until` | Wait until | A date and time like 2027-01-01T09:00:00Z, or a field that holds one. |
+| `maxSeconds` | Longest wait (seconds) | Use 0 to 300. The step stops with an error if the target time is later than this. |
+
+**Output.** main: the original input items after the wait.
+
+**Tips.**
+
+- Use it with a date field from an earlier step, like {{ $json.sendAt }}.
+- Keep waits short in editor tests. For hours or days, use a schedule trigger instead.
 
 ## Data
 

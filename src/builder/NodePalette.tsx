@@ -172,7 +172,7 @@ export function NodePalette({ open, onToggle, onAddNode, onOpenTemplates }: Node
               else event.currentTarget.blur();
             }
           }}
-          placeholder="Search nodes and actions"
+          placeholder="Search by task or name, like email"
           aria-label="Search nodes"
           spellCheck={false}
           autoComplete="off"
@@ -207,6 +207,11 @@ export function NodePalette({ open, onToggle, onAddNode, onOpenTemplates }: Node
       </div>
 
       <div className="palette-list">
+        <p className="palette-cat-help">
+          {category === 'all'
+            ? 'Tap a node to add it. It connects to the selected step when possible.'
+            : CATEGORY_META[category].description}
+        </p>
         {groups.length === 0 ? (
           <div className="palette-empty">
             <span className="palette-empty-icon" aria-hidden="true">
@@ -270,9 +275,9 @@ export function NodePalette({ open, onToggle, onAddNode, onOpenTemplates }: Node
       </div>
 
       <div className="palette-foot">
-        <span>Click to add</span>
+        <span>Click or tap to add</span>
         <span className="palette-foot-dot" aria-hidden="true" />
-        <span>Drag onto canvas</span>
+        <span className="palette-foot-drag">Drag onto canvas</span>
       </div>
     </aside>
   );

@@ -956,6 +956,59 @@ function exportNodeSpec(node: WorkflowNode): ExportSpec {
       };
     }
 
+    case 'logic.noop':
+      return {
+        type: 'n8n-nodes-base.noOp',
+        typeVersion: 1,
+        parameters: {},
+        hint: 'Terressamation Do Nothing exported as the n8n No Operation node.',
+      };
+
+    case 'logic.chance':
+      return {
+        type: 'n8n-nodes-base.noOp',
+        typeVersion: 1,
+        parameters: {},
+        hint: 'Terressamation Random Chance has no direct n8n export yet. Recreate the random split with an n8n Code or IF node, or keep the file in Terressamation.',
+      };
+
+    case 'logic.errorCheck': {
+      const field = str(c.field, 'error').trim() || 'error';
+      return {
+        type: 'n8n-nodes-base.if',
+        typeVersion: 2.2,
+        parameters: {
+          conditions: conditionsToN8n({
+            combinator: 'AND',
+            conditions: [{ left: `{{ $json.${field} }}`, operator: 'exists' }],
+          }),
+        },
+        hint: 'Terressamation Check for Errors exported as an n8n IF node that checks whether the error field exists. Check the condition in n8n.',
+      };
+    }
+
+    case 'logic.compare': {
+      const key1 = n8nFieldExpr(str(c.key1, '{{ $json.id }}'));
+      const key2 = n8nFieldExpr(str(c.key2, '{{ $json.id }}'));
+      return {
+        type: 'n8n-nodes-base.compareDatasets',
+        typeVersion: 2,
+        parameters: { mode: 'keepEverything', options: {} },
+        hint: `Terressamation Compare Lists exported as the n8n Compare Datasets node. Set the match fields to ${key1} and ${key2} in n8n and check which outputs you need.`,
+      };
+    }
+
+    case 'logic.waitUntil':
+      return {
+        type: 'n8n-nodes-base.wait',
+        typeVersion: 1.1,
+        parameters: {
+          resume: 'specificTime',
+          dateTime: toN8nExpr(str(c.until, '{{ $json.sendAt }}')),
+        },
+        hint: 'Terressamation Wait Until Time exported as the n8n Wait node set to resume at a time. Check the date field and the longest wait in n8n.',
+      };
+
     case 'core.http':
       return {
         type: 'n8n-nodes-base.httpRequest',
@@ -1431,6 +1484,7 @@ const N8N_TYPE_MAP: Record<string, string> = {
   if: 'logic.if',
   filter: 'logic.filter',
   switch: 'logic.switch',
+  comparedatasets: 'logic.compare',
   splitout: 'core.splitOut',
   aggregate: 'core.aggregate',
   limit: 'core.limit',

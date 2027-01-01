@@ -247,12 +247,68 @@ const DOC_TEXT: Record<string, NodeDocText> = {
     group: 'Logic',
     summary: 'Route items to one of several cases.',
     howItWorks:
-      'Compares the Value to check with each case value using loose equality. The first match wins; items that match no case go to fallback. Each case value is a full expression, so you can write a fixed word or a value from the item.',
+      'Compares the Value to compare with each case value using loose equality. The first match wins; items that match no case go to fallback. Each case value is a full expression, so you can write a fixed word or a value from the item.',
     code:
       'server/engine.ts case "logic.switch" loops cases case1..case3 and pushes items to outputs case1, case2, case3, or fallback based on looseEquals().',
     outputs: 'case1, case2, case3, and fallback lists.',
     tips: ['Case values are expressions: use text for constants or {{ $json.x }} for dynamic values.', 'Leave a case blank if you do not need it.'],
     keywords: ['switch', 'case', 'route', 'branch', 'logic'],
+  },
+  'logic.noop': {
+    group: 'Logic',
+    summary: 'Let items pass through unchanged.',
+    howItWorks:
+      'Returns the incoming items exactly as they arrived. Use it as a placeholder on a branch, as a clean end point for a path, or while you plan the next step.',
+    code:
+      'server/engine.ts case "logic.noop" returns { main: inputItems }. shared/catalog.ts defines the node with one input and one output and no settings.',
+    outputs: 'main: the same items, unchanged.',
+    extraFields: [{ key: 'none', label: 'No settings needed', description: 'Items pass through unchanged. There is nothing to set.' }],
+    tips: ['Use it to mark the end of a branch so the flow is easy to read.', 'Disabled nodes already pass items through, so this is best for an active step.'],
+    keywords: ['noop', 'pass', 'nothing', 'continue', 'placeholder', 'end', 'logic'],
+  },
+  'logic.chance': {
+    group: 'Logic',
+    summary: 'Send each item to one path by chance.',
+    howItWorks:
+      'Each item rolls a random number from 0 to 99. It goes to true when the roll is below the chance value and to false otherwise. A value of 0 sends every item to false and 100 sends every item to true. This is useful for A/B tests, samples, or adding a little randomness.',
+    code:
+      'server/engine.ts case "logic.chance" clamps percent to 0..100 and uses Math.random() per item to fill the true and false outputs.',
+    outputs: 'true and false: two lists of items.',
+    tips: ['Set 50 for an even split, or 10 to send about one item in ten to the True path.', 'Runs are random, so repeated runs can split items differently.'],
+    keywords: ['random', 'chance', 'ab', 'split', 'percent', '50/50', 'test', 'logic'],
+  },
+  'logic.errorCheck': {
+    group: 'Logic',
+    summary: 'Send failed items to one path and clean items to another.',
+    howItWorks:
+      'Checks an error field on each item. Items with an empty or missing value go to ok; items with any other value go to error. When an earlier step fails and its error handling is set to continue, it adds an error field to the items it passes on, so this node can separate them.',
+    code:
+      'server/engine.ts case "logic.errorCheck" reads the error field from item.json, checks it with isEmptyValue(), and returns error and ok outputs.',
+    outputs: 'error and ok: two lists of items.',
+    tips: ['Connect the Has error output to a Slack message or a cleanup step.', 'Change the error field if an earlier step uses a different field name.'],
+    keywords: ['error', 'catch', 'failed', 'try', 'ok', 'success', 'logic'],
+  },
+  'logic.compare': {
+    group: 'Logic',
+    summary: 'Find what is the same or different between two lists.',
+    howItWorks:
+      'Reads each list and builds a key for every item with the match fields. Items in Input 1 whose key also appears in Input 2 go to same. Items only in Input 1 go to onlyInFirst, and items only in Input 2 go to onlyInSecond. If both match fields are empty, the whole item JSON is the key. Values are compared as loose text, so the number 7 and the text 7 match.',
+    code:
+      'server/engine.ts case "logic.compare" uses inputByHandle.input1 and inputByHandle.input2, resolves key1 and key2 per item, builds key sets, and returns onlyInFirst, onlyInSecond, and same outputs.',
+    outputs: 'onlyInFirst, onlyInSecond, and same lists.',
+    tips: ['Use it to find new records, missing records, or overlaps between two sources.', 'Match on a stable value like an email address or order ID.', 'Connect just the outputs you need; unused outputs are ignored.'],
+    keywords: ['compare', 'diff', 'difference', 'match', 'missing', 'duplicate', 'lists', 'logic'],
+  },
+  'logic.waitUntil': {
+    group: 'Logic',
+    summary: 'Pause until a date and time, then continue.',
+    howItWorks:
+      'Reads the Wait until value as a date and time. If the time is in the future, the step sleeps until then and passes the items on. If the time has already passed, it continues at once. Choose a longest wait from 0 to 300 seconds; if the target is later than that, the step stops with a clear error so runs never hang for a long time. Tests can replace the sleep with a fake timer.',
+    code:
+      'server/engine.ts case "logic.waitUntil" resolves the until value, parses it with Date.parse(), checks the maxSeconds limit, uses state.options.sleep when provided or sleepReal(), and returns inputItems.',
+    outputs: 'main: the original input items after the wait.',
+    tips: ['Use it with a date field from an earlier step, like {{ $json.sendAt }}.', 'Keep waits short in editor tests. For hours or days, use a schedule trigger instead.'],
+    keywords: ['wait', 'until', 'delay', 'schedule', 'time', 'later', 'sleep', 'logic'],
   },
 
   /* --------------------------------- Core --------------------------------- */
@@ -469,12 +525,12 @@ const DOC_TEXT: Record<string, NodeDocText> = {
     group: 'Core',
     summary: 'Join two branches back together.',
     howItWorks:
-      'Append mode joins input1 items then input2 items. Combine by position mode pairs items by index and merges their fields, with input2 winning on key clashes, until the longer input runs out.',
+      'Append mode joins input1 items then input2 items. Combine by position mode pairs items by index and merges their fields, with input2 winning on key clashes, until the longer input runs out. Combine by matching field mode reads a key from each item, for example an ID or email, and joins only items with the same key; unmatched items from Input 1 stay as they are and unmatched items from Input 2 are added at the end.',
     code:
-      'shared/catalog.ts defines inputs input1 and input2. server/engine.ts case "core.merge" reads inputByHandle and returns appended or index-combined items.',
+      'shared/catalog.ts defines inputs input1 and input2 plus mode, key1, and key2. server/engine.ts case "core.merge" reads inputByHandle and returns appended, index-combined, or key-matched items.',
     outputs: 'main: merged items.',
-    tips: ['Use Append after two parallel branches.', 'Combine by position needs both branches to produce items in the same order.'],
-    keywords: ['merge', 'join', 'combine', 'append', 'union'],
+    tips: ['Use Append after two parallel branches.', 'Combine by position needs both branches to produce items in the same order.', 'Use Combine by matching field to join contacts or orders on an email or ID.'],
+    keywords: ['merge', 'join', 'combine', 'append', 'union', 'match', 'key'],
   },
   'core.wait': {
     group: 'Core',

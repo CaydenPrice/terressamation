@@ -353,6 +353,8 @@ describe('n8n export', () => {
       'core.file',
       'core.gzip',
       'core.rss',
+      'logic.noop',
+      'logic.chance',
     ]);
     const nodes = NODE_TYPES.map((def, index) =>
       node(`n${index}`, def.type, def.label, { x: index * 20, y: index * 10 }),

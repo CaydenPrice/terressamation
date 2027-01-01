@@ -24,6 +24,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { CATEGORY_META, getNodeDefFor, getNodeType, providerLabel } from '../../shared/catalog';
+import { getNodeDoc } from '../../shared/node-docs';
 import { supportsModelDiscovery } from '../../shared/ai-models';
 import { isValidTimeZone } from '../../shared/schedule';
 import { COMMON_WORKFLOW_LOCALES, parseWorkflowLocaleSetting } from '../../shared/locale';
@@ -954,6 +955,7 @@ export function Inspector({
   }
 
   const def = getNodeDefFor(node);
+  const nodeDoc = getNodeDoc(node.type);
   const categoryMeta = def ? CATEGORY_META[def.category] : null;
   const accent = def?.accent ?? 'ink';
   const config = node.config ?? {};
@@ -1108,6 +1110,22 @@ export function Inspector({
       >
         {tab === 'setup' ? (
           <>
+            {nodeDoc && (
+              <details className="insp-easy">
+                <summary>What does this step do?</summary>
+                <p className="insp-easy-summary">{nodeDoc.summary}</p>
+                <p>{nodeDoc.howItWorks}</p>
+                {nodeDoc.tips?.slice(0, 2).map((tip) => (
+                  <p key={tip} className="insp-easy-tip">
+                    <strong>Tip:</strong> {tip}
+                  </p>
+                ))}
+                <Link className="insp-easy-link" to="/documentation" onClick={onClose}>
+                  Read the full guide
+                </Link>
+              </details>
+            )}
+
             {node.type === 'trigger.webhook' && <WebhookEndpoint node={node} active={workflow.active} />}
             {(node.type === 'trigger.form' || node.type === 'trigger.chat') && (
               <PublicTriggerCard node={node} active={workflow.active} />
@@ -1182,7 +1200,7 @@ export function Inspector({
                 <div className="insp-hint">
                   <Info size={14} aria-hidden="true" />
                   <div>
-                    <strong>Output</strong>
+                    <strong>What comes out</strong>
                     {def.outputHint}
                   </div>
                 </div>

@@ -2021,6 +2021,94 @@ async function executeNode(state: RunState): Promise<ItemsByHandle> {
       return outputs;
     }
 
+    case 'logic.noop':
+      return { main: inputItems };
+
+    case 'logic.chance': {
+      const rawPercent = cfgNumber(state, 'percent', 50);
+      const percent = Number.isFinite(rawPercent) ? Math.min(100, Math.max(0, rawPercent)) : 50;
+      const trueItems: Item[] = [];
+      const falseItems: Item[] = [];
+      for (const item of inputItems) {
+        if (Math.random() * 100 < percent) trueItems.push(item);
+        else falseItems.push(item);
+      }
+      return { true: trueItems, false: falseItems };
+    }
+
+    case 'logic.errorCheck': {
+      const field = cfgString(state, 'field', 'error').trim() || 'error';
+      const errorItems: Item[] = [];
+      const okItems: Item[] = [];
+      for (const item of inputItems) {
+        if (isEmptyValue(item.json[field])) okItems.push(item);
+        else errorItems.push(item);
+      }
+      return { error: errorItems, ok: okItems };
+    }
+
+    case 'logic.compare': {
+      const input1 = inputByHandle.input1 ?? [];
+      const input2 = inputByHandle.input2 ?? [];
+      const key1Raw = cfgString(state, 'key1', '').trim();
+      const key2Raw = cfgString(state, 'key2', '').trim();
+      const wholeItem = !key1Raw && !key2Raw;
+      const keyText = (value: unknown) =>
+        value === undefined || value === null
+          ? ''
+          : typeof value === 'object'
+            ? JSON.stringify(value)
+            : String(value).trim();
+      const keyOf = (item: Item, index: number, raw: string) => {
+        if (wholeItem) return keyText(item.json);
+        return keyText(resolveValue(raw, ctxFor(state, item, index)));
+      };
+      const useKey1 = key1Raw || key2Raw;
+      const useKey2 = key2Raw || key1Raw;
+      const secondKeys = new Set(input2.map((item, index) => keyOf(item, index, useKey2)));
+      const firstKeys = new Set<string>();
+      const onlyInFirst: Item[] = [];
+      const same: Item[] = [];
+      input1.forEach((item, index) => {
+        const key = keyOf(item, index, useKey1);
+        firstKeys.add(key);
+        if (secondKeys.has(key)) same.push(item);
+        else onlyInFirst.push(item);
+      });
+      const onlyInSecond = input2.filter(
+        (item, index) => !firstKeys.has(keyOf(item, index, useKey2)),
+      );
+      return { onlyInFirst, onlyInSecond, same };
+    }
+
+    case 'logic.waitUntil': {
+      const untilRaw = configValue(state, 'until') ?? '';
+      const item = inputItems[0] ?? { json: {} };
+      const text = resolveText(untilRaw, ctxFor(state, item, 0)).trim();
+      if (!text) {
+        throw new Error('Wait Until needs a date and time. Type one in "Wait until" or pass a field.');
+      }
+      const target = Date.parse(text);
+      if (Number.isNaN(target)) {
+        throw new Error(
+          `Wait Until could not read a time from "${text}". Use a date like 2027-01-01T09:00:00Z.`,
+        );
+      }
+      const rawMax = cfgNumber(state, 'maxSeconds', 60);
+      const maxSeconds = Number.isFinite(rawMax) ? Math.min(300, Math.max(0, rawMax)) : 60;
+      const ms = target - Date.now();
+      if (ms > maxSeconds * 1000) {
+        throw new Error(
+          `Wait Until target is about ${Math.ceil(ms / 1000)} seconds away. The longest wait is ${maxSeconds} seconds.`,
+        );
+      }
+      if (ms > 0) {
+        const wait = state.options.sleep ?? sleepReal;
+        await wait(ms);
+      }
+      return { main: inputItems };
+    }
+
     case 'core.set': {
       const includeOther = cfgBool(state, 'includeOtherFields', true);
       let rawFields: unknown = configValue(state, 'fields');
@@ -2435,7 +2523,38 @@ async function executeNode(state: RunState): Promise<ItemsByHandle> {
         }
         return { main: output };
       }
-      throw new Error(`Unknown Merge mode "${mode}". Use append or combineByPosition.`);
+      if (mode === 'combineByKey') {
+        const key1Raw = cfgString(state, 'key1', '{{ $json.id }}');
+        const key2Raw = cfgString(state, 'key2', '{{ $json.id }}');
+        const keyText = (value: unknown) =>
+          value === undefined || value === null
+            ? ''
+            : typeof value === 'object'
+              ? JSON.stringify(value)
+              : String(value).trim();
+        const rightByKey = new Map<string, Item[]>();
+        input2.forEach((item, index) => {
+          const key = keyText(resolveValue(key2Raw, ctxFor(state, item, index)));
+          rightByKey.set(key, [...(rightByKey.get(key) ?? []), item]);
+        });
+        const used = new Set<Item>();
+        const output: Item[] = [];
+        input1.forEach((item, index) => {
+          const key = keyText(resolveValue(key1Raw, ctxFor(state, item, index)));
+          const match = (rightByKey.get(key) ?? []).find((candidate) => !used.has(candidate));
+          if (match) {
+            used.add(match);
+            output.push({ json: { ...item.json, ...match.json } });
+          } else {
+            output.push({ json: { ...item.json } });
+          }
+        });
+        for (const item of input2) {
+          if (!used.has(item)) output.push({ json: { ...item.json } });
+        }
+        return { main: output };
+      }
+      throw new Error(`Unknown Merge mode "${mode}". Use append, combineByPosition, or combineByKey.`);
     }
 
     case 'core.wait': {

@@ -13,6 +13,7 @@ import {
   Keyboard,
   ListChecks,
   LoaderCircle,
+  MoreHorizontal,
   Play,
   Redo2,
   RotateCcw,
@@ -126,6 +127,8 @@ export function BuilderTopbar({
   const [publishConfirmOpen, setPublishConfirmOpen] = useState(false);
   const lintWrapRef = useRef<HTMLDivElement>(null);
   const [testCasesOpen, setTestCasesOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreWrapRef = useRef<HTMLDivElement>(null);
   const workflows = useAppStore((state) => state.workflows);
   const loadWorkflows = useAppStore((state) => state.loadWorkflows);
 
@@ -147,6 +150,7 @@ export function BuilderTopbar({
     setVersionsOpen(false);
     setLintOpen(false);
     setPublishConfirmOpen(false);
+    setMoreOpen(false);
     setRuns([]);
     setHistoryError(null);
     setVersions([]);
@@ -346,6 +350,24 @@ export function BuilderTopbar({
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [exportOpen]);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (moreWrapRef.current && !moreWrapRef.current.contains(event.target as Node)) {
+        setMoreOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMoreOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [moreOpen]);
 
   useEffect(() => {
     if (!historyOpen) return;
@@ -840,6 +862,133 @@ export function BuilderTopbar({
         >
           <Keyboard size={16} />
         </button>
+
+        <div className="tb-more-wrap" ref={moreWrapRef}>
+          <button
+            type="button"
+            className={`tb-icon-btn tb-more-btn${moreOpen ? ' is-active' : ''}`}
+            onClick={() => {
+              setMoreOpen((open) => !open);
+              setExportOpen(false);
+              setHistoryOpen(false);
+              setVersionsOpen(false);
+              setLintOpen(false);
+            }}
+            aria-label="More actions"
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
+            title="More actions"
+          >
+            <MoreHorizontal size={18} />
+          </button>
+          {moreOpen && (
+            <>
+              <div className="tb-more-backdrop" onClick={() => setMoreOpen(false)} aria-hidden="true" />
+              <div className="tb-more-sheet" role="menu" aria-label="More actions">
+                <div className="tb-more-row">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="tb-more-item"
+                    disabled={!canUndo}
+                    onClick={() => {
+                      setMoreOpen(false);
+                      onUndo();
+                    }}
+                  >
+                    <Undo2 size={16} aria-hidden="true" />
+                    Undo
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="tb-more-item"
+                    disabled={!canRedo}
+                    onClick={() => {
+                      setMoreOpen(false);
+                      onRedo();
+                    }}
+                  >
+                    <Redo2 size={16} aria-hidden="true" />
+                    Redo
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="tb-more-item"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setExportOpen(true);
+                  }}
+                >
+                  <Download size={16} aria-hidden="true" />
+                  Import or export
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="tb-more-item"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    void toggleHistory();
+                  }}
+                >
+                  <History size={16} aria-hidden="true" />
+                  Run history
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="tb-more-item"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    void toggleVersions();
+                  }}
+                >
+                  <RotateCcw size={16} aria-hidden="true" />
+                  Versions
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="tb-more-item"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setLintOpen(true);
+                  }}
+                >
+                  <ListChecks size={16} aria-hidden="true" />
+                  Checks{lintBadgeCount > 0 ? ` (${lintBadgeCount})` : ''}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="tb-more-item"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    setTestCasesOpen(true);
+                  }}
+                >
+                  <FlaskConical size={16} aria-hidden="true" />
+                  Test cases
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="tb-more-item"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    onShowShortcuts();
+                  }}
+                >
+                  <Keyboard size={16} aria-hidden="true" />
+                  Keyboard shortcuts
+                </button>
+              </div>
+            </>
+          )}
+        </div>
 
         <button
           type="button"
