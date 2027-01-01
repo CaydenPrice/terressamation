@@ -2,6 +2,7 @@ import type { Item } from '../shared/types';
 import type { IntegrationDef, IntegrationOperation } from '../shared/integrations/index';
 import { resolveText } from './expression';
 import { integrationContext, toBase64 } from './integrations';
+import { fetchOutboundText, OutboundError, redactUrl } from './outbound';
 import type { RunState } from './engine';
 
 interface DavResult {
@@ -27,6 +28,39 @@ function decodeXml(text: string): string {
     .replace(/&amp;/g, '&');
 }
 
+const ICLOUD_DOMAIN_SUFFIX = '.icloud.com';
+
+/**
+ * iCloud Calendar sends an Apple ID app-specific password with every request.
+ * Never contact any host outside icloud.com, over plain http, or with userinfo.
+ */
+function assertIcloudUrl(url: URL): void {
+  if (url.protocol !== 'https:') {
+    throw new Error('iCloud Calendar only sends requests over https:// to icloud.com.');
+  }
+  if (url.username || url.password) {
+    throw new Error('iCloud Calendar URLs cannot include a username or password.');
+  }
+  if (url.port && url.port !== '443') {
+    throw new Error('iCloud Calendar only uses the standard https:// port on icloud.com.');
+  }
+  const host = url.hostname.toLowerCase().replace(/\.+$/, '');
+  if (!host.endsWith(ICLOUD_DOMAIN_SUFFIX)) {
+    throw new Error(`iCloud Calendar only sends requests to icloud.com. Refusing to contact "${redactUrl(url)}".`);
+  }
+}
+
+function resolveIcloudUrl(raw: string, base: string, label: string): string {
+  let url: URL;
+  try {
+    url = new URL(raw, base);
+  } catch {
+    throw new Error(`iCloud Calendar returned an invalid ${label}.`);
+  }
+  assertIcloudUrl(url);
+  return url.toString();
+}
+
 async function davRequest(
   state: RunState,
   url: string,
@@ -35,22 +69,22 @@ async function davRequest(
   body: string | undefined,
   label: string,
 ): Promise<DavResult> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 30_000);
-  (timer as { unref?: () => void }).unref?.();
-  let response: Response;
   try {
-    const init: RequestInit = { method, headers, signal: controller.signal };
+    const init: RequestInit = { method, headers };
     if (body !== undefined) init.body = body;
-    response = await state.fetchImpl(url, init);
+    const result = await fetchOutboundText(state.fetchImpl, url, init, {
+      timeoutMs: 30_000,
+      timeoutMessage: `${label} timed out after 30s.`,
+      validateUrl: assertIcloudUrl,
+    });
+    return { ok: result.ok, status: result.status, statusText: result.statusText ?? '', text: result.text };
   } catch (err) {
-    if (controller.signal.aborted) throw new Error(`${label} timed out after 30s.`);
+    if (err instanceof OutboundError) {
+      if (err.kind === 'timeout' || err.kind === 'blocked') throw new Error(err.message);
+      throw new Error(`${label} request failed: ${err.message}`);
+    }
     throw new Error(`${label} request failed: ${err instanceof Error ? err.message : String(err)}`);
-  } finally {
-    clearTimeout(timer);
   }
-  const text = await response.text();
-  return { ok: response.ok, status: response.status, statusText: response.statusText ?? '', text };
 }
 
 function basicAuth(state: RunState, ctx: ReturnType<typeof integrationContext>, def: IntegrationDef): string {
@@ -126,14 +160,14 @@ async function discoverCalendars(
   }
   const principalHref = extractHref(principalRes.text, 'current-user-principal');
   if (!principalHref) throw new Error('iCloud Calendar could not find your account principal. Try again in a moment.');
-  const principalUrl = new URL(principalHref, base).toString();
+  const principalUrl = resolveIcloudUrl(principalHref, base, 'account principal URL');
 
   const homeBody = '<?xml version="1.0" encoding="UTF-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:calendar-home-set/></d:prop></d:propfind>';
   const homeRes = await davRequest(state, principalUrl, 'PROPFIND', { ...xmlHeaders, Depth: '0' }, homeBody, 'iCloud Calendar discovery');
   if (!homeRes.ok) throw new Error(`iCloud Calendar discovery failed (HTTP ${homeRes.status}): ${clip(homeRes.text)}`);
   const homeHref = extractHref(homeRes.text, 'calendar-home-set');
   if (!homeHref) throw new Error('iCloud Calendar could not find your calendar home URL.');
-  const homeUrl = new URL(homeHref, principalUrl).toString();
+  const homeUrl = resolveIcloudUrl(homeHref, principalUrl, 'calendar home URL');
 
   const listBody =
     '<?xml version="1.0" encoding="UTF-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:displayname/></d:prop></d:propfind>';
@@ -148,7 +182,7 @@ async function discoverCalendars(
     if (/\/(inbox|outbox|notification)\/?$/i.test(href)) continue;
     const nameMatch = /<(?:\w+:)?displayname[^>]*>([\s\S]*?)<\/(?:\w+:)?displayname>/i.exec(chunk);
     const name = nameMatch ? decodeXml(nameMatch[1].trim()) : href;
-    const url = new URL(href.endsWith('/') ? href : `${href}/`, homeUrl).toString();
+    const url = resolveIcloudUrl(href.endsWith('/') ? href : `${href}/`, homeUrl, 'calendar URL');
     calendars.push({ url, name: name || 'Calendar' });
   }
   return calendars;
@@ -234,8 +268,16 @@ function buildEventIcs(input: {
 function eventUrlFor(raw: string, base: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return '';
-  const url = new URL(trimmed, base);
-  if (!/^https?:$/.test(url.protocol)) throw new Error('iCloud Calendar event URL must start with https://.');
+  let url: URL;
+  try {
+    url = new URL(trimmed, base);
+  } catch {
+    throw new Error('iCloud Calendar event URL is not valid. Use the Event URL from List events.');
+  }
+  if (url.protocol !== 'https:') {
+    throw new Error('iCloud Calendar event URL must start with https:// and use an icloud.com host.');
+  }
+  assertIcloudUrl(url);
   return url.toString();
 }
 
@@ -286,7 +328,7 @@ export async function executeIcloudCalendar(state: RunState, def: IntegrationDef
         const blocks = ics.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT/g) ?? [];
         for (const block of blocks) {
           const props = parseEventBlock(block);
-          const eventUrl = new URL(decodeXml(href), calendar.url).toString();
+          const eventUrl = resolveIcloudUrl(decodeXml(href), calendar.url, 'event URL');
           events.push({
             json: {
               uid: icsUnescape(props.UID ?? ''),

@@ -1,4 +1,5 @@
 import type { ChatMessage, ChatRequest, ChatResult } from '../shared/types';
+import { fetchOutboundText, OutboundError, redactUrl, type OutboundFetchResult } from './outbound';
 
 export const DEFAULT_OLLAMA_URL = 'http://127.0.0.1:11434';
 export const DEFAULT_OLLAMA_MODEL = 'gemma4:e2b';
@@ -42,26 +43,12 @@ function contentToText(content: unknown): string {
   return String(content);
 }
 
-async function fetchWithTimeout(
-  fetchImpl: typeof fetch,
-  url: string,
-  init: RequestInit,
-  timeoutMs: number,
-  label: string,
-): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  (timer as { unref?: () => void }).unref?.();
-  try {
-    return await fetchImpl(url, { ...init, signal: controller.signal });
-  } catch (err) {
-    if (controller.signal.aborted) {
-      throw new Error(`${label} timed out after ${Math.round(timeoutMs / 1000)}s. Try again or pick a smaller model.`);
-    }
-    throw err;
-  } finally {
-    clearTimeout(timer);
-  }
+function isDirectOutboundFailure(err: unknown): err is OutboundError {
+  return err instanceof OutboundError && err.kind !== 'network';
+}
+
+function timeoutMessage(label: string, timeoutMs: number): string {
+  return `${label} timed out after ${Math.round(timeoutMs / 1000)}s. Try again or pick a smaller model.`;
 }
 
 function demoReply(messages: ChatMessage[]): string {
@@ -79,11 +66,11 @@ async function callOllama(request: ChatRequest, fetchImpl: typeof fetch): Promis
   else if (base.endsWith('/v1')) base = base.slice(0, -'/v1'.length);
   const model = request.model?.trim() || envValue('OLLAMA_MODEL') || DEFAULT_OLLAMA_MODEL;
   const temperature = Number.isFinite(request.temperature) ? Number(request.temperature) : 0.4;
-  const label = `Ollama at ${base}`;
+  const label = `Ollama at ${redactUrl(base)}`;
 
-  let response: Response;
+  let result: OutboundFetchResult;
   try {
-    response = await fetchWithTimeout(
+    result = await fetchOutboundText(
       fetchImpl,
       `${base}/api/chat`,
       {
@@ -96,22 +83,21 @@ async function callOllama(request: ChatRequest, fetchImpl: typeof fetch): Promis
           options: { temperature },
         }),
       },
-      120_000,
-      label,
+      { timeoutMs: 120_000, timeoutMessage: timeoutMessage(label, 120_000) },
     );
   } catch (err) {
-    if (err instanceof Error && /timed out/.test(err.message)) throw err;
+    if (isDirectOutboundFailure(err)) throw new Error(err.message);
     throw new Error(
       `Cannot reach ${label}. Start Ollama, then run: ollama pull ${model}. (${errorText(err)})`,
     );
   }
 
-  const text = await response.text();
-  if (!response.ok) {
-    if (response.status === 404) {
+  const text = result.text;
+  if (!result.ok) {
+    if (result.status === 404) {
       throw new Error(`Ollama model "${model}" is not installed. Run: ollama pull ${model}. (${clip(text)})`);
     }
-    throw new Error(`Ollama request failed (HTTP ${response.status}): ${clip(text) || response.statusText}`);
+    throw new Error(`Ollama request failed (HTTP ${result.status}): ${clip(text) || result.statusText}`);
   }
   let data: unknown;
   try {
@@ -138,18 +124,22 @@ async function callOpenAiCompatible(
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
 
+    const displayBase = redactUrl(base);
     if (!model || model.toLowerCase() === 'auto') {
-      let listResponse: Response;
+      let listResult: OutboundFetchResult;
       try {
-        listResponse = await fetchWithTimeout(fetchImpl, `${base}/models`, { headers }, 25_000, 'AI Horde');
+        listResult = await fetchOutboundText(fetchImpl, `${base}/models`, { headers }, {
+          timeoutMs: 25_000,
+          timeoutMessage: timeoutMessage('AI Horde', 25_000),
+        });
       } catch (err) {
-        if (err instanceof Error && /timed out/.test(err.message)) throw err;
-        throw new Error(`Cannot reach AI Horde at ${base}. Connect Ollama for a reliable local model. (${errorText(err)})`);
+        if (isDirectOutboundFailure(err)) throw new Error(err.message);
+        throw new Error(`Cannot reach AI Horde at ${displayBase}. Connect Ollama for a reliable local model. (${errorText(err)})`);
       }
-      const listText = await listResponse.text();
-      if (!listResponse.ok) {
+      const listText = listResult.text;
+      if (!listResult.ok) {
         throw new Error(
-          `AI Horde could not list models (HTTP ${listResponse.status}). Try again, or connect Ollama for a reliable local model.`,
+          `AI Horde could not list models (HTTP ${listResult.status}). Try again, or connect Ollama for a reliable local model.`,
         );
       }
       let listData: unknown;
@@ -174,9 +164,9 @@ async function callOpenAiCompatible(
       }
     }
 
-    let response: Response;
+    let result: OutboundFetchResult;
     try {
-      response = await fetchWithTimeout(
+      result = await fetchOutboundText(
         fetchImpl,
         `${base}/chat/completions`,
         {
@@ -188,19 +178,18 @@ async function callOpenAiCompatible(
             temperature: Number.isFinite(request.temperature) ? Number(request.temperature) : 0.4,
           }),
         },
-        120_000,
-        'AI Horde',
+        { timeoutMs: 120_000, timeoutMessage: timeoutMessage('AI Horde', 120_000) },
       );
     } catch (err) {
-      if (err instanceof Error && /timed out/.test(err.message)) throw err;
-      throw new Error(`Cannot reach AI Horde at ${base}. Try again, or connect Ollama for a local model. (${errorText(err)})`);
+      if (isDirectOutboundFailure(err)) throw new Error(err.message);
+      throw new Error(`Cannot reach AI Horde at ${displayBase}. Try again, or connect Ollama for a local model. (${errorText(err)})`);
     }
-    const text = await response.text();
-    if (!response.ok) {
-      if (response.status === 429) {
+    const text = result.text;
+    if (!result.ok) {
+      if (result.status === 429) {
         throw new Error('AI Horde is busy right now (HTTP 429). Wait a moment and try again, or connect Ollama for a local model.');
       }
-      throw new Error(`AI Horde request failed (HTTP ${response.status}): ${clip(text) || response.statusText}`);
+      throw new Error(`AI Horde request failed (HTTP ${result.status}): ${clip(text) || result.statusText}`);
     }
     let data: unknown;
     try {
@@ -229,11 +218,12 @@ async function callOpenAiCompatible(
     'Content-Type': 'application/json',
     Authorization: `Bearer ${apiKey}`,
   };
-  const label = `the AI provider at ${base}`;
+  const displayBase = redactUrl(base);
+  const label = `the AI provider at ${displayBase}`;
 
-  let response: Response;
+  let result: OutboundFetchResult;
   try {
-    response = await fetchWithTimeout(
+    result = await fetchOutboundText(
       fetchImpl,
       `${base}/chat/completions`,
       {
@@ -245,31 +235,30 @@ async function callOpenAiCompatible(
           temperature: Number.isFinite(request.temperature) ? Number(request.temperature) : 0.4,
         }),
       },
-      120_000,
-      label,
+      { timeoutMs: 120_000, timeoutMessage: timeoutMessage(label, 120_000) },
     );
   } catch (err) {
-    if (err instanceof Error && /timed out/.test(err.message)) throw err;
+    if (isDirectOutboundFailure(err)) throw new Error(err.message);
     throw new Error(`Cannot reach ${label}. Check the base URL and your network. (${errorText(err)})`);
   }
-  const text = await response.text();
-  if (!response.ok) {
-    if (response.status === 401 || response.status === 403) {
+  const text = result.text;
+  if (!result.ok) {
+    if (result.status === 401 || result.status === 403) {
       throw new Error(
-        `The AI provider rejected the API key (HTTP ${response.status}). Check the connection under Connections.`,
+        `The AI provider rejected the API key (HTTP ${result.status}). Check the connection under Connections.`,
       );
     }
-    if (response.status === 429) {
+    if (result.status === 429) {
       throw new Error(
         `The AI provider's rate limit was reached (HTTP 429). Wait a moment, try a smaller model, or use Ollama locally.`,
       );
     }
-    if (response.status === 404) {
+    if (result.status === 404) {
       throw new Error(
-        `Model "${model}" was not found at ${base}. Check the model name and base URL. (${clip(text)})`,
+        `Model "${model}" was not found at ${displayBase}. Check the model name and base URL. (${clip(text)})`,
       );
     }
-    throw new Error(`AI request failed (HTTP ${response.status}): ${clip(text) || response.statusText}`);
+    throw new Error(`AI request failed (HTTP ${result.status}): ${clip(text) || result.statusText}`);
   }
   let data: unknown;
   try {

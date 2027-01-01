@@ -22,7 +22,7 @@ curl -s http://localhost:3000/api/workflows \
   -H "Authorization: Bearer $TERRESSAMATION_ACCESS_KEY"
 ```
 
-The Studio UI asks for the key on an unlock screen and keeps it in session storage. `GET /api/session` reports `{ "locked", "unlocked" }` without exposing the key. Development runs open unless `TERRESSAMATION_ACCESS_KEY` is set. Wrong keys are rate limited (8 tries per 5 minutes per IP).
+The Studio UI asks for the key on an unlock screen and keeps it in session storage. `GET /api/session` reports `{ "locked", "unlocked" }` without exposing the key. Development runs open unless `TERRESSAMATION_ACCESS_KEY` is set. Wrong keys are rate limited (8 tries per 5 minutes per client IP), while a correct key still unlocks and resets that counter. Behind a reverse proxy, set `TERRESSAMATION_TRUST_PROXY` so limits use real client IPs.
 
 ### API keys
 
@@ -53,12 +53,13 @@ Missing or invalid keys return `401`. Keep keys out of source control and logs. 
 
 API keys authenticate `/api/v1` only. They do not unlock the studio UI or internal `/api` routes, and they do not bypass webhook header-token auth, form validation, or Live/draft checks.
 
+> **Treat API keys as admin-level credentials.** Any valid API key can list, read, update, delete, and run every workflow in the workspace, and can read run history. Workflow responses include node configs as saved, including tokens, passwords, URLs, and body text typed directly into node fields. Use saved Connections for secrets instead of typing them into nodes, revoke keys you no longer need, and keep keys out of logs and source control. In the browser edition, local API keys only gate the in-browser `/api/v1` demo routes and the **Try it locally** console; any code running in the same page can call the local backend directly, so local keys are not a security boundary.
+
 ## Conventions
 
-- Request and response bodies are JSON. Send `Content-Type: application/json` on requests with a body.
-- Maximum request body size is 2 MB. Workflows are limited to 300 nodes and 600 connections.
-- API responses send `Cache-Control: no-store`. Production pages add a strict Content-Security-Policy and other security headers.
-- State-changing requests to studio routes from another origin are rejected with `403`. Browsers send `Sec-Fetch-Site`: `cross-site` and `same-site` writes are rejected, `same-origin` is accepted. Scripts should send no `Origin` header or match the host.
+- Request and response bodies are JSON. Send `Content-Type: application/json` on requests with a body. Studio API and API v1 request bodies are capped at 2 MB. Public trigger bodies (webhooks, forms, and chat) are capped at 512 KB. Workflows are limited to 300 nodes and 600 connections; imports are limited to 200 nodes and 500 connections, and the app's Import button rejects files over 2 MB.
+- API responses send `Cache-Control: no-store`. Production server pages add a Content-Security-Policy with `frame-ancestors 'none'`, plus `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `Permissions-Policy`.
+- State-changing requests to studio routes from another origin are rejected with `403`. Browsers send `Sec-Fetch-Site`: `cross-site` and `same-site` writes are rejected, `same-origin` is accepted. Otherwise the `Origin` scheme and host must match the request `Host` header. `X-Forwarded-Host` is ignored unless `TERRESSAMATION_TRUST_PROXY` is set and the request comes from a trusted proxy.
 - IDs are short strings with prefixes such as `wf_`, `exec_`, `node_`, and `ver_`.
 - Errors use a JSON object with an `error` string:
 
@@ -98,7 +99,7 @@ curl -s http://localhost:3000/api/v1/workflows \
   -H "Authorization: Bearer $TERRESSAMATION_API_KEY"
 ```
 
-Returns `{ "workflows": [ ... ] }`. Each workflow includes `id`, `name`, `description`, `nodes`, `edges`, `active`, `tags`, `settings`, `createdAt`, and `updatedAt`.
+Returns `{ "workflows": [ ... ] }`. Each workflow includes `id`, `name`, `description`, `nodes`, `edges`, `active`, `tags`, `settings`, `createdAt`, and `updatedAt`. Node configs are returned as saved: tokens, passwords, URLs, and body text typed directly into nodes appear in the response. Use saved Connections for secrets, and treat API keys and workflow responses as confidential.
 
 #### Get a workflow
 
@@ -279,6 +280,7 @@ Key management uses the internal `/api` routes. Use the Developers page in the b
 
 ```bash
 curl -s http://localhost:3000/api/api-keys \
+  -H "Authorization: Bearer $TERRESSAMATION_ACCESS_KEY" \
   -H 'Content-Type: application/json' \
   -d '{"name":"CI pipeline"}'
 ```
@@ -293,10 +295,10 @@ These routes are meant for callers outside Terressamation. Workflows must be **L
 ANY|GET|POST|PUT|PATCH|DELETE /api/webhooks/<path>
 ```
 
-- Request JSON arrives in the trigger as `{ body, query, headers, method }`. Sensitive header values (`Authorization`, `Cookie`, API-key headers, the configured webhook auth header, and similar names) are stored as `[redacted]` in run history.
+- Request JSON arrives in the trigger as `{ body, query, headers, method }`. Sensitive headers and query parameters (names such as `Authorization`, `Cookie`, API-key headers, the configured webhook auth header, `token`, `key`, `secret`, `password`, `signature`, `session`, and similar) are stored as `[redacted]` in run history.
 - If the Webhook Trigger has header-token auth enabled, the caller must send the configured header and token; otherwise Terressamation returns `401`.
 - Unknown path: `404`. Wrong method: `405`.
-- On success: `200` with `{ ok, executionId, workflow, durationMs, output }`. A failed run returns `500` with the same shape and an `error`.
+- On success: `200` with `{ ok, executionId, workflow, durationMs, output }`. A failed run returns `500` with `{ ok: false, executionId, workflow, durationMs, error: "The webhook workflow failed." }`. Full error details stay in the studio run record, not in the public response. If the request itself cannot be processed (for example, a size limit or unexpected server error), the response is a generic `500` error.
 - If the workflow has a **Respond to Webhook** step, its configured status, headers, and body are returned instead. Once headers are sent, Terressamation cannot change them, so response nodes should run last.
 - CORS is open (`Access-Control-Allow-Origin: *`) for browser callers.
 
@@ -313,7 +315,7 @@ GET  /api/forms/<path>   form definition for the hosted page
 POST /api/forms/<path>   submit a form
 ```
 
-`GET` returns `{ "form": { path, title, description, fields, submitLabel, successMessage, workflowName } }`, or `404` if no Live workflow uses that path. `POST` accepts a flat JSON object of field values such as `{ "name": "Maya", "email": "maya@example.com", "message": "Hello" }`. Required fields, email shape, number values, and select options are validated; problems return `400` with an `error` string. On success returns `{ ok: true, executionId, message }`, where `message` is the configured success message. If the workflow uses Respond to Webhook, its status code is used and its JSON body fields are merged into the response after `ok` and `executionId`; a text or non-object body is returned in `message` or `data`. A failed workflow returns `500` with `{ ok: false, error, executionId }`. The hosted page is at `/forms/<path>`.
+`GET` returns `{ "form": { path, title, description, fields, submitLabel, successMessage, workflowName } }`, or `404` if no Live workflow uses that path. `POST` accepts a flat JSON object of field values such as `{ "name": "Maya", "email": "maya@example.com", "message": "Hello" }`. Required fields, email shape, number values, and select options are validated; problems return `400` with an `error` string. On success returns `{ ok: true, executionId, message }`, where `message` is the configured success message. If the workflow uses Respond to Webhook, its status code is used and its JSON body fields are merged into the response after `ok` and `executionId`; a text or non-object body is returned in `message` or `data`. A failed workflow returns `500` with `{ ok: false, error: "The form could not be processed.", executionId }`. Full error details stay in the studio run record, not in the public response. The hosted page is at `/forms/<path>`.
 
 ### Chat
 
@@ -322,7 +324,7 @@ GET  /api/chat/<path>    chat page metadata
 POST /api/chat/<path>    send a message
 ```
 
-`POST` accepts `{ "message": "Hello", "sessionId": "optional-id", "history": [{ "role": "user", "content": "..." }] }`. The Chat Trigger receives `{ message, sessionId, history }`; when `sessionId` is omitted Terressamation creates one, and history is trimmed to the last 20 entries. Returns `{ ok: true, reply, sessionId, executionId }`. The reply comes from a Respond to Webhook body when present, otherwise from the workflow's final output: the first non-empty string found in `reply`, `text`, `answer`, `message`, `output`, `summary`, or `translation`, falling back to a short default sentence. Empty messages return `400`; inactive paths return `404`. The hosted page is at `/chat/<path>`.
+`POST` accepts `{ "message": "Hello", "sessionId": "optional-id", "history": [{ "role": "user", "content": "..." }] }`. The Chat Trigger receives `{ message, sessionId, history }`; when `sessionId` is omitted Terressamation creates one, and history is trimmed to the last 20 entries. Returns `{ ok: true, reply, sessionId, executionId }`. The reply comes from a Respond to Webhook body when present, otherwise from the workflow's final output: the first non-empty string found in `reply`, `text`, `answer`, `message`, `output`, `summary`, or `translation`, falling back to a short default sentence. If the workflow fails, the route returns `500` with `{ ok: false, error: "The chat workflow failed.", executionId }`; full error details stay in the studio run record. Empty messages return `400`; inactive paths return `404`. The hosted page is at `/chat/<path>`.
 
 ```bash
 curl -s -X POST http://localhost:3000/api/chat/concierge \
@@ -341,9 +343,10 @@ Returns `{ "ok": true, "service": "terressamation", "version": "...", "time": ".
 ## Limits and behavior notes
 
 - Runs are synchronous and limited by the node timeouts (HTTP 20 s default, up to 120 s; wait up to 60 s). Server or proxy request timeouts must be longer than the longest run you start over HTTP.
+- **Outbound requests.** HTTP Request, Custom API, integration, webhook, and AI nodes allow only `http://` and `https://` URLs and reject URLs with embedded usernames or passwords. Cloud metadata and link-local addresses are always blocked. Loopback and private network addresses (for example `localhost`, `127.0.0.1`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, and local hostnames) are blocked by default. Set `TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` on the server (or `VITE_TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` in a browser build) to allow local services such as Ollama or LAN APIs. When the server resolves a host name, every DNS answer is checked, and a DNS failure, empty answer, or timeout blocks the request. IPv4-embedded IPv6 transition addresses (mapped, compatible, NAT64, 6to4, and Teredo) are checked against the same blocked ranges or rejected. Redirects are re-checked and capped at 5. Timeouts cover the whole response body, and response bodies are capped at 10 MB. URL usernames, passwords, and query values are removed from error text. iCloud Calendar only calls `https://*.icloud.com` hosts.
 - Wait is an in-process pause; it does not park and resume a run later.
 - Trigger data stored for execution retry does not include request headers.
 - Sub-workflow calls are limited to 4 levels deep.
 - Workflow execution history keeps the latest 500 runs; workflow versions keep the latest 30 per workflow.
-- Rate limits apply in memory per IP and reset on restart: 900 API requests/min overall, 120 webhook requests/min, 60 form requests/min, 30 chat messages/min, 300 API v1 requests/min, and 8 wrong access-key tries per 5 minutes. Over a limit returns `429` with `Retry-After`. Use a reverse proxy for stricter public limits.
+- Rate limits apply in memory per client IP and reset on restart: 900 API requests/min overall, 120 webhook requests/min, 60 form requests/min, 30 chat messages/min, 300 API v1 requests/min, and 8 wrong access-key tries per 5 minutes. Over a limit returns `429` with `Retry-After`. A correct access key still unlocks the studio and resets the wrong-key counter for that client. Behind a reverse proxy, set `TERRESSAMATION_TRUST_PROXY` to the proxy hop count or trusted proxy addresses (for example `1` or `127.0.0.1`) so limits use real client IPs; leave it unset when clients connect directly, because `X-Forwarded-*` headers are not trusted by default. Use a reverse proxy for stricter public limits.
 - API v1 is versioned by path; breaking changes would use `/api/v2`.

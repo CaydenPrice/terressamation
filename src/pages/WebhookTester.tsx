@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, CheckCircle2, Play, Webhook } from 'lucide-react';
 import { Logo } from '../components/Logo';
+import { SkipLink } from '../components/SkipLink';
 import { BROWSER_EDITION } from '../lib/edition';
 import { errorMessage } from '../lib/api';
 
@@ -25,6 +26,10 @@ export function WebhookTester() {
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<TesterResult | null>(null);
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
+
+  useEffect(() => {
+    document.title = 'Local webhook tester · Terressamation';
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -75,7 +80,8 @@ export function WebhookTester() {
 
   return (
     <div className="webhook-tester-page">
-      <div className="webhook-tester-wrap">
+      <SkipLink />
+      <main id="main-content" tabIndex={-1} className="webhook-tester-wrap">
         <Link to="/" className="webhook-tester-back">
           <ArrowLeft size={15} aria-hidden="true" />
           Back to Studio
@@ -119,7 +125,12 @@ export function WebhookTester() {
               <span>No webhook path was given. Open the tester from a Webhook trigger in the builder.</span>
             </div>
           ) : (
-            <form className="webhook-tester-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
+            <form
+              className="webhook-tester-form"
+              aria-busy={sending}
+              onSubmit={(event) => void handleSubmit(event)}
+              noValidate
+            >
               <div className="webhook-tester-row">
                 <div className="webhook-tester-field">
                   <label htmlFor="wt-method">Method</label>
@@ -177,7 +188,7 @@ export function WebhookTester() {
               </div>
 
               <div className="webhook-tester-actions">
-                <button type="submit" className="btn btn-primary" disabled={sending}>
+                <button type="submit" className="btn btn-primary" disabled={sending} aria-busy={sending}>
                   {sending ? (
                     <>
                       <span className="spinner spinner-sm" aria-hidden="true" />
@@ -198,8 +209,9 @@ export function WebhookTester() {
           {result && (
             <div
               className={`webhook-tester-result ${result.ok ? 'is-ok' : 'is-error'}`}
-              role="status"
-              aria-live="polite"
+              role={result.ok ? 'status' : 'alert'}
+              aria-live={result.ok ? 'polite' : 'assertive'}
+              aria-atomic="true"
             >
               <div className="webhook-tester-result-head">
                 {result.ok ? (
@@ -221,7 +233,18 @@ export function WebhookTester() {
             </div>
           )}
         </div>
-      </div>
+      </main>
+
+      <footer className="pub-footer webhook-tester-footer">
+        <span>Test tools run locally in this browser.</span>
+        <nav className="pub-footer-links" aria-label="Legal and accessibility">
+          <Link to="/privacy">Privacy</Link>
+          <Link to="/terms">Terms</Link>
+          <Link to="/cookies">Cookies</Link>
+          <Link to="/accessibility">Accessibility</Link>
+          <Link to="/licenses">Licenses</Link>
+        </nav>
+      </footer>
     </div>
   );
 }

@@ -32,3 +32,21 @@ export const SPONSOR_SLOTS: SponsorSlot[] = [];
 export function sponsorBoard(): (SponsorSlot | null)[] {
   return Array.from({ length: SPONSOR_SLOT_COUNT }, (_, index) => SPONSOR_SLOTS[index] ?? null);
 }
+
+/**
+ * Return a trimmed http(s) URL, or undefined for anything else (javascript:, data:,
+ * malformed links, or links with embedded credentials). Used before rendering sponsor links.
+ */
+export function safeExternalUrl(url: string | null | undefined): string | undefined {
+  if (typeof url !== 'string') return undefined;
+  const trimmed = url.trim();
+  if (!trimmed) return undefined;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return undefined;
+    if (!parsed.hostname || parsed.username || parsed.password) return undefined;
+    return trimmed;
+  } catch {
+    return undefined;
+  }
+}

@@ -2,6 +2,7 @@ import type { Item } from '../shared/types';
 import { getIntegrationDef } from '../shared/integrations/index';
 import type { IntegrationDef, IntegrationOperation } from '../shared/integrations/index';
 import { createExpressionContext, isPlainObject, resolveText, resolveValue, stringifyValue, type ExpressionContext } from './expression';
+import { fetchOutboundText, OutboundError, type OutboundFetchResult } from './outbound';
 import type { RunState } from './engine';
 import { executeIcloudCalendar } from './icloud-calendar';
 
@@ -142,23 +143,24 @@ async function integrationRequest(
   body: string | undefined,
   label: string,
 ): Promise<IntegrationResponse> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 30_000);
-  (timer as { unref?: () => void }).unref?.();
-  let response: Response;
+  let result: OutboundFetchResult;
   try {
-    const init: RequestInit = { method, headers, signal: controller.signal };
+    const init: RequestInit = { method, headers };
     if (body !== undefined) init.body = body;
-    response = await state.fetchImpl(url, init);
+    result = await fetchOutboundText(state.fetchImpl, url, init, {
+      timeoutMs: 30_000,
+      timeoutMessage: `${label} timed out after 30s.`,
+    });
   } catch (err) {
-    if (controller.signal.aborted) throw new Error(`${label} timed out after 30s.`);
+    if (err instanceof OutboundError) {
+      if (err.kind === 'timeout' || err.kind === 'blocked') throw new Error(err.message);
+      throw new Error(`${label} request failed: ${err.message}`);
+    }
     throw new Error(`${label} request failed: ${errorToMessage(err)}`);
-  } finally {
-    clearTimeout(timer);
   }
-  const text = await response.text();
+  const text = result.text;
   let data: unknown = text;
-  const contentType = response.headers?.get?.('content-type') ?? '';
+  const contentType = result.headers?.get?.('content-type') ?? '';
   if (text.trim()) {
     if (contentType.toLowerCase().includes('json') || /^[[{]/.test(text.trim())) {
       try {
@@ -170,7 +172,7 @@ async function integrationRequest(
   } else {
     data = null;
   }
-  return { ok: response.ok, status: response.status, statusText: response.statusText ?? '', text, data };
+  return { ok: result.ok, status: result.status, statusText: result.statusText ?? '', text, data };
 }
 
 function getDotted(data: unknown, path: string): unknown {
@@ -268,7 +270,12 @@ export async function executeIntegration(state: RunState): Promise<Item[]> {
     }
 
     base = base.replace(/\/+$/, '');
-    const url = new URL(operation.path === '/' ? base : `${base}${path.startsWith('/') ? path : `/${path}`}`);
+    let url: URL;
+    try {
+      url = new URL(operation.path === '/' ? base : `${base}${path.startsWith('/') ? path : `/${path}`}`);
+    } catch {
+      throw new Error(`${def.label} URL is not valid. Check the site URL in the node settings.`);
+    }
     if (!/^https?:$/.test(url.protocol)) throw new Error(`${def.label} URL must start with http:// or https://.`);
 
     for (const [name, value] of Object.entries(operation.queryFixed ?? {})) {

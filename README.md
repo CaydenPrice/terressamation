@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-181914?style=flat-square" alt="License: MIT" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.7.0-0f9d7a?style=flat-square" alt="Version 1.7.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.8.0-0f9d7a?style=flat-square" alt="Version 1.8.0" /></a>
   <a href="https://caydenwolfe.github.io/terressamation/"><img src="https://img.shields.io/badge/browser_edition-live-d6fb5a?style=flat-square&labelColor=181914" alt="Browser edition is live" /></a>
   <a href="package.json"><img src="https://img.shields.io/badge/node-%E2%89%A520.19-0f9d7a?style=flat-square" alt="Node.js 20.19 or newer" /></a>
   <a href="mailto:kidder797@gmail.com?subject=Terressamation%20sponsorship"><img src="https://img.shields.io/badge/sponsorship-contact-ff6b45?style=flat-square" alt="Contact for sponsorship" /></a>
@@ -50,6 +50,9 @@ No download, no account, and no API key. Workflows, runs, variables, folders, cu
 - **Folders, downloads, and custom nodes.** Group saved workflows in folders you can rename, move workflows between folders, download any workflow as JSON, and build your own nodes for any HTTP API on the **Custom API** page. Saved workflows, folders, and custom nodes stay in this browser's local storage on this device. Cookies are not used for work data: they are too small (about 4 KB), travel with every request, and would not hide data from other users of the same browser. See [docs/USAGE.md](docs/USAGE.md#privacy-cookies-and-shared-computers) and [docs/PRIVACY.md](docs/PRIVACY.md).
 - **Local demo without a server.** The browser edition now has local versions of saved provider keys and connections, API keys with a **Try it locally** API console, a local webhook tester, local form and chat pages, and schedules that run while the site is open in a tab. Keys and local trigger data stay in this browser and are never uploaded. External webhook URLs, public form or chat links for other people, always-on schedules, and REST API keys for outside apps need the server edition.
 - **Documentation tab and node guide.** The site has a **Documentation** tab with a searchable reference for every node, how each node works in code, local demo steps, privacy, and setup links. The same node reference lives in [docs/NODES.md](docs/NODES.md), and every service setup step is in [docs/CONNECTIONS.md](docs/CONNECTIONS.md).
+- **Sponsors tab.** The hamburger menu has a dedicated **Sponsors** page (`#/sponsors`) with sponsor slots, suggested support levels, what sponsorship pays for, what it never buys (no access to user data, no tracking, no paywall), and an email contact button. No payment is taken on the website.
+- **Legal and accessibility pages.** Plain-language **Privacy**, **Terms**, **Cookies**, **Accessibility**, and **Licenses** pages are linked in the hamburger menu and in public form and chat footers. The site aims for WCAG 2.2 AA: skip link, keyboard access, visible focus, route titles, focus handling, reduced motion support, and labelled forms. Read the [Accessibility Statement](docs/ACCESSIBILITY.md).
+- **Security hardening.** Expressions run in a safe interpreter with no arbitrary JavaScript. Outbound requests block cloud metadata and private networks by default, exports scrub secrets where detectable, public trigger errors are generic, the dev server binds localhost and blocks `.data`, and the server sends frame, origin, and transport headers. See [SECURITY.md](SECURITY.md).
 - **AI without a bill to start.** Demo AI works offline and needs no key. The browser edition can also save your own Ollama or OpenAI-compatible connection in this browser when the provider allows browser calls. The server edition adds always-on local Ollama, OpenAI-compatible endpoints, AI Horde, and encrypted connections.
 - **Optional server edition.** The same repository includes a Node.js server for public webhooks, hosted forms and chat pages, always-on scheduled runs, encrypted saved connections, API keys for outside apps, and a shared access key.
 - **Phone ready.** Responsive studio and builder layouts, a web app manifest, and a Home Screen web clip for iPhone and iPad.
@@ -80,7 +83,7 @@ Both editions run the same code. Import and export files move workflows between 
 
 The browser edition is static files on GitHub Pages (free plan, public repository). GitHub's [Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) list a 1 GB published site limit, a recommended repository size under 1 GB, a soft bandwidth limit of 100 GB per month, a soft limit of 10 builds per hour from a branch, a 10-minute deployment timeout, and possible HTTP 429 rate limiting. GitHub Pages is not allowed for commercial transactions, e-commerce, or SaaS.
 
-This project keeps the site tiny: the whole `docs/` folder (built studio plus guides) is about 2 MB, there is no analytics or third-party script, and there is no GitHub Actions Pages workflow. Nothing from your browser is written to GitHub servers or to the `terressamation` repository. Only normal page loads reach GitHub Pages, like any website. See [docs/PRIVACY.md](docs/PRIVACY.md#github-pages-limits) for details and for running the server edition if you want zero GitHub hosting.
+This project keeps the site tiny: the whole `docs/` folder (built studio plus guides) is about 2.2 MB, there is no analytics or third-party script, and there is no GitHub Actions Pages workflow. Nothing from your browser is written to GitHub servers or to the `terressamation` repository. Only normal page loads reach GitHub Pages, like any website. See [docs/PRIVACY.md](docs/PRIVACY.md#github-pages-limits) for details and for running the server edition if you want zero GitHub hosting.
 
 ## Screenshots
 
@@ -137,7 +140,7 @@ Branches use named outputs (`true` / `false`, `kept` / `discarded`, `case1`–`c
 
 ### App and integration nodes
 
-Each `app.*` node has an **Operation** picker and shows only the settings for that operation. Enter a token in the node settings, or pick a saved HTTP header connection (browser local demo or server edition). Exports strip token, password, API key, and similar secret fields.
+Each `app.*` node has an **Operation** picker and shows only the settings for that operation. Enter a token in the node settings, or pick a saved HTTP header connection (browser local demo or server edition). Exports scrub secret-named fields, sensitive header and query rows, webhook URLs, URL query secrets, and custom templates where detectable. Free-text fields such as code, notes, prompts, URLs, and body text are exported as written, so review exports before sharing them.
 
 | Service | Example operations | How it connects |
 | --- | --- | --- |
@@ -200,6 +203,8 @@ Any text field can use `{{ ... }}` expressions. A field that is exactly one expr
 
 Example: `Write a reply to {{ $json.data.name }} about {{ $json.data.need }}.`
 
+Expressions use a safe interpreter. They support lookups, literals, operators, and pure string, array, and number helpers. They cannot run arbitrary JavaScript and cannot reach `process`, `globalThis`, `fetch`, `localStorage`, or `constructor`. Code nodes are separate: they run trusted JavaScript and are not sandboxed. Imported workflows with Code steps ask for confirmation first.
+
 ## AI providers
 
 | Provider | Where | Cost / key | Notes |
@@ -227,9 +232,10 @@ The goal is a **free n8n alternative** for **free AI automations**: start in the
 
 **Terressamation is open to sponsors.** The project has no paid tier and no open-core paywall. Sponsors pay for the time it takes to keep it that way.
 
-- **Contact for sponsorship:** [kidder797@gmail.com](mailto:kidder797@gmail.com?subject=Terressamation%20sponsorship) — the **Contact for sponsorship** button in the studio and the badges above open an email to this address.
+- **Sponsors page:** open the **Sponsors** tab in the hamburger menu, or go to <https://caydenwolfe.github.io/terressamation/#/sponsors>. It shows the sponsor board, suggested support levels (Supporter, Builder, Partner), how sponsorship works, and what it never buys.
+- **Contact for sponsorship:** [kidder797@gmail.com](mailto:kidder797@gmail.com?subject=Terressamation%20sponsorship) — the **Contact for sponsorship** button on the Sponsors page, in the studio, and the badges above open an email to this address. No payment is taken on the website.
 - The repository includes [`.github/FUNDING.yml`](.github/FUNDING.yml), so GitHub shows a **Sponsor** button on the repo that points to the same email.
-- The Studio home page has three sponsor slots. Add your logo and link in [`src/lib/sponsors.ts`](src/lib/sponsors.ts). Sponsors never change what stays free: no sponsored features, no ads, and no tracking.
+- The Sponsors page and the Studio home page show three sponsor slots. Add your logo and link in [`src/lib/sponsors.ts`](src/lib/sponsors.ts); sponsor links are limited to `http://` and `https://`. Sponsors never change what stays free: no sponsored features, no ads, no tracking, and no access to user data.
 
 ## Development and checks
 
@@ -237,10 +243,12 @@ For contributors who want to run or change the code:
 
 ```bash
 npm ci
-npm run dev       # studio + API on http://localhost:3000 (development, open on your machine)
+npm run dev       # studio + API on http://127.0.0.1:3000 (development, open on your machine)
 npm run check     # typecheck, tests, production build, smoke test
 npm run build:web # rebuild the browser edition into docs/ for GitHub Pages
 ```
+
+The dev server binds `127.0.0.1` by default and blocks `.data`, `.env*`, and key files. Set `TERRESSAMATION_DEV_HOST=0.0.0.0` only for deliberate LAN or preview access. CI runs the self-check, `npm audit --omit=dev`, and a web build check, and Dependabot watches npm and GitHub Actions updates. Local Ollama and LAN endpoints need `TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` on the server; behind a reverse proxy, set `TERRESSAMATION_TRUST_PROXY`.
 
 The browser edition is a static build of the same React studio. It swaps the Express API for an in-browser backend (`src/lib/browser/`) that runs the workflow engine and Demo AI, and saves data in local storage. The server edition keeps all features and adds the server-only ones listed above.
 
@@ -249,14 +257,19 @@ shared/                 Shared TypeScript contracts, node catalog, templates
 server/                 Express API, workflow engine, AI clients, scheduler, store
 src/                    React 19 + Vite UI
   lib/browser/          Browser edition backend, local store, crypto stand-in
-  pages/                Studio, Templates, Runs, Connections, Variables, Developers, Custom API, Guide, Documentation, Webhook tester, public form and chat
+  pages/                Studio, Templates, Runs, Connections, Variables, Developers, Custom API, Guide, Documentation, Sponsors, Legal, Webhook tester, public form and chat
   builder/              Canvas, nodes, palette, inspector, run panel
 docs/                   Browser edition build (GitHub Pages) + privacy, node, service setup, feature, API, architecture, and usage guides
 assets/                 Repository logo, banner, and social preview image
 tests/                  Vitest suites for engine, AI, API, store, browser edition, templates
 ```
 
-- [Privacy and your data](docs/PRIVACY.md)
+- [Privacy Policy](docs/PRIVACY.md)
+- [Terms of Use](docs/TERMS.md)
+- [Cookie Policy](docs/COOKIE_POLICY.md)
+- [Accessibility Statement](docs/ACCESSIBILITY.md)
+- [Licenses and third-party notices](docs/LICENSES.md)
+- [Security policy](SECURITY.md)
 - [Usage guide](docs/USAGE.md)
 - [Node reference](docs/NODES.md)
 - [Service setup guide](docs/CONNECTIONS.md)
@@ -269,12 +282,13 @@ tests/                  Vitest suites for engine, AI, API, store, browser editio
 
 ## Limitations
 
-- The browser edition keeps data in one browser profile and one device, and anyone using that same profile can read it. Browser local demo webhooks, forms, chat, schedules, saved connections, and API keys work only in this browser; schedules run only while the site is open in a tab. External webhook URLs, public links for other people, always-on schedules, encrypted connections, and REST API keys for outside apps need the server edition.
+- The browser edition keeps data in one browser profile and one device, and anyone using that same profile can read it. Local storage is shared across pages under the same GitHub Pages account origin (`https://<account>.github.io`), so another page on the same account could read it. Browser local demo webhooks, forms, chat, schedules, saved connections, and API keys work only in this browser; schedules run only while the site is open in a tab. External webhook URLs, public links for other people, always-on schedules, encrypted connections, and REST API keys for outside apps need the server edition.
 - The server edition is single-user: one shared studio access key, with no user accounts, roles, SSO, or audit log.
 - JSON files and one Node process: no queue mode or worker processes.
 - Not all n8n integrations exist. Use HTTP Request with optional encrypted header auth on the server edition for anything not built in.
 - Demo AI is deterministic and intentionally limited. Real generation needs Ollama, an OpenAI-compatible provider, or AI Horde on the server edition.
-- Code nodes run JavaScript in-process and are not sandboxed. Only run workflows you wrote or reviewed.
+- Code nodes run JavaScript in-process and are not sandboxed. Only run workflows you wrote or reviewed. Expressions are sandboxed separately.
+- Version history keeps full copies of earlier workflows, including old tokens or URLs typed in node fields, until overwritten, deleted, or cleared.
 - n8n import/export is best-effort and is not validated against a live n8n instance.
 
 See [`docs/FEATURES.md`](docs/FEATURES.md) for the complete status list and [`docs/ROADMAP.md`](docs/ROADMAP.md) for what comes next.

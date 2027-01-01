@@ -2,6 +2,40 @@
 
 All notable changes to Terressamation are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.8.0] - 2026-12-31
+
+### Added
+
+- **Sponsors page and hamburger menu tab.** New `#/sponsors` page and **Sponsors** tab in the hamburger menu. The page shows the sponsor board, suggested support levels (Supporter, Builder, Partner), how sponsorship works, what sponsorship pays for, what it never buys (no access to user data, no tracking, no paywall), an FAQ, and the **Contact for sponsorship** button. No payment is taken on the site. Sponsor links allow only `http://` and `https://` with `noopener noreferrer`.
+- **Legal and accessibility pages.** New in-app pages at `#/privacy`, `#/terms`, `#/cookies`, `#/accessibility`, and `#/licenses`, linked from the hamburger menu and public form and chat footers. New Markdown policies in `docs/TERMS.md`, `docs/COOKIE_POLICY.md`, `docs/ACCESSIBILITY.md`, and `docs/LICENSES.md`; `docs/PRIVACY.md` now includes the same links and effective date.
+- **Accessibility pass (WCAG 2.2 AA target).** Skip-to-content link, one `main` landmark per page, route titles and focus handling with a screen-reader route announcer, visible focus styles, mobile menu focus trap, Escape handling and focus return, modal `inert` background handling, labelled form controls with error associations, live regions for results and chat messages, keyboard-sized touch targets, reduced-motion and forced-colors rules, and stronger contrast tokens. Accessibility Statement added.
+- **Trust and platform files.** `public/robots.txt`, `public/.well-known/security.txt`, `public/security.txt`, `public/frame-bust.js`, and `.github/dependabot.yml`.
+
+### Changed
+
+- **Contrast tokens.** Darkened `--muted`, `--faint`, and `--warning` to improve normal-text contrast on paper and surface colours.
+- **Dev server binds localhost.** `npm run dev` and `npm run dev:web` bind `127.0.0.1` by default. Set `TERRESSAMATION_DEV_HOST` for deliberate LAN or preview access. Removed hardcoded preview host names from `scripts/dev.mjs`.
+- **CI and build checks.** GitHub Actions are pinned to full commit SHAs with read-only permissions and `persist-credentials: false`. CI runs `npm audit --omit=dev --audit-level=high` and validates the web build in a temporary folder. `scripts/build-web.mjs` checks the CSP, referrer meta, frame-bust script, trust files, no source maps, and local-only scripts and styles. `package.json` `dev:web` binds `127.0.0.1`.
+- Docker Compose adds `no-new-privileges`, dropped capabilities, and init process. Dockerfile adds OCI labels.
+
+### Security
+
+- **Expressions are now a safe interpreter.** Removed `new Function` from `server/expression.ts`. Expressions allow only literals, property and index reads, operators, and pure helpers, with blocked dangerous names and hard limits on length, tokens, depth, and steps. This closes arbitrary code execution, environment and `localStorage` theft, and infinite loops through expressions in both editions.
+- **Outbound request guard.** New `shared/outbound-url.ts` and `server/outbound.ts` apply to HTTP, Custom API, integration, AI, and iCloud Calendar requests. Only `http://` and `https://` URLs without embedded credentials are allowed. Cloud metadata and link-local addresses are always blocked. Loopback and private networks are blocked by default; set `TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` (or `VITE_TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` at browser build time) for local Ollama or LAN services. Server DNS answers are checked (DNS failures, empty answers, and timeouts block the request), IPv4-embedded IPv6 transition forms (mapped, compatible, NAT64, 6to4, Teredo) are checked or rejected, redirects are re-validated up to 5 hops with credential headers stripped cross-origin, timeouts cover the whole response body, responses are capped at 10 MB, and URLs in errors are redacted. iCloud Calendar only calls `https://*.icloud.com` hosts.
+- **Export secrets and import safety.** Exports now scrub secret-named fields, sensitive headers and query rows, webhook URLs, URL query secrets and userinfo, custom-node headers/query/body templates and defaults where detectable, and drop `credentialId`. Free-text fields are still exported as written. Imports cap files at 2 MB in the UI (5 MB parser cap), cap nodes and edges, limit nesting depth, strip `__proto__`/`constructor`/`prototype` keys, and reject dangerous custom-node field keys. Importing a workflow with Code steps now opens an accessible trust warning and requires confirmation.
+- **Public trigger safety.** Failed webhook, form, and chat runs return generic errors plus an execution ID in both editions; full errors stay in studio run history. Query and header redaction now covers `key`, `api_key`, `access_key`, `signature`, `sig`, `pwd`, `passwd`, `code`, and `credential` variants in both editions. Public trigger bodies are capped at 512 KB (studio bodies stay at 2 MB).
+- **Server hardening.** Added frame-ancestors `'none'`, `X-Frame-Options: DENY`, COOP, CORP, and HSTS headers. Same-origin checks compare scheme and `Host` and ignore `X-Forwarded-Host` unless `TERRESSAMATION_TRUST_PROXY` is configured. A correct access key still unlocks after wrong-key lockout while wrong keys stay rate-limited. Forms and chat now answer CORS preflight `OPTIONS`. Workflow create caps names, descriptions, and node text; saved connections are capped at 50; existing data files are tightened to `0600`.
+- **Static site clickjacking and privacy.** Added referrer meta and external `frame-bust.js` (hides framed pages and shows a direct-open notice). Added server CSP `frame-ancestors 'none'`. Docs disclose that GitHub Pages shares one origin per account, so sibling pages under the same `github.io` account can read this site's local storage.
+- **Dev server data leak fixed.** Vite `server.fs.deny` now blocks `.data/**`, data JSON files, `.env*`, key and certificate files, and `access-key.txt`. Dev headers add frame, nosniff, and referrer protections.
+- **Dependency advisories.** Production dependencies have 0 known advisories (`npm audit --omit=dev`). Dev-only advisories in Vitest 3 tooling are tracked by Dependabot and are not shipped; CI gates on the production audit.
+- **New tests.** Added security tests for expressions, outbound requests, import/export scrubbing, server hardening, client/browser parity, build/platform checks, and accessibility (394 tests across 27 files).
+
+### Fixed
+
+- Public webhook, form, and chat errors no longer leak downstream error text to anonymous callers.
+- iCloud Calendar no longer sends the Apple ID app-specific password to non-iCloud URLs.
+- `resolveValue` and import paths no longer allow prototype-key surprises.
+
 ## [1.7.0] - 2026-12-31
 
 ### Added

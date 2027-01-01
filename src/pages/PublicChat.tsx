@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, ArrowUp, MessagesSquare, RotateCcw } from 'lucide-react';
 import { api, errorMessage, type PublicChat as PublicChatConfig } from '../lib/api';
 import { Logo } from '../components/Logo';
+import { SkipLink } from '../components/SkipLink';
 import { BROWSER_EDITION } from '../lib/edition';
 
 interface ChatMessage {
@@ -52,6 +53,7 @@ export function PublicChat() {
     setDraft('');
     setSendError(null);
     setLastSent(null);
+    document.title = 'Chat · Terressamation';
     api
       .getPublicChat(path)
       .then((config) => {
@@ -68,6 +70,7 @@ export function PublicChat() {
         if (!active) return;
         const message = errorMessage(err);
         setLoadError(message);
+        document.title = 'Chat not available · Terressamation';
         if (/not found|could not find|404|draft|not live/i.test(message)) setNotFound(true);
       })
       .finally(() => {
@@ -181,6 +184,7 @@ export function PublicChat() {
 
   return (
     <div className="pub-page pub-chat-page">
+      <SkipLink />
       <div className="pub-bg" aria-hidden="true" />
       <header className="pub-topbar">
         <Link to="/" className="pub-brand" aria-label="Terressamation home">
@@ -192,7 +196,7 @@ export function PublicChat() {
         </span>
       </header>
 
-      <main className="pub-chat-main">
+      <main id="main-content" tabIndex={-1} className="pub-chat-main">
         {BROWSER_EDITION ? (
           <div className="local-banner local-banner--wide" role="note">
             <AlertCircle size={15} aria-hidden="true" />
@@ -249,6 +253,7 @@ export function PublicChat() {
               ref={scrollRef}
               role="log"
               aria-live="polite"
+              aria-relevant="additions text"
               aria-label="Messages"
               tabIndex={0}
             >
@@ -281,7 +286,7 @@ export function PublicChat() {
                   <span className="pub-bubble-avatar" aria-hidden="true">
                     <MessagesSquare size={14} />
                   </span>
-                  <div className="pub-bubble is-assistant pub-typing" aria-label="The workflow is typing">
+                  <div className="pub-bubble is-assistant pub-typing" role="status" aria-label="The workflow is typing">
                     <span />
                     <span />
                     <span />
@@ -308,7 +313,7 @@ export function PublicChat() {
               </div>
             )}
 
-            <form className="pub-chat-form" onSubmit={handleSubmit}>
+            <form className="pub-chat-form" aria-busy={sending} onSubmit={handleSubmit}>
               <label className="sr-only" htmlFor="pub-chat-input">
                 Type your message
               </label>
@@ -323,18 +328,20 @@ export function PublicChat() {
                 placeholder={chat.placeholder || 'Type a message…'}
                 maxLength={4000}
                 disabled={sending}
+                aria-describedby="pub-chat-hint"
               />
               <button
                 type="submit"
                 className="pub-chat-send"
                 disabled={sending || !draft.trim()}
                 aria-label="Send message"
+                aria-busy={sending}
                 title="Send message"
               >
                 {sending ? <span className="spinner spinner-sm" aria-hidden="true" /> : <ArrowUp size={18} aria-hidden="true" />}
               </button>
             </form>
-            <p className="pub-chat-hint">
+            <p className="pub-chat-hint" id="pub-chat-hint">
               Press Enter to send, Shift + Enter for a new line. Replies come from an automation, so check
               important facts.
             </p>
@@ -344,6 +351,13 @@ export function PublicChat() {
 
       <footer className="pub-footer">
         <span>Built with Terressamation — free, self-hosted automations.</span>
+        <nav className="pub-footer-links" aria-label="Legal and accessibility">
+          <Link to="/privacy">Privacy</Link>
+          <Link to="/terms">Terms</Link>
+          <Link to="/cookies">Cookies</Link>
+          <Link to="/accessibility">Accessibility</Link>
+          <Link to="/licenses">Licenses</Link>
+        </nav>
       </footer>
     </div>
   );

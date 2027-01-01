@@ -2,18 +2,19 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { useLocation } from 'react-router-dom';
 import { AlertCircle, KeyRound, Loader2, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { ApiError, api, errorMessage, setStoredAccessKey } from '../lib/api';
+import { isPublicPath } from '../lib/publicPaths';
 import { Logo } from './Logo';
 
 type GateState = 'checking' | 'locked' | 'open';
 
 /**
- * Stands in front of the studio pages. Public form and chat pages stay open.
- * When the server has an access key configured, the studio asks for it once
- * per browser tab and keeps it in session storage.
+ * Stands in front of the studio pages. Public form, chat, sponsors, and legal
+ * pages stay open. When the server has an access key configured, the studio
+ * asks for it once per browser tab and keeps it in session storage.
  */
 export function AccessGate({ children }: { children: ReactNode }) {
   const location = useLocation();
-  const isPublicPage = location.pathname.startsWith('/forms/') || location.pathname.startsWith('/chat/');
+  const isPublicPage = isPublicPath(location.pathname);
   const [state, setState] = useState<GateState>(() => (isPublicPage ? 'open' : 'checking'));
   const [key, setKey] = useState('');
   const [error, setError] = useState('');
@@ -108,13 +109,14 @@ export function AccessGate({ children }: { children: ReactNode }) {
         </span>
         <p className="gate-eyebrow">Studio locked</p>
         <h1 className="gate-title">Enter your access key.</h1>
-        <p className="gate-copy">
+        <p className="gate-copy" id="gate-help">
           This Terressamation studio asks for its access key before it opens. Use the value of{' '}
           <code>TERRESSAMATION_ACCESS_KEY</code>, or the key in <code>access-key.txt</code> inside your data
           folder.
         </p>
         <form
           className="gate-form"
+          aria-busy={busy}
           onSubmit={(event) => {
             void handleUnlock(event);
           }}
@@ -135,7 +137,8 @@ export function AccessGate({ children }: { children: ReactNode }) {
               autoFocus
               spellCheck={false}
               aria-invalid={Boolean(error)}
-              aria-describedby={error ? 'gate-error' : undefined}
+              aria-describedby={error ? 'gate-error' : 'gate-help'}
+              aria-required="true"
             />
           </div>
           {error ? (
@@ -144,7 +147,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
               {error}
             </p>
           ) : null}
-          <button type="submit" className="gate-submit" disabled={busy || !key.trim()}>
+          <button type="submit" className="gate-submit" disabled={busy || !key.trim()} aria-busy={busy}>
             {busy ? (
               <Loader2 size={17} className="gate-spin" aria-hidden="true" />
             ) : (

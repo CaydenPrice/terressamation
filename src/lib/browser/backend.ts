@@ -18,17 +18,20 @@ import {
   type StorageLike,
 } from './store';
 
-export const BROWSER_EDITION_VERSION = '1.7.0';
+export const BROWSER_EDITION_VERSION = '1.8.0';
 const STORAGE_KEY = 'terressamation.browser.v1';
 
 export class BrowserRequestError extends Error {
   status: number;
   code?: string;
-  constructor(message: string, status = 400, code?: string) {
+  /** Set for failed public triggers so the caller can find the run without seeing its error text. */
+  executionId?: string;
+  constructor(message: string, status = 400, code?: string, executionId?: string) {
     super(message);
     this.name = 'BrowserRequestError';
     this.status = status;
     this.code = code;
+    this.executionId = executionId;
   }
 }
 
@@ -49,6 +52,55 @@ function safeEqualText(a: string, b: string): boolean {
   let diff = 0;
   for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
+}
+
+const SENSITIVE_TRIGGER_NAME_EXACT = new Set([
+  'authorization',
+  'proxy-authorization',
+  'cookie',
+  'set-cookie',
+  'x-api-key',
+  'x-terressamation-key',
+  'x-webhook-token',
+]);
+const SENSITIVE_TRIGGER_NAME_PATTERN = /(auth|token|secret|api[-_]?key|cookie|session|password|passwd|passphrase|credential)/i;
+const SENSITIVE_TRIGGER_SEGMENTS = new Set([
+  'key',
+  'keys',
+  'apikey',
+  'sig',
+  'signature',
+  'pwd',
+  'passwd',
+  'passphrase',
+  'credential',
+  'credentials',
+  'creds',
+  'code',
+  'otp',
+  'pin',
+]);
+
+/** True for header/query names that commonly carry secrets, such as key, signature, pwd, or an auth code. */
+function isSensitiveTriggerName(rawName: string): boolean {
+  const lower = rawName.toLowerCase();
+  if (SENSITIVE_TRIGGER_NAME_EXACT.has(lower) || SENSITIVE_TRIGGER_NAME_PATTERN.test(lower)) return true;
+  const spaced = rawName.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+  const segments = spaced.split(/[^a-z0-9]+/).filter(Boolean);
+  const last = segments[segments.length - 1] ?? '';
+  if (SENSITIVE_TRIGGER_SEGMENTS.has(last)) return true;
+  return /(?:^|[-_])(?:access|secret|private|public|client|app|api|master|signing|encryption|license|webhook|auth)key$/.test(
+    spaced,
+  );
+}
+
+/** Keep query values for trigger nodes, but mask values whose names look like secrets. */
+function redactTriggerQuery(query: URLSearchParams): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of query.entries()) {
+    out[key] = isSensitiveTriggerName(key) ? '[redacted]' : value;
+  }
+  return out;
 }
 
 const FORM_FIELD_TYPES: FormFieldType[] = ['text', 'email', 'textarea', 'number', 'select', 'checkbox'];
@@ -825,13 +877,14 @@ export class BrowserBackend {
         startNodeId: found.node.id,
         triggerData: {
           body: submission,
-          query: Object.fromEntries(query.entries()),
+          query: redactTriggerQuery(query),
           headers: {},
           method: 'POST',
         },
       });
       if (execution.status === 'error') {
-        throw new BrowserRequestError(execution.error ?? 'The form could not be processed.', 500);
+        // Keep the full error in the studio run record; public callers only see a generic message.
+        throw new BrowserRequestError('The form could not be processed.', 500, undefined, execution.id);
       }
       if (execution.response) {
         const responseBody = execution.response.body;
@@ -903,7 +956,8 @@ export class BrowserBackend {
         triggerData: { message, sessionId, history },
       });
       if (execution.status === 'error') {
-        throw new BrowserRequestError(execution.error ?? 'The chat workflow failed.', 500);
+        // Keep the full error in the studio run record; public callers only see a generic message.
+        throw new BrowserRequestError('The chat workflow failed.', 500, undefined, execution.id);
       }
       return { ok: true, reply: replyFromExecution(execution), sessionId, executionId: execution.id };
     }
@@ -982,7 +1036,7 @@ export class BrowserBackend {
       startNodeId: match.nodeId,
       triggerData: {
         body,
-        query: Object.fromEntries(query.entries()),
+        query: redactTriggerQuery(query),
         headers: safeHeaders,
         method,
       },
@@ -996,7 +1050,8 @@ export class BrowserBackend {
       };
     }
     if (execution.status === 'error') {
-      throw new BrowserRequestError(execution.error ?? 'The webhook workflow failed.', 500);
+      // Keep the full error in the studio run record; public callers only see a generic message.
+      throw new BrowserRequestError('The webhook workflow failed.', 500, undefined, execution.id);
     }
     return { ok: true, executionId: execution.id, message: 'Webhook accepted and workflow finished.' };
   }

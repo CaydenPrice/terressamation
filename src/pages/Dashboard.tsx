@@ -56,7 +56,7 @@ import { useAppStore } from '../store/appStore';
 import { HOW_TO_STEPS } from '../lib/howTo';
 import { BROWSER_EDITION } from '../lib/edition';
 import { downloadWorkflowFile } from '../lib/download';
-import { SPONSOR_CTA_LABEL, SPONSOR_OFFER_URL, sponsorBoard } from '../lib/sponsors';
+import { SPONSOR_CTA_LABEL, SPONSOR_OFFER_URL, safeExternalUrl, sponsorBoard } from '../lib/sponsors';
 import {
   formatDuration,
   formatRelativeTime,
@@ -1453,26 +1453,39 @@ export function Dashboard() {
                     </li>
                   );
                 }
+                const sponsorUrl = safeExternalUrl(sponsor.url);
+                const sponsorBody = (
+                  <>
+                    <span className="sponsor-slot-mark sponsor-slot-mark--filled" aria-hidden="true">
+                      {sponsor.name.slice(0, 2).toUpperCase()}
+                    </span>
+                    <span className="sponsor-slot-copy">
+                      <span className="sponsor-slot-kicker">
+                        {sponsor.tier ? `${sponsor.tier} sponsor` : `Sponsor ${number}`}
+                      </span>
+                      <strong className="sponsor-slot-name">{sponsor.name}</strong>
+                      <span className="sponsor-slot-sub">{sponsor.tagline}</span>
+                    </span>
+                    {sponsorUrl ? (
+                      <ExternalLink size={15} className="sponsor-slot-arrow" aria-hidden="true" />
+                    ) : null}
+                  </>
+                );
                 return (
                   <li key={sponsor.name}>
-                    <a
-                      className="sponsor-slot sponsor-slot--filled"
-                      href={sponsor.url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <span className="sponsor-slot-mark sponsor-slot-mark--filled" aria-hidden="true">
-                        {sponsor.name.slice(0, 2).toUpperCase()}
-                      </span>
-                      <span className="sponsor-slot-copy">
-                        <span className="sponsor-slot-kicker">
-                          {sponsor.tier ? `${sponsor.tier} sponsor` : `Sponsor ${number}`}
-                        </span>
-                        <strong className="sponsor-slot-name">{sponsor.name}</strong>
-                        <span className="sponsor-slot-sub">{sponsor.tagline}</span>
-                      </span>
-                      <ExternalLink size={15} className="sponsor-slot-arrow" aria-hidden="true" />
-                    </a>
+                    {sponsorUrl ? (
+                      <a
+                        className="sponsor-slot sponsor-slot--filled"
+                        href={sponsorUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`${sponsor.name}${sponsor.tier ? `, ${sponsor.tier} sponsor` : ''} (opens in a new tab)`}
+                      >
+                        {sponsorBody}
+                      </a>
+                    ) : (
+                      <div className="sponsor-slot sponsor-slot--filled">{sponsorBody}</div>
+                    )}
                   </li>
                 );
               })}

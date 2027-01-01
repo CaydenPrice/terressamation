@@ -3,13 +3,21 @@ import path from 'node:path';
 
 const cwd = process.cwd();
 const binExt = process.platform === 'win32' ? '.cmd' : '';
-const previewHost =
-  process.env.PREVIEW_HOSTNAME ||
-  'pv-3a4926d5a617-agent37-11dac35e-fe12-4404-b17a-8ec4846e40ce.freebuff.site,k3y07xdwgt-3000.agent37.app';
 
+// Bind to loopback by default so other machines on the network cannot reach
+// the dev server (which serves project files). Set TERRESSAMATION_DEV_HOST to
+// an explicit address, for example 0.0.0.0, only when you need LAN or preview
+// access.
+const devHost = process.env.TERRESSAMATION_DEV_HOST || '127.0.0.1';
+
+// Extra Host header names are allowed only when PREVIEW_HOSTNAME is set on
+// purpose. No preview or tunnel domains are trusted by default.
+const previewHost = (process.env.PREVIEW_HOSTNAME || '').trim();
 const sharedEnv = {
   ...process.env,
-  __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS: process.env.__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS || previewHost,
+  ...(previewHost && !process.env.__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS
+    ? { __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS: previewHost }
+    : {}),
 };
 
 const children = [];
@@ -69,5 +77,5 @@ start(
 start(
   'web',
   path.join(cwd, 'node_modules', '.bin', `vite${binExt}`),
-  ['--host', '0.0.0.0', '--port', '3000'],
+  ['--host', devHost, '--port', '3000'],
 );

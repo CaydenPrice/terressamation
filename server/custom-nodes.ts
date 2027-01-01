@@ -1,6 +1,7 @@
 import type { CustomNodeDef, Item } from '../shared/types';
 import { isPlainObject, resolveText, resolveValue, stringifyValue, type ExpressionContext } from './expression';
 import { integrationContext, toBase64 } from './integrations';
+import { fetchOutboundText, OutboundError, redactUrl, type OutboundFetchResult } from './outbound';
 import type { RunState } from './engine';
 
 const PLACEHOLDER = /\{([A-Za-z_][A-Za-z0-9_]*)\}/g;
@@ -199,23 +200,24 @@ async function customRequest(
   body: string | undefined,
   name: string,
 ): Promise<CustomResponse> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 30_000);
-  (timer as { unref?: () => void }).unref?.();
-  let response: Response;
+  let result: OutboundFetchResult;
   try {
-    const init: RequestInit = { method, headers, signal: controller.signal };
+    const init: RequestInit = { method, headers };
     if (body !== undefined) init.body = body;
-    response = await state.fetchImpl(url, init);
+    result = await fetchOutboundText(state.fetchImpl, url, init, {
+      timeoutMs: 30_000,
+      timeoutMessage: `${name} timed out after 30s.`,
+    });
   } catch (err) {
-    if (controller.signal.aborted) throw new Error(`${name} timed out after 30s.`);
+    if (err instanceof OutboundError) {
+      if (err.kind === 'timeout' || err.kind === 'blocked') throw new Error(err.message);
+      throw new Error(`${name} request failed: ${err.message}`);
+    }
     throw new Error(`${name} request failed: ${errorToMessage(err)}`);
-  } finally {
-    clearTimeout(timer);
   }
-  const text = await response.text();
+  const text = result.text;
   let data: unknown = text;
-  const responseType = response.headers?.get?.('content-type') ?? '';
+  const responseType = result.headers?.get?.('content-type') ?? '';
   if (text.trim()) {
     if (responseType.toLowerCase().includes('json') || /^[[{]/.test(text.trim())) {
       try {
@@ -227,7 +229,7 @@ async function customRequest(
   } else {
     data = null;
   }
-  return { ok: response.ok, status: response.status, statusText: response.statusText ?? '', text, data };
+  return { ok: result.ok, status: result.status, statusText: result.statusText ?? '', text, data };
 }
 
 /**
@@ -264,7 +266,7 @@ export async function executeCustomNode(state: RunState): Promise<Item[]> {
     try {
       url = new URL(filledUrl);
     } catch {
-      throw new Error(`${name}: URL is not valid: ${clipText(filledUrl, 120)}`);
+      throw new Error(`${name}: URL is not valid: ${redactUrl(filledUrl)}`);
     }
     if (!/^https?:$/.test(url.protocol)) {
       throw new Error(`${name} URL must start with http:// or https://.`);

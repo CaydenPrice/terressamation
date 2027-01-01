@@ -256,22 +256,26 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Docker and Docker Compose | S | Multi-step image build, `/data` volume, healthcheck in Compose |
 | Single-port production serving | S | `npm run build && npm start` |
 | Mobile layout and iPhone web clip | S | Responsive layouts, web app manifest, Apple touch icon, standalone display, and an Add to Home Screen tip for iPhone and iPad |
-| Open to sponsors | S | Contact for sponsorship email link, `FUNDING.yml`, and three in-app sponsor slots |
-| SQLite / Postgres storage | N | Atomic JSON files in `TERRESSAMATION_DATA_DIR` |
+| Open to sponsors | S | Dedicated **Sponsors** page and hamburger menu tab (`#/sponsors`) with sponsor board, support levels, FAQ, and email contact; `FUNDING.yml`; three sponsor slots |
+| Legal and accessibility pages | S | Privacy, Terms, Cookies, Accessibility, and Licenses pages (`#/privacy`, `#/terms`, `#/cookies`, `#/accessibility`, `#/licenses`) linked in the menu and public footers; skip link, route focus and titles, keyboard and screen-reader labels, reduced motion, stronger contrast |
+| SQLite / Postgres storage | N | Atomic JSON files in `TERRESSAMATION_DATA_DIR`; existing data files are tightened to mode `0600` |
 | Encryption at rest for credentials | S | Server edition: AES-256-GCM. Browser local demo connections are stored in this browser's localStorage |
 | Privacy and local data | S | No cookies for work data; browser edition keeps workflows, runs, keys, API key hashes, replies, and schedule state in this browser and never sends them to GitHub or a Terressamation server; full statement and data map in [PRIVACY.md](PRIVACY.md) |
 | Browser local data isolation checks | S | `tests/browser-local-demo.test.ts` and `tests/backend-isolation.test.ts`: no network calls for local API routes, no `document.cookie`, secrets masked, public triggers reject drafts and wrong paths, studio routes need the access key |
-| GitHub Pages limits | S | Documented in [PRIVACY.md](PRIVACY.md#github-pages-limits): 1 GB site, 100 GB/month soft bandwidth, 10 builds/hour soft limit, 10-minute deploy timeout; site is about 2 MB and nothing writes to GitHub servers or the repo |
+| GitHub Pages limits | S | Documented in [PRIVACY.md](PRIVACY.md#github-pages-limits): 1 GB site, 100 GB/month soft bandwidth, 10 builds/hour soft limit, 10-minute deploy timeout; site is about 2.2 MB and nothing writes to GitHub servers or the repo |
 | Built-in authentication | S | One shared studio access key locks the UI and internal API in production (`TERRESSAMATION_ACCESS_KEY` or generated `access-key.txt`); development is open unless a key is set |
-| Access-key rate limiting | S | 8 wrong tries per 5 minutes per IP (in memory) |
-| Request rate limits | S | Per-IP limits on API, webhooks, forms, chat, and API v1 |
-| Security headers and CSP | S | `nosniff`, referrer and permissions policies, strict CSP on production pages, `no-store` on API responses |
-| Cross-origin write protection | S | `Origin` / `Sec-Fetch-Site` check on studio routes |
-| Session/header redaction | S | Sensitive webhook headers stored as `[redacted]` in run history |
+| Access-key rate limiting | S | 8 wrong tries per 5 minutes per client IP (in memory); a correct key still unlocks and resets the counter; set `TERRESSAMATION_TRUST_PROXY` behind a reverse proxy |
+| Request rate limits | S | Per-IP limits on API, webhooks, forms, chat, and API v1; public trigger bodies capped at 512 KB |
+| Security headers and CSP | S | `nosniff`, referrer and permissions policies, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, COOP, CORP, HSTS, strict CSP on production pages, `no-store` on API responses; static site uses referrer meta and `frame-bust.js` |
+| Cross-origin write protection | S | `Origin` scheme and host must match `Host` (or `Sec-Fetch-Site: same-origin`); `X-Forwarded-Host` is trusted only through a configured trusted proxy |
+| Session/header redaction | S | Sensitive headers and query values (auth, token, key, signature, password, code, credential variants) stored as `[redacted]` in run history for webhooks and forms, in both editions |
 | TLS termination | N | Use a reverse proxy |
 | Webhook signature / token verification | P | Header-token check; no HMAC signatures or replay protection |
-| SSRF / egress restrictions | N | No allowlist or private-IP blocking |
-| Code sandboxing / task runners | N | Code runs in-process |
+| SSRF / egress restrictions | S | Outbound HTTP, Custom API, integration, and AI requests allow only http/https, always block cloud metadata and link-local addresses, block loopback/private networks by default (`TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` to opt in), check server DNS answers, re-check redirects up to 5 hops, cap responses at 10 MB, and redact URL secrets in errors; iCloud Calendar only calls `https://*.icloud.com` |
+| Expression sandbox | S | `server/expression.ts` is a safe interpreter with no `eval` or `new Function`; blocks dangerous names and limits steps, depth, tokens, and output size |
+| Export and import hardening | S | Exports scrub secret-named fields, webhook URLs, URL secrets, and custom templates where detectable; imports cap size/nodes/edges/depth, strip prototype keys, and ask for confirmation for Code steps |
+| Code sandboxing / task runners | N | Code nodes run trusted JavaScript in-process and are not sandboxed; only run workflows you trust |
+| Dev server hardening | S | `npm run dev` binds `127.0.0.1`; Vite denies `.data`, `.env*`, key files, and data JSON |
 | UI path / sub-path hosting (`BASE_PATH`) | N | Planned |
 | Blocking specific nodes | N | Planned |
 | Backup and restore guide | S | `docs/USAGE.md` (export / import and browser data notes; clearing site data removes browser connections and keys) |

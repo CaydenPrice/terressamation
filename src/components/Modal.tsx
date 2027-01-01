@@ -30,6 +30,13 @@ export function Modal({ open, onClose, title, eyebrow, children, width = 620, cl
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    // The dialog is portaled to <body>, so make the app behind it inert for
+    // pointer, keyboard, and screen-reader users until it closes.
+    const appRoot = document.getElementById('root');
+    if (appRoot) {
+      appRoot.setAttribute('inert', '');
+      appRoot.setAttribute('aria-hidden', 'true');
+    }
 
     const focusTimer = window.setTimeout(() => {
       const panel = panelRef.current;
@@ -75,6 +82,10 @@ export function Modal({ open, onClose, title, eyebrow, children, width = 620, cl
       window.clearTimeout(focusTimer);
       document.removeEventListener('keydown', handleKeyDown, true);
       document.body.style.overflow = previousOverflow;
+      if (appRoot) {
+        appRoot.removeAttribute('inert');
+        appRoot.removeAttribute('aria-hidden');
+      }
       previousFocus?.focus?.({ preventScroll: true });
     };
   }, [open]);
@@ -96,6 +107,7 @@ export function Modal({ open, onClose, title, eyebrow, children, width = 620, cl
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
+        aria-label={title ? undefined : 'Dialog'}
         tabIndex={-1}
         style={{ width }}
         onMouseDown={(event) => event.stopPropagation()}

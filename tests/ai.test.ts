@@ -117,6 +117,7 @@ describe('completeChat', () => {
   });
 
   it('calls Ollama with the native chat endpoint and no key', async () => {
+    vi.stubEnv('TERRESSAMATION_ALLOW_PRIVATE_NETWORK', '1');
     const { calls, fetchImpl } = captureFetch(() =>
       jsonResponse({ model: 'gemma4:e2b', message: { role: 'assistant', content: 'Local answer' } }),
     );
@@ -137,6 +138,7 @@ describe('completeChat', () => {
   });
 
   it('uses an Ollama connection base URL and model override', async () => {
+    vi.stubEnv('TERRESSAMATION_ALLOW_PRIVATE_NETWORK', '1');
     const { calls, fetchImpl } = captureFetch(() =>
       jsonResponse({ message: { content: 'Custom answer' } }),
     );
@@ -153,6 +155,7 @@ describe('completeChat', () => {
   });
 
   it('explains how to fix an unreachable Ollama or missing model', async () => {
+    vi.stubEnv('TERRESSAMATION_ALLOW_PRIVATE_NETWORK', '1');
     const offline = (async () => {
       throw new TypeError('fetch failed');
     }) as unknown as typeof fetch;

@@ -13,8 +13,8 @@
   --surface-dim: #f8f4ec;
   --ink: #181914;
   --ink-soft: #3d3a33;
-  --muted: #716b5f;
-  --faint: #999180;
+  --muted: #685f52;
+  --faint: #70695c;
   --line: #ded6c6;
   --line-strong: #c8bca7;
   --ink-wash: #ebe5d8;
@@ -47,7 +47,7 @@
   --success-soft: #d8f2e3;
   --danger: #c93c32;
   --danger-soft: #fce1dc;
-  --warning: #a86b06;
+  --warning: #9a6205;
   --warning-soft: #fbeecf;
 
   --radius-xs: 8px;

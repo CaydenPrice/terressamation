@@ -4,8 +4,8 @@ import react from '@vitejs/plugin-react';
 
 // Content Security Policy for the static browser edition (GitHub Pages cannot
 // send response headers). Scripts come only from the site; 'unsafe-eval' is
-// needed for the workflow expression engine (new Function). Network calls are
-// limited to HTTPS/HTTP so integration nodes can still reach their services.
+// needed by the workflow Code node (it compiles operator code). Network calls
+// are limited to HTTPS/HTTP so integration nodes can still reach their services.
 const WEB_CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-eval'",
@@ -18,6 +18,30 @@ const WEB_CSP = [
   "base-uri 'self'",
   "form-action 'self'",
 ].join('; ');
+
+// The dev server must never serve local workflow data, saved connections,
+// keys, or env files. Keep Vite's own defaults and add the data folder and
+// data file names. These patterns apply to direct requests and /@fs/ requests.
+const DEV_FS_DENY = [
+  '.env',
+  '.env.*',
+  '**/.env',
+  '**/.env.*',
+  '*.{crt,pem,key}',
+  '**/*.{crt,pem,key}',
+  '**/.git/**',
+  '.data',
+  '.data/**',
+  '**/.data/**',
+  '**/access-key.txt',
+  '**/secret.key',
+  '**/credentials.json',
+  '**/api-keys.json',
+  '**/executions.json',
+  '**/variables.json',
+  '**/versions.json',
+  '**/workflows.json',
+];
 
 function webCspPlugin(): Plugin {
   return {
@@ -44,9 +68,21 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      host: '0.0.0.0',
+      // Loopback by default. Set TERRESSAMATION_DEV_HOST=0.0.0.0 explicitly
+      // when you need to reach the dev server from another device.
+      host: process.env.TERRESSAMATION_DEV_HOST || '127.0.0.1',
       port: 3000,
       strictPort: true,
+      headers: {
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Content-Security-Policy': "frame-ancestors 'none'",
+      },
+      fs: {
+        strict: true,
+        deny: DEV_FS_DENY,
+      },
       proxy: {
         '/api': {
           target: 'http://127.0.0.1:3001',

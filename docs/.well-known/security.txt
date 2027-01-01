@@ -1,0 +1,5 @@
+Contact: mailto:kidder797@gmail.com
+Expires: 2027-12-31T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://caydenwolfe.github.io/terressamation/.well-known/security.txt
+Policy: https://github.com/caydenwolfe/terressamation/blob/main/SECURITY.md

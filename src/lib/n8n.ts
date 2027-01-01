@@ -2,6 +2,7 @@ import type {
   Condition,
   ConditionOperator,
   CustomNodeDef,
+  CustomNodeFieldDef,
   NodeTypeDef,
   Workflow,
   WorkflowEdge,
@@ -108,52 +109,300 @@ function n8nUuid(): string {
   return `${newId('n8n')}-0000-4000-8000-${Date.now().toString(16).padStart(12, '0').slice(-12)}`;
 }
 
-/** Strip secrets that should never travel in a workflow file. Credentials live in the vault. */
-const SECRET_KEY = /^(api[_-]?key|password|passwd|secret|client[_-]?secret|access[_-]?token|refresh[_-]?token|auth[_-]?token|token|authorization|bearer|credentials)$/i;
-/** Header rows typed directly into an HTTP Request node can carry credentials too. */
-const SENSITIVE_HEADER = /^(authorization|proxy-authorization|cookie|set-cookie|x-api-key|api-key|apikey|x-auth-token|x-access-token|x-[a-z0-9-]*(?:key|token|secret|auth)[a-z0-9-]*)$/i;
-const SENSITIVE_QUERY = /^(api[_-]?key|apikey|key|token|access[_-]?token|auth[_-]?token|secret|client[_-]?secret|password|passwd|signature|sig)$/i;
+const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const MAX_IMPORT_DEPTH = 64;
+const MAX_IMPORT_NODES = 200;
+const MAX_IMPORT_EDGES = 500;
+const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+
+function safeSet(target: Dict, key: string, value: unknown): void {
+  Object.defineProperty(target, key, { value, enumerable: true, writable: true, configurable: true });
+}
+
+function compactName(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+/** Names that can hold credentials in workflow config. `auth` and `authHeader` are mode/header names, not secrets. */
+function isSecretKeyName(key: string): boolean {
+  const compact = compactName(key);
+  if (!compact) return false;
+  if (DANGEROUS_KEYS.has(key)) return true;
+  if (/secret|password|passwd|credential|apikey|privatekey|accesskey/.test(compact)) return true;
+  if (/authtoken|accesstoken|refreshtoken|idtoken|bearertoken|sessiontoken|oauthtoken/.test(compact)) return true;
+  if (compact === 'token' || compact === 'pwd' || compact.endsWith('pwd')) return true;
+  if (compact.endsWith('token') && !compact.endsWith('tokens')) return true;
+  if (/^(authorization|proxyauthorization|cookie|setcookie|bearer)$/.test(compact)) return true;
+  if (/webhookurl|webhookuri/.test(compact)) return true;
+  return false;
+}
+
+/** Header rows or objects typed into a request can carry credentials. */
+function isSensitiveHeaderName(name: string): boolean {
+  const compact = compactName(name);
+  if (!compact) return false;
+  if (/^(authorization|proxyauthorization|cookie|setcookie|xapikey|apikey|basicauth)$/.test(compact)) return true;
+  if (/^(xauth|xaccess|xapi)/.test(compact) && /(key|token|secret|auth|signature)/.test(compact)) return true;
+  if (/^x-/.test(name.trim().toLowerCase()) && /(key|token|secret|auth|signature)/.test(compact)) return true;
+  return false;
+}
+
+/** Query parameter names that can carry credentials, including common short names. */
+function isSensitiveQueryName(name: string): boolean {
+  const compact = compactName(name);
+  if (!compact) return false;
+  if (
+    compact === 'key' ||
+    compact === 'code' ||
+    compact === 'sig' ||
+    compact === 'signature' ||
+    compact === 'auth' ||
+    compact === 'session' ||
+    compact === 'sessionid' ||
+    compact === 'cookie' ||
+    compact === 'setcookie'
+  ) {
+    return true;
+  }
+  if (/secret|password|passwd|credential|apikey|accesskey|privatekey/.test(compact)) return true;
+  if (/token|signature/.test(compact)) return true;
+  if (compact === 'pwd' || compact.endsWith('pwd')) return true;
+  return false;
+}
 
 function kvRowName(entry: unknown): string {
   if (!isRecord(entry)) return '';
   return str(entry.name ?? entry.key).trim();
 }
 
-function stripRows(value: unknown, pattern: RegExp): unknown {
+function stripRows(value: unknown, isSensitive: (name: string) => boolean): unknown {
   if (!Array.isArray(value)) return value;
-  return value.filter((entry) => !pattern.test(kvRowName(entry)));
+  return value.filter((entry) => !isSensitive(kvRowName(entry)));
 }
 
-function sanitizeValue(value: unknown, dropCredentialId: boolean, depth: number): unknown {
-  if (depth > 8) return '[truncated]';
-  if (Array.isArray(value)) return value.map((entry) => sanitizeValue(entry, dropCredentialId, depth + 1));
+/** Drop credential-looking Authorization/Bearer values and common token shapes from plain strings. */
+function redactInlineSecrets(text: string): string {
+  let out = text.replace(/\b(Bearer|Basic)\s+([A-Za-z0-9._~+/=-]{12,})/g, (match, scheme: string, token: string) => {
+    if (/[{}]|\$/.test(token)) return match;
+    // Skip plain lowercase phrases like "Bearer authentication"; real tokens have digits, symbols, or mixed case.
+    const looksLikeToken = /[0-9._~+/=-]/.test(token) || (/[a-z]/.test(token) && /[A-Z]/.test(token));
+    return looksLikeToken ? `${scheme} [redacted]` : match;
+  });
+  out = out
+    .replace(/\bsk-(?:live-|test-|proj-)?[A-Za-z0-9_-]{20,}\b/g, '[redacted]')
+    .replace(/\bgh[pousr]_[A-Za-z0-9]{20,}\b/g, '[redacted]')
+    .replace(/\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, '[redacted]')
+    .replace(/\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g, '[redacted]')
+    .replace(/\bAIza[0-9A-Za-z_-]{30,}\b/g, '[redacted]')
+    .replace(/\bAKIA[0-9A-Z]{16}\b/g, '[redacted]');
+  return out;
+}
+
+/** Remove userinfo and redact sensitive query values in an http(s) URL string without reformatting it. */
+function redactUrlSecrets(text: string): string {
+  if (!/^https?:\/\//i.test(text)) return text;
+  let out = text.replace(/^(https?:\/\/)([^/?#@]+)@/i, '$1');
+  const queryStart = out.indexOf('?');
+  if (queryStart < 0) return out;
+  const hashStart = out.indexOf('#', queryStart);
+  const query = out.slice(queryStart + 1, hashStart >= 0 ? hashStart : undefined);
+  const tail = hashStart >= 0 ? out.slice(hashStart) : '';
+  if (!query) return out;
+  const parts = query.split('&').map((part) => {
+    if (!part) return part;
+    const eq = part.indexOf('=');
+    const rawKey = eq >= 0 ? part.slice(0, eq) : part;
+    let decodedKey = rawKey;
+    try {
+      decodedKey = decodeURIComponent(rawKey.replace(/\+/g, ' '));
+    } catch {
+      // Keep the raw key when it is not valid percent-encoding.
+    }
+    return isSensitiveQueryName(decodedKey) ? `${rawKey}=[redacted]` : part;
+  });
+  out = `${out.slice(0, queryStart + 1)}${parts.join('&')}${tail}`;
+  return out;
+}
+
+function sanitizeString(value: string): string {
+  return redactInlineSecrets(redactUrlSecrets(value));
+}
+
+function sanitizeHeaderEntry(entry: unknown): unknown {
+  if (Array.isArray(entry)) {
+    return entry.filter((row) => !isSensitiveHeaderName(kvRowName(row)));
+  }
+  if (isRecord(entry)) {
+    const out: Dict = {};
+    for (const [key, value] of Object.entries(entry)) {
+      if (isSecretKeyName(key) || isSensitiveHeaderName(key)) continue;
+      safeSet(out, key, value);
+    }
+    return out;
+  }
+  return entry;
+}
+
+function sanitizeQueryEntry(entry: unknown): unknown {
+  if (Array.isArray(entry)) {
+    return entry.filter((row) => !isSensitiveQueryName(kvRowName(row)));
+  }
+  if (isRecord(entry)) {
+    const out: Dict = {};
+    for (const [key, value] of Object.entries(entry)) {
+      if (isSensitiveQueryName(key)) continue;
+      safeSet(out, key, value);
+    }
+    return out;
+  }
+  return entry;
+}
+
+function sanitizeBodyString(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return text;
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    const sanitized = sanitizeValue(parsed, 0);
+    const before = JSON.stringify(parsed);
+    const after = JSON.stringify(sanitized);
+    return after === before ? text : after;
+  } catch {
+    // Not JSON. Handle form-encoded text below and otherwise redact inline secrets.
+  }
+  if (/^[^=&\s]+=[^&]*(?:&[^=&\s]+=[^&]*)*$/.test(trimmed)) {
+    const parts = trimmed.split('&').map((part) => {
+      const eq = part.indexOf('=');
+      const rawKey = eq >= 0 ? part.slice(0, eq) : part;
+      let decodedKey = rawKey;
+      try {
+        decodedKey = decodeURIComponent(rawKey.replace(/\+/g, ' '));
+      } catch {
+        // Keep raw key.
+      }
+      if (isSecretKeyName(decodedKey) || isSensitiveQueryName(decodedKey)) return `${rawKey}=[redacted]`;
+      return eq >= 0 ? `${rawKey}=${sanitizeString(part.slice(eq + 1))}` : part;
+    });
+    return parts.join('&');
+  }
+  return sanitizeString(text);
+}
+
+function sanitizeValue(value: unknown, depth: number): unknown {
+  if (depth > 24) return '[truncated]';
+  if (Array.isArray(value)) return value.map((entry) => sanitizeValue(entry, depth + 1));
+  if (typeof value === 'string') return sanitizeString(value);
   if (isRecord(value)) {
     const out: Dict = {};
     for (const [key, entry] of Object.entries(value)) {
-      if (SECRET_KEY.test(key) || (dropCredentialId && /^credentialId$/i.test(key))) continue;
-      const filtered = /^headers$/i.test(key)
-        ? stripRows(entry, SENSITIVE_HEADER)
-        : /^query$/i.test(key)
-          ? stripRows(entry, SENSITIVE_QUERY)
-          : entry;
-      out[key] = sanitizeValue(filtered, dropCredentialId, depth + 1);
+      if (DANGEROUS_KEYS.has(key) || isSecretKeyName(key)) continue;
+      let next = entry;
+      if (/^headers$/i.test(key)) next = sanitizeHeaderEntry(entry);
+      else if (/^query$/i.test(key)) next = sanitizeQueryEntry(entry);
+      else if (/^body$/i.test(key) && typeof entry === 'string') next = sanitizeBodyString(entry);
+      safeSet(out, key, sanitizeValue(next, depth + 1));
     }
     return out;
   }
   return value;
 }
 
-function sanitizeConfig(value: unknown, depth = 0): unknown {
-  return sanitizeValue(value, false, depth);
+function sanitizeConfig(value: unknown): unknown {
+  return sanitizeValue(value, 0);
 }
 
 /** Round-trip config keeps behavior but drops secrets and workspace-local connection ids. */
-function roundTripConfig(value: unknown, depth = 0): unknown {
-  return sanitizeValue(value, true, depth);
+function roundTripConfig(value: unknown): unknown {
+  return sanitizeValue(value, 0);
 }
 
-function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
+/** Scrub a JSON template string used by a custom API node (headers, query, or body). */
+function sanitizeTemplateJson(text: string | undefined, kind: 'headers' | 'query' | 'body'): string {
+  if (!text || !text.trim()) return text ?? '';
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return sanitizeString(text);
+  }
+  let next: unknown = parsed;
+  if (kind === 'headers') next = sanitizeHeaderEntry(parsed);
+  else if (kind === 'query') next = sanitizeQueryEntry(parsed);
+  next = sanitizeValue(next, 0);
+  return JSON.stringify(next);
+}
+
+/** Scrub an embedded custom node definition before it travels in an export. */
+function sanitizeCustomDef(def: CustomNodeDef): CustomNodeDef {
+  const fields = (Array.isArray(def.fields) ? def.fields : [])
+    .filter((field) => !isSecretKeyName(field.key) && !DANGEROUS_KEYS.has(field.key))
+    .map((field) => {
+      const clean: CustomNodeFieldDef = { ...field };
+      if (typeof clean.defaultValue === 'string') clean.defaultValue = sanitizeString(clean.defaultValue);
+      if (typeof clean.placeholder === 'string') clean.placeholder = sanitizeString(clean.placeholder);
+      if (typeof clean.help === 'string') clean.help = sanitizeString(clean.help);
+      if (Array.isArray(clean.options)) clean.options = clean.options.map((option) => sanitizeString(String(option)));
+      return clean;
+    });
+  return {
+    id: def.id,
+    name: sanitizeString(def.name),
+    description: sanitizeString(def.description ?? ''),
+    method: def.method,
+    url: sanitizeString(def.url),
+    headers: sanitizeTemplateJson(def.headers, 'headers'),
+    query: sanitizeTemplateJson(def.query, 'query'),
+    body: sanitizeTemplateJson(def.body, 'body'),
+    contentType: def.contentType,
+    auth: def.auth,
+    authHeader: def.authHeader,
+    resultKey: def.resultKey,
+    fields,
+    ...(def.createdAt ? { createdAt: def.createdAt } : {}),
+    ...(def.updatedAt ? { updatedAt: def.updatedAt } : {}),
+  };
+}
+
+/** Deep copy untrusted JSON while dropping prototype-changing keys. */
+function stripDangerousKeys<T>(value: T, depth = 0): T {
+  if (depth > MAX_IMPORT_DEPTH) return value;
+  if (Array.isArray(value)) return value.map((entry) => stripDangerousKeys(entry, depth + 1)) as unknown as T;
+  if (isRecord(value)) {
+    const out: Dict = {};
+    for (const [key, entry] of Object.entries(value)) {
+      if (DANGEROUS_KEYS.has(key)) continue;
+      safeSet(out, key, stripDangerousKeys(entry, depth + 1));
+    }
+    return out as T;
+  }
+  return value;
+}
+
+/** Reject oversized nesting before any clone or normalize step can overflow the stack. */
+function assertImportShape(value: unknown): void {
+  const stack: Array<{ node: unknown; depth: number }> = [{ node: value, depth: 0 }];
+  while (stack.length) {
+    const current = stack.pop()!;
+    if (current.depth > MAX_IMPORT_DEPTH) {
+      throw new Error(`That workflow file is too deeply nested (maximum depth is ${MAX_IMPORT_DEPTH}).`);
+    }
+    if (Array.isArray(current.node)) {
+      for (const entry of current.node) {
+        if (typeof entry === 'object' && entry !== null) stack.push({ node: entry, depth: current.depth + 1 });
+      }
+    } else if (isRecord(current.node)) {
+      for (const entry of Object.values(current.node)) {
+        if (typeof entry === 'object' && entry !== null) stack.push({ node: entry, depth: current.depth + 1 });
+      }
+    }
+  }
+}
+
+function checkCounts(label: 'nodes' | 'edges', count: number): void {
+  const max = label === 'nodes' ? MAX_IMPORT_NODES : MAX_IMPORT_EDGES;
+  if (count > max) {
+    throw new Error(`That workflow has too many ${label} (maximum ${max}).`);
+  }
 }
 
 /** Prefix Terressamation expressions with `=` the way n8n expects them. */
@@ -469,18 +718,22 @@ function httpParams(c: Dict): Dict {
   const method = str(c.method, 'GET').toUpperCase();
   const params: Dict = {
     method: method.toLowerCase(),
-    url: toN8nExpr(str(c.url)),
+    url: toN8nExpr(redactUrlSecrets(str(c.url))),
     options: {},
   };
-  const headers = stripRows(kvList(c.headers), SENSITIVE_HEADER) as ReturnType<typeof kvList>;
+  const headers = stripRows(kvList(c.headers), isSensitiveHeaderName) as ReturnType<typeof kvList>;
   if (headers.length > 0) {
     params.sendHeaders = true;
-    params.headerParameters = kvToN8nParameters(headers);
+    params.headerParameters = kvToN8nParameters(
+      headers.map((row) => ({ name: row.name, value: sanitizeString(row.value) })),
+    );
   }
-  const query = stripRows(kvList(c.query), SENSITIVE_QUERY) as ReturnType<typeof kvList>;
+  const query = stripRows(kvList(c.query), isSensitiveQueryName) as ReturnType<typeof kvList>;
   if (query.length > 0) {
     params.sendQuery = true;
-    params.queryParameters = kvToN8nParameters(query);
+    params.queryParameters = kvToN8nParameters(
+      query.map((row) => ({ name: row.name, value: sanitizeString(row.value) })),
+    );
   }
   const body = str(c.body);
   const hasBodyMethod = !['GET', 'HEAD'].includes(method);
@@ -490,15 +743,25 @@ function httpParams(c: Dict): Dict {
     if (bodyType === 'form') {
       params.contentType = 'form-urlencoded';
       params.specifyBody = 'keypair';
-      params.bodyParameters = kvToN8nParameters(formPairsFromBody(body));
+      const pairs = formPairsFromBody(body).filter(
+        (row) => !isSecretKeyName(row.name) && !isSensitiveQueryName(row.name),
+      );
+      for (const row of pairs) row.value = sanitizeString(row.value);
+      params.bodyParameters = kvToN8nParameters(pairs);
     } else if (bodyType === 'text') {
       params.contentType = 'raw';
       params.rawContentType = 'text/plain';
-      params.body = toN8nExpr(body);
+      params.body = toN8nExpr(sanitizeString(body));
     } else {
       params.contentType = 'json';
       params.specifyBody = 'json';
-      params.jsonBody = toN8nExpr(body);
+      let cleanBody = redactUrlSecrets(body);
+      try {
+        cleanBody = JSON.stringify(sanitizeValue(JSON.parse(body), 0));
+      } catch {
+        cleanBody = redactInlineSecrets(cleanBody);
+      }
+      params.jsonBody = toN8nExpr(cleanBody);
     }
   }
   const timeoutSeconds = num(c.timeout, 0);
@@ -799,10 +1062,9 @@ function exportNodeSpec(node: WorkflowNode): ExportSpec {
           operation: 'post',
           select: 'channel',
           text: message,
-          webhookUrl: toN8nExpr(str(c.webhookUrl)),
           otherOptions: {},
         },
-        hint: 'Slack incoming-webhook URL moved into parameters. Connect Slack credentials or keep the webhook URL in n8n.',
+        hint: 'Slack incoming-webhook URL is a secret and was removed from this export. Reconnect Slack credentials or add your webhook URL in n8n.',
       };
     }
 
@@ -814,11 +1076,10 @@ function exportNodeSpec(node: WorkflowNode): ExportSpec {
         parameters: {
           authentication: 'webhook',
           content: toN8nExpr(str(c.content)),
-          webhookUrl: toN8nExpr(str(c.webhookUrl)),
           ...(username ? { username } : {}),
           options: {},
         },
-        hint: 'Discord webhook URL moved into parameters. Connect Discord credentials or keep the webhook URL in n8n.',
+        hint: 'Discord webhook URL is a secret and was removed from this export. Reconnect Discord credentials or add your webhook URL in n8n.',
       };
     }
 
@@ -858,7 +1119,7 @@ function exportNodeSpec(node: WorkflowNode): ExportSpec {
           typeVersion: 4.2,
           parameters: {
             method: custom.method,
-            url: custom.url.replace(/\{(\w+)\}/g, (_, key: string) => `={{ $json.${key} }}`),
+            url: redactUrlSecrets(custom.url).replace(/\{(\w+)\}/g, (_, key: string) => `={{ $json.${key} }}`),
             options: {},
           },
           hint: `Terressamation custom API node "${custom.name}" exported as a generic HTTP Request. Recreate auth and body in n8n, or keep this node in Terressamation.`,
@@ -929,12 +1190,12 @@ export function toN8nWorkflow(workflow: Workflow): N8nWorkflowJson {
     roundTripNodes[exportId] = {
       type: node.type,
       config: roundTripConfig(node.config ?? {}) as Record<string, unknown>,
-      ...(node.notes?.trim() ? { notes: node.notes.trim() } : {}),
+      ...(node.notes?.trim() ? { notes: sanitizeString(node.notes.trim()) } : {}),
       ...(node.disabled ? { disabled: true } : {}),
       ...(node.settings && Object.keys(node.settings).length > 0
-        ? { settings: cloneJson(node.settings) as Record<string, unknown> }
+        ? { settings: sanitizeValue(node.settings, 0) as Record<string, unknown> }
         : {}),
-      ...(node.customDef ? { customDef: cloneJson(node.customDef) } : {}),
+      ...(node.customDef ? { customDef: sanitizeCustomDef(node.customDef) } : {}),
     };
     return {
       parameters: spec.parameters,
@@ -1007,9 +1268,9 @@ export function exportTerressamationJson(workflow: Workflow): string {
         name: node.name,
         position: { x: num(node.position?.x, 0), y: num(node.position?.y, 0) },
         config: sanitizeConfig(node.config ?? {}),
-        ...(node.notes ? { notes: node.notes } : {}),
+        ...(node.notes ? { notes: sanitizeString(node.notes) } : {}),
         ...(node.disabled ? { disabled: true } : {}),
-        ...(node.customDef ? { customDef: cloneJson(node.customDef) } : {}),
+        ...(node.customDef ? { customDef: sanitizeCustomDef(node.customDef) } : {}),
       })),
       edges: workflow.edges.map((edge) => ({
         id: edge.id,
@@ -1446,6 +1707,8 @@ function edgeWithHandles(
 function importTerressamationWorkflow(data: Dict, opts: { name?: string }, wrapper: boolean): ImportedWorkflow {
   const root = wrapper ? rec(data.workflow) : data;
   if (!Array.isArray(root.nodes)) throw new Error('That Terressamation workflow has no nodes list.');
+  checkCounts('nodes', root.nodes.length);
+  if (Array.isArray(root.edges)) checkCounts('edges', root.edges.length);
 
   const warnings: string[] = [];
   const usedNames = new Set<string>();
@@ -1477,17 +1740,22 @@ function importTerressamationWorkflow(data: Dict, opts: { name?: string }, wrapp
     if (oldId) idByOldId.set(oldId, id);
     const fallbackPosition = { x: (index % 4) * 320 + 80, y: Math.floor(index / 4) * 200 + 100 };
     const baseConfig = customDef ? def.defaults : defaultConfigFor(type);
-    const config = { ...baseConfig, ...(isRecord(entry.config) ? cloneJson(entry.config) : {}) };
+    const config = {
+      ...baseConfig,
+      ...(isRecord(entry.config) ? (stripDangerousKeys(entry.config) as Dict) : {}),
+    };
     const imported: WorkflowNode = {
       id,
       type,
-      name: uniqueName(originalName, usedNames),
+      name: uniqueName(originalName.slice(0, 120), usedNames),
       position: pointFrom(entry.position, fallbackPosition),
       config,
-      ...(typeof entry.notes === 'string' && entry.notes ? { notes: entry.notes } : {}),
+      ...(typeof entry.notes === 'string' && entry.notes ? { notes: entry.notes.slice(0, 4000) } : {}),
       ...(entry.disabled === true ? { disabled: true } : {}),
-      ...(isRecord(entry.settings) ? { settings: cloneJson(entry.settings) as WorkflowNode['settings'] } : {}),
-      ...(customDef ? { customDef: cloneJson(customDef) } : {}),
+      ...(isRecord(entry.settings)
+        ? { settings: stripDangerousKeys(entry.settings) as WorkflowNode['settings'] }
+        : {}),
+      ...(customDef ? { customDef: stripDangerousKeys(customDef) } : {}),
     };
     nodes.push(imported);
   });
@@ -1536,14 +1804,17 @@ function importTerressamationWorkflow(data: Dict, opts: { name?: string }, wrapp
   if (typeof rawSettings.timezone === 'string' && rawSettings.timezone) settings.timezone = rawSettings.timezone;
   if (typeof rawSettings.errorWorkflowId === 'string' && rawSettings.errorWorkflowId) settings.errorWorkflowId = rawSettings.errorWorkflowId;
 
-  const name = opts.name?.trim() || str(root.name).trim() || 'Imported workflow';
+  const name = (opts.name?.trim() || str(root.name).trim() || 'Imported workflow').slice(0, 120);
   return {
     workflow: {
       name,
-      description: str(root.description),
+      description: str(root.description).slice(0, 600),
       nodes,
       edges,
-      tags: asArray(root.tags).filter((tag): tag is string => typeof tag === 'string'),
+      tags: asArray(root.tags)
+        .filter((tag): tag is string => typeof tag === 'string')
+        .map((tag) => tag.slice(0, 40))
+        .slice(0, 20),
       settings,
       active: false,
     },
@@ -1552,8 +1823,22 @@ function importTerressamationWorkflow(data: Dict, opts: { name?: string }, wrapp
   };
 }
 
+function countN8nLinks(connections: Dict): number {
+  let count = 0;
+  for (const rawByType of Object.values(connections)) {
+    const byType = rec(rawByType);
+    for (const key of Object.keys(byType)) {
+      if (key !== 'main') continue;
+      for (const targetsRaw of asArray(byType.main)) count += asArray(targetsRaw).length;
+    }
+  }
+  return count;
+}
+
 function importN8nWorkflow(data: Dict, opts: { name?: string }): ImportedWorkflow {
   if (!Array.isArray(data.nodes)) throw new Error('That n8n workflow has no nodes list.');
+  checkCounts('nodes', data.nodes.length);
+  checkCounts('edges', countN8nLinks(rec(data.connections)));
 
   const warnings: string[] = [];
   const usedNames = new Set<string>();
@@ -1597,14 +1882,20 @@ function importN8nWorkflow(data: Dict, opts: { name?: string }): ImportedWorkflo
 
     const baseConfig = roundTripCustomDef && roundTripDef ? roundTripDef.defaults : defaultConfigFor(terressamationType);
     const config = roundTripDef
-      ? { ...baseConfig, ...(isRecord(roundTrip.config) ? cloneJson(roundTrip.config) : {}) }
-      : { ...defaultConfigFor(terressamationType), ...configFromN8n(terressamationType, entry.parameters) };
+      ? {
+          ...baseConfig,
+          ...(isRecord(roundTrip.config) ? (stripDangerousKeys(roundTrip.config) as Dict) : {}),
+        }
+      : {
+          ...defaultConfigFor(terressamationType),
+          ...configFromN8n(terressamationType, stripDangerousKeys(rec(entry.parameters))),
+        };
     const id = newId('node');
     const position = pointFrom(entry.position, {
       x: (index % 4) * 320 + 80,
       y: Math.floor(index / 4) * 200 + 100,
     });
-    const name = uniqueName(originalName, usedNames);
+    const name = uniqueName(originalName.slice(0, 120), usedNames);
     if (idByOriginalName.has(originalName)) {
       warnings.push(`Duplicate node name "${originalName}" in the n8n file. Connections use the first one.`);
     } else {
@@ -1623,9 +1914,9 @@ function importN8nWorkflow(data: Dict, opts: { name?: string }): ImportedWorkflo
       ...(notes ? { notes } : {}),
       ...(entry.disabled === true || roundTrip.disabled === true ? { disabled: true } : {}),
       ...(roundTripDef && isRecord(roundTrip.settings)
-        ? { settings: cloneJson(roundTrip.settings) as WorkflowNode['settings'] }
+        ? { settings: stripDangerousKeys(roundTrip.settings) as WorkflowNode['settings'] }
         : {}),
-      ...(roundTripCustomDef ? { customDef: cloneJson(roundTripCustomDef) } : {}),
+      ...(roundTripCustomDef ? { customDef: stripDangerousKeys(roundTripCustomDef) } : {}),
     });
   });
 
@@ -1698,7 +1989,7 @@ function importN8nWorkflow(data: Dict, opts: { name?: string }): ImportedWorkflo
     }
   }
 
-  const name = opts.name?.trim() || str(data.name).trim() || 'Imported workflow';
+  const name = (opts.name?.trim() || str(data.name).trim() || 'Imported workflow').slice(0, 120);
   return {
     workflow: {
       name,
@@ -1721,6 +2012,9 @@ function importN8nWorkflow(data: Dict, opts: { name?: string }): ImportedWorkflo
  * Returns a new workflow body with fresh ids and warnings for anything skipped.
  */
 export function importWorkflowJson(text: string, opts: { name?: string } = {}): ImportedWorkflow {
+  if (typeof text !== 'string' || text.length > MAX_IMPORT_BYTES) {
+    throw new Error(`That workflow file is too large (maximum ${Math.round(MAX_IMPORT_BYTES / (1024 * 1024))} MB).`);
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -1728,6 +2022,7 @@ export function importWorkflowJson(text: string, opts: { name?: string } = {}): 
     throw new Error('That file is not valid JSON.');
   }
   if (!isRecord(parsed)) throw new Error('That file does not contain a workflow.');
+  assertImportShape(parsed);
 
   const format = str(parsed.format).toLowerCase();
   const wrapperWorkflow = isRecord(parsed.workflow) ? parsed.workflow : null;

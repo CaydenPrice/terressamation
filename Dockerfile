@@ -1,6 +1,12 @@
 # syntax=docker/dockerfile:1
 
+# Pin the base image by tag for now; pin to a digest in production deployments.
 FROM node:22-alpine
+
+LABEL org.opencontainers.image.title="Terressamation" \
+      org.opencontainers.image.description="Free, self-hosted AI automation studio" \
+      org.opencontainers.image.source="https://github.com/caydenwolfe/terressamation" \
+      org.opencontainers.image.licenses="MIT"
 
 WORKDIR /app
 

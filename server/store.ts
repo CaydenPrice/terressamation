@@ -54,6 +54,7 @@ export interface ExecutionFilter {
 
 const CREDENTIAL_TYPES: CredentialType[] = ['ai-openai', 'ai-ollama', 'http'];
 const VERSION_LIMIT = 30;
+const MAX_CREDENTIALS = 50;
 const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 interface StoredVersion {
@@ -82,11 +83,16 @@ function normalizeSettings(raw: unknown): Workflow['settings'] {
   const settings: Workflow['settings'] = {
     errorMode: raw.errorMode === 'continue' ? 'continue' : 'stop',
   };
-  if (typeof raw.timezone === 'string' && raw.timezone.trim()) settings.timezone = raw.timezone.trim();
+  if (typeof raw.timezone === 'string' && raw.timezone.trim()) settings.timezone = raw.timezone.trim().slice(0, 80);
   if (typeof raw.errorWorkflowId === 'string' && raw.errorWorkflowId.trim()) {
-    settings.errorWorkflowId = raw.errorWorkflowId.trim();
+    settings.errorWorkflowId = raw.errorWorkflowId.trim().slice(0, 80);
   }
   return settings;
+}
+
+function normalizeTimestamp(value: unknown, fallback: string): string {
+  if (typeof value === 'string' && value.trim() && !Number.isNaN(Date.parse(value))) return value.trim().slice(0, 40);
+  return fallback;
 }
 
 function normalizeNodeSettings(raw: unknown): NodeSettings | undefined {
@@ -152,20 +158,25 @@ export function normalizeWorkflow(
     const x = Number(position.x);
     const y = Number(position.y);
     const rawConfig = isRecord(candidate.config) ? candidate.config : {};
+    const nodeName = (
+      typeof candidate.name === 'string' && candidate.name.trim()
+        ? candidate.name.trim()
+        : def?.label ?? `Step ${index + 1}`
+    ).slice(0, 120);
     const node: WorkflowNode = {
-      id: typeof candidate.id === 'string' && candidate.id.trim() ? candidate.id.trim() : newId('node'),
-      type: candidate.type.trim(),
-      name:
-        typeof candidate.name === 'string' && candidate.name.trim()
-          ? candidate.name.trim()
-          : def?.label ?? `Step ${index + 1}`,
+      id:
+        typeof candidate.id === 'string' && candidate.id.trim()
+          ? candidate.id.trim().slice(0, 80)
+          : newId('node'),
+      type: candidate.type.trim().slice(0, 80),
+      name: nodeName,
       position: {
         x: Number.isFinite(x) ? x : 120 + index * 48,
         y: Number.isFinite(y) ? y : 160,
       },
       config: { ...(def ? structuredClone(def.defaults) : {}), ...rawConfig },
     };
-    if (typeof candidate.notes === 'string' && candidate.notes.trim()) node.notes = candidate.notes;
+    if (typeof candidate.notes === 'string' && candidate.notes.trim()) node.notes = candidate.notes.trim().slice(0, 2000);
     if (candidate.disabled === true) node.disabled = true;
     const settings = normalizeNodeSettings(candidate.settings);
     if (settings) node.settings = settings;
@@ -221,7 +232,7 @@ export function normalizeWorkflow(
     edges.push({
       id:
         typeof candidate.id === 'string' && candidate.id.trim()
-          ? candidate.id.trim()
+          ? candidate.id.trim().slice(0, 80)
           : newId('edge'),
       source,
       sourceHandle,
@@ -231,9 +242,9 @@ export function normalizeWorkflow(
   }
 
   return {
-    id: opts.id ?? asString(raw.id) ?? newId('wf'),
-    name: asString(raw.name).trim() || 'Untitled workflow',
-    description: asString(raw.description),
+    id: opts.id ?? (asString(raw.id).trim().slice(0, 80) || newId('wf')),
+    name: asString(raw.name).trim().slice(0, 120) || 'Untitled workflow',
+    description: asString(raw.description).slice(0, 600),
     nodes,
     edges,
     active: raw.active === true,
@@ -245,9 +256,9 @@ export function normalizeWorkflow(
           .filter(Boolean)
       : [],
     settings: normalizeSettings(raw.settings),
-    folderId: typeof raw.folderId === 'string' && raw.folderId.trim() ? raw.folderId.trim() : null,
-    createdAt: asString(raw.createdAt) || now,
-    updatedAt: asString(raw.updatedAt) || now,
+    folderId: typeof raw.folderId === 'string' && raw.folderId.trim() ? raw.folderId.trim().slice(0, 80) : null,
+    createdAt: normalizeTimestamp(raw.createdAt, now),
+    updatedAt: normalizeTimestamp(raw.updatedAt, now),
   };
 }
 
@@ -351,7 +362,37 @@ export class Store {
   constructor(dataDir: string) {
     this.dataDir = path.resolve(dataDir);
     fs.mkdirSync(this.dataDir, { recursive: true, mode: 0o700 });
+    this.tightenPermissions();
     this.load();
+  }
+
+  /** Best-effort: make the data folder private and tighten older data files to owner-only. */
+  private tightenPermissions(): void {
+    try {
+      fs.chmodSync(this.dataDir, 0o700);
+    } catch {
+      // Some filesystems do not support chmod.
+    }
+    const files = [
+      'workflows.json',
+      'executions.json',
+      'credentials.json',
+      'versions.json',
+      'variables.json',
+      'api-keys.json',
+      'folders.json',
+      'custom-nodes.json',
+      'schedules.json',
+      'secret.key',
+    ];
+    for (const name of files) {
+      const target = this.file(name);
+      try {
+        if (fs.existsSync(target)) fs.chmodSync(target, 0o600);
+      } catch {
+        // Ignore read-only volumes and filesystems without chmod.
+      }
+    }
   }
 
   private file(name: string): string {
@@ -908,6 +949,9 @@ export class Store {
   }
 
   addCredential(input: unknown): CredentialMeta {
+    if (this.credentials.length >= MAX_CREDENTIALS) {
+      throw new InputError(`You can keep up to ${MAX_CREDENTIALS} saved connections. Remove one first.`);
+    }
     const { name, type, data } = normalizeCredentialInput(input);
     const meta: CredentialMeta = {
       id: newId('cred'),

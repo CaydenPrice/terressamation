@@ -22,7 +22,19 @@ Integration nodes read credentials from the node settings, or from a saved conne
 - In both editions you can add an **HTTP header** connection under **Connections** (for example `Authorization: Bearer …`) and select it in the node's **Saved connection** field. In the browser edition it is a local demo connection kept in this browser only; the server edition encrypts it at rest. Some services need extra headers, such as `Notion-Version`, so a token field is usually simpler.
 - The browser edition calls the service API directly from your browser. The service must allow cross-origin requests (CORS). Some providers block browser calls. Use the server edition for those. For the AI connections on **Connections**, Ollama at `http://localhost` may also be blocked by the browser on an HTTPS page.
 - Saved provider keys in the browser edition stay in local storage without a passcode. Do not use production keys on a shared computer; use a separate browser profile or the server edition.
-- Fields named `token`, `password`, or `apiKey` are stripped from Terressamation JSON, n8n JSON, and template exports. Webhook URLs (Slack, Discord) are not stripped, so do not share workflows that contain them.
+- **Exports are scrubbed, not a guarantee.** Terressamation JSON, n8n JSON, and template exports remove secret-named fields (such as `token`, `password`, `apiKey`, `authToken`, and similar names), sensitive header and query rows, Slack and Discord webhook URLs, embedded URL usernames and passwords, sensitive URL query values, and literal secrets found in custom API node header, query, and body templates. Free-text fields are exported as written: Code steps, notes, prompts, variable values, and arbitrary URL or body text may contain secrets that no scrubber can detect. Review every export before sharing it, and use saved Connections for secrets instead of typing them into nodes.
+- **Imports and Code steps.** Imported Terressamation or n8n workflows can include Code steps, which run as unsandboxed JavaScript. In the browser edition, Code runs in this page and can read data in this browser's storage and contact other sites. Workflows that contain Code steps ask for trust confirmation before import; only import files from people you trust. Files over 2 MB are rejected by the Import button, and the parser also rejects oversized, deeply nested, or too-large workflows (more than 200 nodes or 500 connections).
+
+### Outbound requests and local services
+
+Every HTTP Request, Custom API, integration, webhook, and AI request follows the same outbound rules:
+
+- Only `http://` and `https://` URLs are allowed. URLs with embedded usernames or passwords are rejected.
+- Cloud metadata and link-local addresses (for example `169.254.169.254`, `metadata.google.internal`, and IPv6 link-local or metadata addresses) are always blocked.
+- Loopback and private network addresses (`localhost`, `127.0.0.1`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, and local hostnames) are blocked by default. This includes local Ollama and other LAN services. To allow them on the server edition, set `TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` before starting the server. For a browser build, use `VITE_TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` at build time. Only enable this when you trust every workflow and trigger that can run on that instance.
+- On the server, every DNS answer for a host name is checked before the request. If DNS fails, returns no answers, or times out, the request is blocked. Redirects are followed manually, each redirect target is checked again, and chains are capped at 5 hops. Cross-origin redirects do not keep authorization headers.
+- Timeouts cover the whole request, including reading the response body. Response bodies are capped at 10 MB. Error messages remove URL usernames, passwords, and query values.
+- iCloud Calendar only talks to `https://*.icloud.com` hosts, including event update and delete URLs. The Apple ID app-specific password is not sent to any other host.
 
 ### Token lifetime
 
@@ -184,6 +196,7 @@ Node: **iCloud Calendar** (`app.icloud-calendar`). It uses CalDAV at `https://ca
 - You can revoke the password at any time from the same **App-Specific Passwords** screen. Revoking it signs Terressamation out immediately.
 - If your workflow runs on the server edition, the password is stored in the workflow config or data folder like other node fields. Save the workflow carefully.
 - If a request returns HTTP 401, generate a new app-specific password, check that your Apple ID email is exact, and confirm iCloud Calendar is enabled for that Apple ID.
+- For safety, iCloud Calendar refuses non-HTTPS URLs and any host outside `icloud.com`. Update and delete event URLs must point to `https://*.icloud.com`; the node will not send your Apple ID password to any other host, even if `eventUrl` comes from an expression over form or webhook data.
 - iCloud uses CalDAV, not the Google-style REST API. Some very old iCloud accounts need an app-specific password first before CalDAV works with third-party apps. Apple's guide: [Use app-specific passwords](https://support.apple.com/en-us/102654).
 
 ---
@@ -458,7 +471,7 @@ Node: `action.slack`. Auth: **Slack webhook URL** (an incoming webhook). No toke
 4. Choose the channel the app posts to and allow access. Copy the webhook URL (`https://hooks.slack.com/services/...`).
 5. Paste it into the node's **Slack webhook URL** field. Write your message in **Message**. Slack formatting (`*bold*`, links, line breaks) works.
 
-Webhook URLs are bearer secrets: anyone with the URL can post to that channel. Exports do not strip webhook URLs, so do not share exported workflows that contain them. Remove the webhook in the Slack app settings if it leaks.
+Webhook URLs are bearer secrets: anyone with the URL can post to that channel. Exports scrub Slack and Discord webhook URLs, but do not rely on that alone: free-text fields such as notes and messages are exported as written. Review exports before sharing them. Remove the webhook in the Slack app settings if it leaks.
 
 ### Discord
 
@@ -469,7 +482,7 @@ Node: `action.discord`. Auth: **Discord webhook URL**. No token field.
 3. Paste it into the node's **Discord webhook URL** field. Set **Message** (the default uses `{{ $json.summary }}`) and optionally a **Bot name**.
 4. Save. Discord webhooks post directly to the chosen channel.
 
-Keep the webhook URL private. Anyone with it can post to that channel. Exports do not strip webhook URLs. Delete and recreate the webhook if it leaks.
+Keep the webhook URL private. Anyone with it can post to that channel. Exports scrub Discord webhook URLs, but free-text fields are exported as written, so review exports before sharing. Delete and recreate the webhook if it leaks.
 
 ### Telegram
 
@@ -586,7 +599,7 @@ The credential fields are added to every custom node automatically:
 - **Auth `bearer` or `header`** adds a **token** setting named **API token**.
 - **Auth `basic`** adds **username** and **password** settings.
 
-These settings hold your secret values. You cannot use `token`, `username`, or `password` as custom field keys. The node definition itself contains no secret; secrets live in each node's settings in the workflow. Fields named `token` and `password` are stripped from Terressamation JSON, n8n JSON, and template exports, just like built-in nodes.
+These settings hold your secret values. You cannot use `token`, `username`, `password`, `__proto__`, `constructor`, or `prototype` as custom field keys. The node definition itself should contain no secret; secrets live in each node's settings in the workflow. Secret-named fields, sensitive header and query rows, sensitive URL values, and detectable literal secrets in `customDef` header, query, and body templates are scrubbed from Terressamation JSON, n8n JSON, and template exports. Free-text template values and notes are exported as written, so keep literal secrets out of node definitions, URLs, and body templates.
 
 ### Placeholders and expressions
 
@@ -623,7 +636,7 @@ These settings hold your secret values. You cannot use `token`, `username`, or `
 - Definitions are saved in your workspace (`custom-nodes.json` in the server data folder, or this browser's local storage in the browser edition).
 - A copy of the definition is embedded in each workflow node, so downloaded or exported workflows keep working when imported elsewhere. If you edit a definition later, nodes already added to workflows keep their old copy until you add a new node.
 - In the browser edition, the request runs directly from the browser, so the API must allow cross-origin requests (CORS) and any token you enter is saved in this browser's local storage. Use test keys there.
-- Custom nodes do not use saved Connections. Auth values come from the node's own settings.
+- Custom nodes do not use saved Connections. Auth values come from the node's own settings. Custom API requests follow the outbound rules above: metadata addresses are always blocked, private and loopback targets need `TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1`, redirects are re-checked, timeouts cover the response body, and responses are capped at 10 MB.
 
 ---
 
@@ -632,7 +645,7 @@ These settings hold your secret values. You cannot use `token`, `username`, or `
 - **Use least privilege.** Request only the scopes, permissions, and bases or repositories the workflow needs. Prefer Stripe restricted keys, GitHub fine-grained tokens, and read-only scopes where you can.
 - **Start in test mode.** Use Stripe test keys, a development Meta app, or a test workspace before connecting production data.
 - **Keep tokens short-lived.** Set expiry dates on personal access tokens and rotate keys on a schedule. Revoke tokens you no longer use.
-- **Never put secrets in exports or screenshots.** Token, password, and API key fields are stripped from exports, but webhook URLs, app-specific passwords pasted into notes, and URL query strings are not. Check a downloaded workflow before sharing it.
+- **Never put secrets in exports or screenshots.** Secret-named fields, sensitive header and query rows, webhook URLs, and sensitive URL values are scrubbed from exports, but free-text fields such as Code steps, notes, prompts, and arbitrary body text are exported as written. Check a downloaded workflow before sharing it, and prefer Connections or node auth fields over pasting keys into notes or templates.
 - **Prefer the server edition for real credentials.** The server edition encrypts saved Connections and keeps data off shared browser profiles. The browser edition keeps everything in this browser's local storage; avoid production keys on shared computers.
 - **Revoke on a leak.** If a token or webhook URL leaks, revoke or regenerate it at the provider first, then update your workflows. Deleting a workflow does not revoke keys at the provider.
 - **Watch your logs.** Run history can contain API responses. Avoid storing full secrets in variable values or notes, and clear old runs if they contain sensitive data.

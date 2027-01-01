@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowUpRight,
   BookOpen,
@@ -7,6 +7,7 @@ import {
   Code2,
   FileText,
   Globe,
+  Heart,
   History,
   LayoutGrid,
   Library,
@@ -30,7 +31,9 @@ type ShellSection =
   | 'developers'
   | 'custom'
   | 'guide'
-  | 'docs';
+  | 'docs'
+  | 'sponsors'
+  | 'legal';
 
 interface SidebarProps {
   active: ShellSection;
@@ -46,12 +49,14 @@ const NAV_ITEMS: { id: ShellSection; label: string; to: string; icon: typeof Lay
   { id: 'variables', label: 'Variables', to: '/variables', icon: Variable },
   { id: 'developers', label: 'Developers', to: '/developers', icon: Braces },
   { id: 'custom', label: 'Custom API', to: '/custom-api', icon: Code2 },
+  { id: 'sponsors', label: 'Sponsors', to: '/sponsors', icon: Heart },
   { id: 'guide', label: 'Guide', to: '/guide', icon: BookOpen },
   { id: 'docs', label: 'Documentation', to: '/documentation', icon: FileText },
 ];
 
 export function Sidebar({ active, mobileOpen, onClose }: SidebarProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const workflows = useAppStore((state) => state.workflows);
   const workflowsLoaded = useAppStore((state) => state.workflowsLoaded);
   const workflowsLoading = useAppStore((state) => state.workflowsLoading);
@@ -165,6 +170,7 @@ export function Sidebar({ active, mobileOpen, onClose }: SidebarProps) {
                   navigate(`/workflows/${workflow.id}`);
                 }}
                 title={workflow.name}
+                aria-current={location.pathname === `/workflows/${workflow.id}` ? 'page' : undefined}
               >
                 <span
                   className={`recent-dot ${workflow.active ? 'is-live' : ''}`.trim()}
@@ -184,11 +190,33 @@ export function Sidebar({ active, mobileOpen, onClose }: SidebarProps) {
           </div>
         </div>
 
+        <nav className="sidebar-legal" aria-label="Legal and accessibility">
+          <Link to="/privacy" onClick={onClose} aria-current={location.pathname === '/privacy' ? 'page' : undefined}>
+            Privacy
+          </Link>
+          <Link to="/terms" onClick={onClose} aria-current={location.pathname === '/terms' ? 'page' : undefined}>
+            Terms
+          </Link>
+          <Link
+            to="/accessibility"
+            onClick={onClose}
+            aria-current={location.pathname === '/accessibility' ? 'page' : undefined}
+          >
+            Accessibility
+          </Link>
+          <Link to="/cookies" onClick={onClose} aria-current={location.pathname === '/cookies' ? 'page' : undefined}>
+            Cookies
+          </Link>
+          <Link to="/licenses" onClick={onClose} aria-current={location.pathname === '/licenses' ? 'page' : undefined}>
+            Licenses
+          </Link>
+        </nav>
+
         <div className="sidebar-promo">
           <div className="promo-top">
             <Logo size={26} markOnly />
             <span className="promo-title">Always free</span>
-            <span className="promo-badge">v1.7</span>
+            <span className="promo-badge">v1.8</span>
           </div>
           <p className="promo-copy">No account. No seat limits. No paywall. Every run is yours.</p>
           <div className="promo-foot">

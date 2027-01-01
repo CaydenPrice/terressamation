@@ -34,13 +34,15 @@ Express 5 server (server/index.ts, server/app.ts)
 | `shared/templates.ts` | Built-in blueprints and instantiation |
 | `shared/schedule.ts` | Schedule config and next-run math |
 | `server/engine.ts` | Item-array DAG runner and node handlers |
-| `server/expression.ts` | `{{ ... }}` expression context and evaluation |
+| `server/expression.ts` | `{{ ... }}` expression context and safe expression interpreter (no dynamic code execution) |
+| `shared/outbound-url.ts` | Outbound URL checks shared by server and browser: http/https only, metadata always blocked, private network opt-in, URL redaction |
+| `server/outbound.ts` | Server outbound fetch with DNS checks, redirect re-validation, timeout covering body read, and response size cap |
 | `server/ai.ts` | Demo AI, Ollama, OpenAI-compatible, and AI Horde clients |
 | `server/store.ts` | Persistence, workflow versions, execution history, variables, API key hashes, encrypted credentials |
 | `server/app.ts` | Routes, validation, webhooks, forms, chat, versioned API, error handler |
 | `server/scheduler.ts` | In-process polling scheduler for Live schedule triggers |
 | `server/index.ts` | Startup, seeding, production static mode, graceful shutdown |
-| `src/lib/n8n.ts` | Terressamation/n8n JSON conversion and export sanitization |
+| `src/lib/n8n.ts` | Terressamation/n8n JSON conversion, export scrubbing, and import limits |
 | `src/builder/*` | Canvas, nodes, library, inspector, top bar, run panel, editor state and undo/redo |
 | `src/pages/*` | Studio, Templates, Runs, Connections, Variables, Developers, Guide, public Form/Chat |
 | `tests/*` | Vitest suites for engine, AI, expressions, API, store, scheduler, n8n conversion, template quality, contracts |
@@ -90,9 +92,11 @@ A Sub-workflow node resolves another workflow by exact id or name, passes the cu
 
 ## Expressions and Code
 
-Expressions are evaluated with `new Function` in strict mode against a small context: `$json`, `$node`, `$now`, `$today`, `$itemIndex`, `$workflow`, `$execution`, and `$vars`. A string that is exactly one `{{ ... }}` expression keeps its raw type; mixed strings are interpolated. Errors include the expression source.
+Expressions are evaluated by a small, safe interpreter in `server/expression.ts`. It parses a limited expression language and walks the syntax tree against a fixed context: `$json`, `$node`, `$now`, `$today`, `$itemIndex`, `$workflow`, `$execution`, and `$vars`. It supports literals, property and index reads, array and object literals, arithmetic, comparisons, logic, ternary expressions, and a short list of pure helpers such as `String`, `Number`, `Boolean`, and safe string, array, and number methods.
 
-The Code node compiles user JavaScript with an async function constructor and passes `$input`, `$json`, `$itemIndex`, `$now`, `input`, a capturing `console`, and `fetch`. It supports top-level `await` and returns items, an array, or a single value. This is powerful and intentionally **not sandboxed**: Code runs with the server process's privileges. Only run workflows you trust.
+The interpreter never compiles or runs dynamic code. It only reads own properties, blocks dangerous names (`constructor`, `__proto__`, `prototype`, `caller`, `callee`, and similar), never calls functions stored in workflow data, and enforces limits on expression length, tokens, syntax nodes, nesting depth, string size, array size, and evaluation steps. Expressions cannot reach `process`, `globalThis`, `fetch`, the DOM, or browser storage. A string that is exactly one `{{ ... }}` expression keeps its raw type; mixed strings are interpolated. Errors include a short form of the expression source.
+
+The Code node compiles user JavaScript with an async function constructor and passes `$input`, `$json`, `$itemIndex`, `$now`, `input`, a capturing `console`, and `fetch`. It supports top-level `await` and returns items, an array, or a single value. This is powerful and intentionally **not sandboxed**: on the server, Code runs with the server process's privileges. In the browser edition, Code runs in the page and can read data in this browser's storage and contact other sites. Only run workflows you trust, and only import files from sources you trust: the app asks for trust confirmation before importing a workflow that contains Code steps.
 
 ## Storage
 
@@ -118,11 +122,12 @@ Credential values are serialized to JSON and encrypted with AES-256-GCM using a 
 
 ### API keys
 
-`POST /api/api-keys` generates a random key with a `trm_` prefix, returns the raw key once, and stores a SHA-256 hash plus metadata. `/api/v1` middleware hashes the presented key and compares it with stored hashes. Revoking a key removes its record immediately.
+`POST /api/api-keys` generates a random key with a `trm_` prefix, returns the raw key once, and stores a SHA-256 hash plus metadata. `/api/v1` middleware hashes the presented key and compares it with stored hashes. Revoking a key removes its record immediately. API keys are workspace-admin level: they can read and change every workflow, and workflow responses include tokens or URLs typed directly into node fields. Use Connections for secrets, and treat API keys as confidential admin credentials. In the browser edition, local API keys only gate the in-browser demo API and are not a security boundary.
 
 ## HTTP and UI layers
 
-- **Express app** (`server/app.ts`) applies JSON body limits, validates input with small helpers, wraps async handlers, converts `InputError` to `400`, and maps unexpected errors to `500`. It serves the built SPA when `--prod` or `NODE_ENV=production` is used.
+- **Express app** (`server/app.ts`) applies JSON body limits (2 MB for studio and API v1 requests, 512 KB for public trigger bodies), validates input with small helpers, wraps async handlers, converts `InputError` to `400`, and maps unexpected errors to `500`. Public webhook, form, and chat routes return generic failure messages plus an `executionId`; full error details stay in the studio run record. The app supports `TERRESSAMATION_TRUST_PROXY` for deployments behind a reverse proxy, without trusting `X-Forwarded-*` headers by default. Security headers include a CSP with `frame-ancestors 'none'` on pages, `X-Frame-Options: DENY`, COOP, CORP, HSTS, `nosniff`, referrer policy, and permissions policy. It serves the built SPA when `--prod` or `NODE_ENV=production` is used.
+- **Development server** (`scripts/dev.mjs`, `vite.config.ts`) binds the UI to `127.0.0.1` by default. Set `TERRESSAMATION_DEV_HOST` to expose it deliberately. Vite denies `.data`, `.env*`, `secret.key`, and `access-key.txt` through `server.fs.deny`. The development API stays open unless `TERRESSAMATION_ACCESS_KEY` is set.
 - **API client** (`src/lib/api.ts`) is a typed fetch wrapper used by the UI and store. It sends the studio access key from session storage when present, unwraps single-resource responses, and throws `ApiError` with server messages.
 - **Access gate** (`src/components/AccessGate.tsx`) wraps studio routes, asks `GET /api/session` whether the studio is locked, and shows an unlock screen when it is. Public `/forms/*` and `/chat/*` pages skip the gate.
 - **Web clip and mobile** (`public/manifest.webmanifest`, `public/apple-touch-icon.png`, `src/components/IosInstallHint.tsx`) let the studio run full screen from a phone Home Screen. The shell adds safe-area padding and an iOS-only tip with Add to Home Screen steps; the tip hides after dismissal or in standalone display mode.
@@ -141,20 +146,22 @@ The scheduler polls every 15 seconds (configurable in tests). For each Live sche
 | --- | --- |
 | Credentials at rest | AES-256-GCM; key from env or mode-600 file |
 | Credential exposure | Metadata-only API; masked hints; stripped from exports |
-| Export files | Secret-named keys, credential ids, webhook tokens, and sensitive header/query rows removed |
-| Public REST API | Hashed API keys via Bearer or `X-API-Key`; `/api/v1` only |
+| Export files | Secret-named fields, credential ids, webhook URLs, sensitive URL query/userinfo values, and detectable secrets in custom-node header/query/body templates removed. Free-text fields (code, notes, prompts, arbitrary body text) are exported as written, so review exports before sharing |
+| Public REST API | Hashed API keys via Bearer or `X-API-Key`; `/api/v1` only; keys are admin-level and workflow responses include literal tokens typed into node fields |
 | Webhooks | Live-only, method check, optional header-token check, CORS enabled |
 | Forms and chat | Live-only, required-field validation, public by design |
-| Studio UI and internal API | One shared access key in production: `TERRESSAMATION_ACCESS_KEY` or generated `access-key.txt` (mode `600`); hashed comparison; wrong keys rate limited. Development is open unless a key is set |
+| Public trigger failures | Webhook, form, and chat routes return generic errors plus `executionId`; full errors stay in studio run history |
+| Studio UI and internal API | One shared access key in production: `TERRESSAMATION_ACCESS_KEY` or generated `access-key.txt` (mode `600`); hashed comparison; wrong keys rate limited per client IP, while a correct key still unlocks. Development is open unless a key is set |
 | Access-key transport | `Authorization: Bearer` or `X-Terressamation-Key`; the UI keeps it in session storage |
-| Cross-origin writes | `Origin` / `Sec-Fetch-Site` check on studio routes; public trigger routes keep open CORS |
-| Request limits | Per-IP in-memory rate limits on API, webhooks, forms, chat, and API v1; 2 MB JSON body cap; 300 nodes / 600 connections per workflow |
-| Run history secrets | Sensitive webhook headers are redacted before an execution is saved |
-| Browser hardening | `nosniff`, referrer and permissions policies, JSON escaping, `Cache-Control: no-store`; strict CSP on production pages |
+| Cross-origin writes | `Origin` scheme + host check or `Sec-Fetch-Site` on studio routes; `X-Forwarded-Host` trusted only from a configured proxy; public trigger routes keep open CORS with `OPTIONS` preflight |
+| Request limits | Per-IP in-memory rate limits on API, webhooks, forms, chat, and API v1, using `TERRESSAMATION_TRUST_PROXY` when set; 2 MB studio/v1 body cap and 512 KB public trigger cap; 300 nodes / 600 connections per workflow; imports capped at 200 nodes, 500 edges, depth 64, and file size (2 MB in the app, 5 MB in the parser) |
+| Run history secrets | Sensitive headers and query values (auth, token, key, secret, password, signature, session, cookie, and similar) are redacted before an execution is saved |
+| Browser hardening | `nosniff`, referrer and permissions policies, JSON escaping, `Cache-Control: no-store`; strict CSP on production pages. GitHub Pages cannot send response headers, so the static build adds a frame-bust script and referrer meta as best-effort clickjacking protection |
 | Custom responses | Respond-to-Webhook header names and values are validated; hop-by-hop headers are dropped |
-| API keys | SHA-256 hashes with constant-time comparison; last-use writes throttled |
-| Code node | In-process, trusted code only; not a sandbox |
-| Outbound HTTP | Unrestricted; no SSRF/egress allowlist yet |
+| API keys | SHA-256 hashes with constant-time comparison; last-use writes throttled; admin-level access |
+| Expression evaluation | Safe interpreter, no dynamic code, blocked prototype/constructor properties, length/token/depth/size/step limits |
+| Code node | In-process, trusted code only; not a sandbox. In the browser edition it runs in the page with access to origin storage; workflows with Code steps need confirmation before import |
+| Outbound HTTP | http/https only; cloud metadata and link-local always blocked; loopback/private networks blocked unless `TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1`; server checks DNS answers and re-validates every redirect (max 5); timeout covers the whole body; 10 MB response cap; URLs in errors redact credentials and queries; iCloud Calendar limited to `https://*.icloud.com` |
 
 See [`SECURITY.md`](../SECURITY.md) and [`USAGE.md`](USAGE.md) for security and usage guidance.
 

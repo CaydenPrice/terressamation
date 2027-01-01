@@ -20,6 +20,7 @@ import { getNodeType, newId } from '../shared/catalog';
 import { completeChat, parseJsonLoose } from './ai';
 import { executeIntegration } from './integrations';
 import { executeCustomNode } from './custom-nodes';
+import { fetchOutboundText, OutboundError, redactUrl, type OutboundFetchResult } from './outbound';
 import {
   createExpressionContext,
   isPlainObject,
@@ -1309,13 +1310,13 @@ async function executeHttp(state: RunState): Promise<Item[]> {
     const urlText = resolveText(rawUrl, ctx).trim();
     if (!urlText) throw new Error('HTTP Request needs a URL.');
     if (!/^https?:\/\//i.test(urlText)) {
-      throw new Error(`HTTP URL must start with http:// or https:// (got "${urlText}").`);
+      throw new Error(`HTTP URL must start with http:// or https:// (got "${redactUrl(urlText)}").`);
     }
     let url: URL;
     try {
       url = new URL(urlText);
     } catch {
-      throw new Error(`HTTP URL is not valid: "${urlText}".`);
+      throw new Error(`HTTP URL is not valid: "${redactUrl(urlText)}".`);
     }
     for (const entry of rawQuery) {
       const name = entry.name.trim();
@@ -1387,24 +1388,25 @@ async function executeHttp(state: RunState): Promise<Item[]> {
       }
     }
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutSec * 1000);
-    (timer as { unref?: () => void }).unref?.();
-    let response: Response;
+    let result: OutboundFetchResult;
     try {
-      const init: RequestInit = { method, headers, signal: controller.signal };
+      const init: RequestInit = { method, headers };
       if (requestBody !== undefined) init.body = requestBody;
-      response = await state.fetchImpl(url.toString(), init);
+      result = await fetchOutboundText(state.fetchImpl, url.toString(), init, {
+        timeoutMs: timeoutSec * 1000,
+        timeoutMessage: `HTTP ${method} ${url.host} timed out after ${timeoutSec}s.`,
+      });
     } catch (err) {
-      if (controller.signal.aborted) throw new Error(`HTTP ${method} ${url.host} timed out after ${timeoutSec}s.`);
+      if (err instanceof OutboundError) {
+        if (err.kind === 'timeout' || err.kind === 'blocked') throw new Error(err.message);
+        throw new Error(`HTTP ${method} ${url.host} failed: ${err.message}`);
+      }
       throw new Error(`HTTP ${method} ${url.host} failed: ${errorToMessage(err)}`);
-    } finally {
-      clearTimeout(timer);
     }
 
-    const text = await response.text();
+    const text = result.text;
     let data: unknown = text;
-    const contentType = response.headers?.get?.('content-type') ?? '';
+    const contentType = result.headers?.get?.('content-type') ?? '';
     if (text.trim()) {
       if (contentType.toLowerCase().includes('json') || /^[\[{]/.test(text.trim())) {
         try {
@@ -1416,11 +1418,11 @@ async function executeHttp(state: RunState): Promise<Item[]> {
     } else {
       data = null;
     }
-    if (!response.ok) {
-      const statusText = response.statusText ? ` ${response.statusText}` : '';
-      throw new Error(`HTTP ${response.status}${statusText}: ${clipText(text, 240) || 'Request failed'}`);
+    if (!result.ok) {
+      const statusText = result.statusText ? ` ${result.statusText}` : '';
+      throw new Error(`HTTP ${result.status}${statusText}: ${clipText(text, 240) || 'Request failed'}`);
     }
-    const httpInfo = { statusCode: response.status };
+    const httpInfo = { statusCode: result.status };
     if (isPlainObject(data)) results.push({ json: { ...data, _http: httpInfo } });
     else results.push({ json: { data, _http: httpInfo } });
   }
@@ -1428,36 +1430,28 @@ async function executeHttp(state: RunState): Promise<Item[]> {
 }
 
 async function postJson(state: RunState, url: string, body: unknown, label: string): Promise<void> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 30_000);
-  (timer as { unref?: () => void }).unref?.();
-  let response: Response;
+  let result: OutboundFetchResult;
   try {
-    response = await state.fetchImpl(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
+    result = await fetchOutboundText(
+      state.fetchImpl,
+      url,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+      { timeoutMs: 30_000, timeoutMessage: `${label} timed out after 30s.` },
+    );
   } catch (err) {
-    if (controller.signal.aborted) throw new Error(`${label} timed out after 30s.`);
-    throw new Error(`${label} request failed: ${errorToMessage(err)}`);
-  } finally {
-    clearTimeout(timer);
-  }
-  if (!response.ok) {
-    let detail = '';
-    try {
-      detail = clipText(await response.text(), 200);
-    } catch {
-      detail = '';
+    if (err instanceof OutboundError) {
+      if (err.kind === 'timeout' || err.kind === 'blocked') throw new Error(err.message);
+      throw new Error(`${label} request failed: ${err.message}`);
     }
-    throw new Error(`${label} failed (HTTP ${response.status}): ${detail || response.statusText || 'Request failed'}`);
+    throw new Error(`${label} request failed: ${errorToMessage(err)}`);
   }
-  try {
-    await response.text();
-  } catch {
-    // The message was accepted; the body is not important.
+  if (!result.ok) {
+    const detail = clipText(result.text, 200);
+    throw new Error(`${label} failed (HTTP ${result.status}): ${detail || result.statusText || 'Request failed'}`);
   }
 }
 

@@ -10,7 +10,7 @@ For service keys, OAuth scopes, and app-specific passwords, see [CONNECTIONS.md]
 
 - Every workflow is a list of nodes and edges. A run starts at a trigger node, or at a node you pick in the editor.
 - Each step takes a list of **items**. One item is `{ "json": { ...fields } }`. Nodes that loop over items run once per item in order.
-- Values in node settings can use expressions such as `{{ $json.email }}`, `{{ $node["Read the lead"].json.data.name }}`, `{{ $vars.COMPANY_NAME }}`, `{{ $now }}`, `{{ $today }}`, `{{ $itemIndex }}`, `{{ $workflow.name }}`, and `{{ $execution.id }}`.
+- Values in node settings can use expressions such as `{{ $json.email }}`, `{{ $node["Read the lead"].json.data.name }}`, `{{ $vars.COMPANY_NAME }}`, `{{ $now }}`, `{{ $today }}`, `{{ $itemIndex }}`, `{{ $workflow.name }}`, and `{{ $execution.id }}`. Expressions are evaluated by a limited interpreter, not by JavaScript `eval`: they support lookups, operators, and safe pure helpers, with hard limits on size and steps. They cannot reach `process`, `globalThis`, `fetch`, browser storage, or `constructor`/`__proto__`.
 - A step may have several output handles, such as `true` and `false` on IF, or `case1`, `case2`, `case3`, and `fallback` on Switch. Only handles that receive items pass items to the next step.
 - Errors stop the run unless the step sets **Continue on error** or the workflow error mode is Continue. Steps can also retry on failure with a set number of tries and wait time.
 - The runner checks the graph for loops before it runs anything. Sub-workflows are limited to 4 levels of nesting.
@@ -27,6 +27,9 @@ For service keys, OAuth scopes, and app-specific passwords, see [CONNECTIONS.md]
 | `server/integrations.ts` | Shared app integration executor: resolves templates and expressions, applies auth from node settings or a saved connection, sends requests with `integrationRequest()`, and shapes results. Gmail Send has a dedicated MIME builder. |
 | `server/icloud-calendar.ts` | CalDAV handler for iCloud Calendar: calendar discovery, REPORT queries, PUT and DELETE, and iCalendar parsing and building. |
 | `server/custom-nodes.ts` | Executor for custom API nodes: field placeholders, auth, headers, query, body, timeout, and result shaping. |
+| `server/expression.ts` | Builds the expression context and evaluates `{{ ... }}` expressions with a safe interpreter that never compiles or runs dynamic code. |
+| `shared/outbound-url.ts` | Shared outbound URL policy: only http/https, metadata always blocked, loopback/private network opt-in, URL redaction. |
+| `server/outbound.ts` | Outbound fetch wrapper: DNS checks, redirect re-validation (max 5), timeout covering body read, and 10 MB response cap. |
 | `server/ai.ts` | `completeChat()` talks to Ollama, OpenAI-compatible endpoints, and AI Horde. Demo AI replies are built in `server/engine.ts`. |
 | `server/scheduler.ts` | Server-side schedule poller. `startScheduler()` runs due schedule triggers while the server runs. |
 | `server/app.ts` | Express routes for the studio API, REST API v1, webhooks, forms, and chat. |
@@ -366,7 +369,9 @@ In both editions, only workflows that are **Live** and have an enabled trigger w
 
 **How it works.** For each item it resolves the URL, query parameters, headers, and body with expressions, then sends the request with a timeout. A saved HTTP headers connection can add auth headers without pasting tokens. JSON responses become fields on the output item with _http.statusCode; other responses are stored in data. Non-2xx responses stop the node with the status and a short body.
 
-**In the code.** shared/catalog.ts defines method, url, headers, query, bodyType, body, credentialId, timeout. server/engine.ts case "core.http" calls executeHttp(), which merges credential headers from state.options.credentials, builds the URL, encodes JSON or form bodies, uses AbortController for the timeout, and shapes outputs. The browser uses the same engine with bound fetch().
+Outbound requests allow only http:// and https:// URLs and reject URLs with embedded usernames or passwords. Cloud metadata and link-local addresses are always blocked. Loopback and private network targets, such as localhost or 127.0.0.1, are blocked by default; set `TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` on the server (or `VITE_TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` in a browser build) to allow local Ollama or LAN services. On the server, DNS answers and every redirect target are checked (max 5 redirects). The timeout covers reading the response body too, and response bodies are capped at 10 MB. Errors show URLs without usernames, passwords, or query values.
+
+**In the code.** shared/catalog.ts defines method, url, headers, query, bodyType, body, credentialId, timeout. server/engine.ts case "core.http" calls executeHttp(), which merges credential headers from state.options.credentials, builds the URL, encodes JSON or form bodies, and sends the request through the outbound guard (server/outbound.ts and shared/outbound-url.ts) with a timeout that covers the whole body and a 10 MB response cap. The browser uses the same engine with bound fetch().
 
 **Settings.**
 
@@ -427,13 +432,13 @@ In both editions, only workflows that are **Live** and have an enabled trigger w
 | Key | Label | Notes |
 | --- | --- | --- |
 | `mode` | Mode |  |
-| `code` | JavaScript | Available: $input.all(), $input.first(), $json, $itemIndex, $now, console.log(). Top-level await works. Code runs on your own server; only run workflows you trust. |
+| `code` | JavaScript | Available: $input.all(), $input.first(), $json, $itemIndex, $now, console.log(). Top-level await works. Code is not sandboxed; only run workflows you trust. |
 
 **Output.** main: items built from the code return value.
 
 **Tips.**
 
-- Code is trusted JavaScript; only run workflows you wrote or reviewed.
+- Code is trusted JavaScript; only run workflows you wrote or reviewed. In the browser edition, Code runs in the page and can read data in this browser's storage and contact other sites. Workflows that contain Code steps ask for trust confirmation before import, and files over 2 MB are rejected.
 - Use all mode for sorting or grouping across every item.
 
 ### Merge
@@ -1097,9 +1102,9 @@ In both editions, only workflows that are **Live** and have an enabled trigger w
 
 **What it does.** Read, create, update, and delete events in iCloud Calendar over CalDAV with an Apple ID app-specific password.
 
-**How it works.** Apple does not use an API key here: sign in with your Apple ID as username and an app-specific password from appleid.apple.com. The node discovers your calendars at caldav.icloud.com, then lists events with a CalDAV REPORT or sends PUT and DELETE requests with iCalendar data. Calendar names match the chosen calendarName.
+**How it works.** Apple does not use an API key here: sign in with your Apple ID as username and an app-specific password from appleid.apple.com. The node discovers your calendars at caldav.icloud.com, then lists events with a CalDAV REPORT or sends PUT and DELETE requests with iCalendar data. Calendar names match the chosen calendarName. For safety, it only sends requests to `https://*.icloud.com` hosts, including discovered calendar URLs, redirects, and `eventUrl` values supplied to Update or Delete event. Any other host is rejected before your Apple ID password is sent.
 
-**In the code.** shared/integrations/google.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. executeIntegration() hands this service to executeIcloudCalendar() in server/icloud-calendar.ts, which uses davRequest(), discoverCalendars(), ICS helpers (buildEventIcs, parseEventBlock), and basic auth. Because iCloud does not allow browser cross-origin CalDAV requests, use the server edition. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+**In the code.** shared/integrations/google.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. executeIntegration() hands this service to executeIcloudCalendar() in server/icloud-calendar.ts, which uses davRequest(), discoverCalendars(), ICS helpers (buildEventIcs, parseEventBlock), and basic auth. iCloud host checks and redirect refusals keep the app-specific password on iCloud hosts. Because iCloud does not allow browser cross-origin CalDAV requests, use the server edition. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
 
 **Settings.**
 
@@ -1124,6 +1129,7 @@ In both editions, only workflows that are **Live** and have an enabled trigger w
 
 - Turn on two-factor auth for the Apple ID, then generate an app-specific password.
 - The normal Apple ID password will not work.
+- Only `https://*.icloud.com` URLs are accepted for discovery and for `eventUrl`; the node rejects other hosts to protect your password.
 - Use the server edition for iCloud Calendar; browsers block direct CalDAV calls.
 
 ### Microsoft
@@ -1893,9 +1899,11 @@ In both editions, only workflows that are **Live** and have an enabled trigger w
 
 **What it does.** Turn any HTTP API into a reusable node with your own fields, auth, and result shaping.
 
-**How it works.** Build a definition on the Custom API page: method, URL, optional JSON headers, query, and body templates, auth, result key, and custom fields. Values in node settings fill {fieldKey} placeholders: URL values are URL-encoded, exact JSON string placeholders keep their type, and embedded placeholders become text. Expressions like {{ $json.name }} also work and resolve first. Auth options add token, username, or password fields to the node settings; those secrets are stripped from exports. A copy of the definition is embedded in each workflow node as customDef, so downloads, versions, and imports keep working even if the saved definition is renamed or deleted.
+**How it works.** Build a definition on the Custom API page: method, URL, optional JSON headers, query, and body templates, auth, result key, and custom fields. Values in node settings fill {fieldKey} placeholders: URL values are URL-encoded, exact JSON string placeholders keep their type, and embedded placeholders become text. Expressions like {{ $json.name }} also work and resolve first. Auth options add token, username, or password fields to the node settings; secret-named fields, sensitive header/query rows, sensitive URL values, and detectable literal secrets in `customDef` templates are scrubbed from exports. Free-text template values and notes are exported as written, so keep literal secrets out of definitions, URLs, and bodies. A copy of the definition is embedded in each workflow node as customDef, so downloads, versions, and imports keep working even if the saved definition is renamed or deleted.
 
-**In the code.** shared/custom-nodes.ts validates definitions (normalizeCustomNodeInput) and builds the catalog node (customNodeTypeDef) with type custom.<id>. server/engine.ts default branch routes custom.* nodes to executeCustomNode() in server/custom-nodes.ts, which resolves fieldValues(), applies auth in applyAuth(), replaces {placeholders} with replaceUrlPlaceholders() and replaceTreePlaceholders(), sends requests via customRequest() with a 30 second timeout, and shapes outputs with getDotted(resultKey). src/pages/CustomApi.tsx edits definitions and src/lib/browser/backend.ts stores them locally in the browser edition.
+Custom API requests follow the same outbound guard as HTTP Request: http/https only, metadata/link-local always blocked, private and loopback targets blocked unless `TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1`, server DNS and redirect re-checks (max 5), timeout covering the response body, and a 10 MB response cap. URL usernames, passwords, and query values are removed from error text.
+
+**In the code.** shared/custom-nodes.ts validates definitions (normalizeCustomNodeInput) and builds the catalog node (customNodeTypeDef) with type custom.<id>. server/engine.ts default branch routes custom.* nodes to executeCustomNode() in server/custom-nodes.ts, which resolves fieldValues(), applies auth in applyAuth(), replaces {placeholders} with replaceUrlPlaceholders() and replaceTreePlaceholders(), sends requests via customRequest() through the outbound helper with a 30 second timeout, and shapes outputs with getDotted(resultKey). src/pages/CustomApi.tsx edits definitions and src/lib/browser/backend.ts stores them locally in the browser edition.
 
 **Settings.**
 
@@ -1922,6 +1930,7 @@ In both editions, only workflows that are **Live** and have an enabled trigger w
 
 **Tips.**
 
-- Keep API keys and passwords in node settings, not in the URL or body template.
+- Keep API keys and passwords in node settings, not in the URL or body template. Exports scrub common secret names and rows, but free-text templates are exported as written.
 - Use {itemId} in the URL for values from node settings and {{ $json.id }} for values from earlier steps.
 - Test a new node in a small workflow before adding it to a large one.
+- For local or LAN APIs, set `TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` on the server; cloud metadata addresses stay blocked.

@@ -1,0 +1,3 @@
+# Terressamation is a static, open-source site. All public pages may be crawled.
+User-agent: *
+Allow: /

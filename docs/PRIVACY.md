@@ -1,6 +1,12 @@
-# Privacy and your data
+# Privacy Policy
 
-Terressamation keeps your work yours. In the browser edition, your workflows, runs, prompts, saved provider keys, API keys, form replies, and chat messages stay in this browser on this device. They are never sent to GitHub or to any Terressamation server. Only the workflow steps you run that call outside APIs send data to those APIs.
+**Effective date:** December 31, 2026
+
+**Plain-language notice:** This policy explains how this free, open-source project handles data. It is not legal advice, and rights that privacy law gives you and cannot be waived still apply.
+
+The same policy is on the website at `#/privacy`. See also the [Terms of Use](TERMS.md), [Cookie Policy](COOKIE_POLICY.md), [Accessibility Statement](ACCESSIBILITY.md), and [Licenses](LICENSES.md).
+
+Terressamation keeps your work yours. In the browser edition, your workflows, runs, prompts, saved provider keys, API keys, form replies, and chat messages stay in this browser on this device. They are never sent to GitHub or to any Terressamation server. Only workflow steps you run that call outside APIs, or a connection Test you click, send data to those providers.
 
 This page explains exactly where each kind of data lives, what leaves your device, why cookies are not used for work data, and what GitHub Pages costs or limits.
 
@@ -9,7 +15,7 @@ This page explains exactly where each kind of data lives, what leaves your devic
 - **No personal work data is shared.** Workflows, runs, prompts, variables, folders, custom API node definitions, saved provider keys, API key hashes, webhook payloads, form replies, chat messages, and schedule state are not uploaded to GitHub, to Terressamation, or to any analytics service.
 - **No cookies for work data.** The app does not put workflows, keys, tokens, or runs in cookies. Everything stays in your browser's local storage for the site.
 - **No tracking and no third-party scripts.** The browser edition has no analytics, no ads, and no external scripts. Its Content Security Policy blocks injected third-party scripts.
-- **Only the steps you run can send data out.** A workflow step for an outside service (for example an HTTP Request, an AI provider, or an app node) sends that step's data directly from your browser to the service you chose. Demo AI makes no network calls.
+- **Only the steps you run can send data out.** A workflow step for an outside service (for example an HTTP Request, an AI provider, or an app node) sends that step's data directly from your browser to the service you chose. Clicking Test on a saved connection also contacts that provider directly. Demo AI makes no network calls.
 - **Server edition stays on your server.** If you run the server edition, your data lives in your own data folder behind your studio access key. Nothing is sent to GitHub or to the Terressamation maintainers.
 
 ## Where each kind of data lives
@@ -25,7 +31,9 @@ This page explains exactly where each kind of data lives, what leaves your devic
 | Schedule state (last run times) | This browser's local storage | `schedules.json` in your data folder | No |
 | Studio access key | Not needed | Sent from your browser to your own server; stored locally in the browser | Only to your own server |
 
-Browser edition secrets are masked in API responses: the Connections list returns only a name, type, masked hint, and timestamps, never the key. API key secrets are stored only as hashes. Exported Terressamation JSON, n8n JSON, and template files strip token, password, and API key fields. Downloaded workflow files keep custom API node definitions (`customDef`) but no secret values.
+Browser edition secrets are masked in API responses: the Connections list returns only a name, type, masked hint, and timestamps, never the key. API key secrets are stored only as hashes.
+
+Exports are scrubbed, but they are not a guarantee. Exported Terressamation JSON, n8n JSON, and template files remove secret-named fields (such as token, password, API key, and similar names), sensitive header and query rows, Slack and Discord webhook URLs, embedded URL usernames and passwords, sensitive URL query values, and literal secrets found in custom API node header, query, and body templates. Downloaded workflow files keep custom API node definitions (`customDef`). Free-text fields are exported as written: Code steps, notes, prompts, variable values, and arbitrary URL or body text may contain sensitive text that no scrubber can detect. Review every export before you share it, use saved Connections for secrets instead of typing them into node fields, and treat exported workflows as potentially sensitive.
 
 ## Why not cookies?
 
@@ -36,7 +44,7 @@ Cookies are a poor place for work data and secrets:
 - **Scripts can read them.** Cookies are not a secret vault.
 - **They do not hide data on a shared browser.** Anyone using the same browser profile can read the site's cookies too.
 
-Local storage is also readable by someone using the same browser profile, but it is never attached to web requests and never leaves the device. That is why Terressamation uses local storage for work data and sets no cookies for it. Local storage has a limit of about 5 MB per site; Terressamation trims older runs first when storage fills up.
+Local storage is also readable by someone using the same browser profile, but it is never attached to web requests and never leaves the device. That is why Terressamation uses local storage for work data and sets no cookies for it. Local storage has a limit of about 5 MB per site; Terressamation trims older runs first when storage fills up. If storage is still full after trimming, saving can stop and changes stay only in memory for the current tab.
 
 ## Shared devices and honest limits
 
@@ -44,7 +52,10 @@ The browser edition has no accounts. Data belongs to the browser profile on the 
 
 - Another person on another device cannot see your data. It is not on the site and not on any server.
 - A person who uses the **same browser profile** on the same device can open the site and read your workflows, runs, saved provider keys, and form or chat history. On a shared computer, use a separate browser profile, clear this site's data when you finish, or use the server edition behind its access key.
+- **Other sites under the same GitHub Pages account share one browser origin.** All project sites for an account are served from `https://<account>.github.io`. Browser storage is separated by origin, not by project path, so any page published under the same GitHub account could read this site's local storage in this browser. For stronger isolation, use a separate browser profile or browser, avoid production keys in the browser edition, or run the server edition (or host the browser build on a dedicated custom domain).
 - Saved provider keys in the browser edition are stored in local storage without a passcode. They are masked in the app and left out of exports, but they are not encrypted with a passcode yet. Do not save production keys in the browser edition.
+- **Version history keeps old values.** Each saved version is a full copy of an earlier workflow, including tokens or URLs typed into node fields at that time. Old values stay in version history until the version is overwritten, the workflow or its history is deleted, or you clear site data.
+- **Imports can run Code steps.** Imported Terressamation or n8n workflows can contain Code steps, which run as unsandboxed JavaScript. In the browser edition, Code steps run in this page and can read data stored in this browser or contact other sites. Workflows that contain Code steps ask for trust confirmation before import; only import files from people you trust. Expressions are different: they use a limited interpreter that cannot reach browser or Node globals.
 - Some outside services block calls from a browser (CORS). Ollama at `http://localhost` may also be blocked when the site is opened over HTTPS. Use an HTTPS OpenAI-compatible endpoint or the server edition for those cases.
 - Local browser demo webhooks, forms, chat, schedules, API keys, and connections work only in this browser. External webhook URLs, public form or chat links for other people, always-on schedules, and REST API keys for outside apps need the server edition.
 
@@ -74,7 +85,7 @@ The published site uses GitHub Pages on a free GitHub account with a public repo
 
 - **Soft limits.** GitHub may contact you or stop serving a site that goes over the bandwidth or build soft limits. There is no charge on the free plan for normal Pages traffic, but it is not unlimited hosting.
 - **Allowed use.** GitHub Pages is not allowed for online businesses, e-commerce, or commercial SaaS. This project is a free open-source tool.
-- **What this repository does to stay small.** The browser edition is static files only. The `docs/` folder, which holds both the built site and the guides, is about 2 MB in total, far below 1 GB. There is no GitHub Actions Pages workflow: Pages serves the committed `docs/` folder, so deploys use the normal branch build allowance. The app has no analytics, no third-party scripts, and no GitHub API calls.
+- **What this repository does to stay small.** The browser edition is static files only. The `docs/` folder, which holds both the built site and the guides, is about 2.2 MB in total, far below 1 GB. There is no GitHub Actions Pages workflow: Pages serves the committed `docs/` folder, so deploys use the normal branch build allowance. The app has no analytics, no third-party scripts, and no GitHub API calls.
 - **Your data is not part of this.** Your workspace data is never stored in the repository or on GitHub servers. A local browser demo uses only your browser's local storage on your device.
 - **If you want zero GitHub hosting.** Run the server edition on your own machine or network. It serves the same studio with its own server features and makes no GitHub requests.
 
@@ -93,9 +104,20 @@ The repository has automated tests for these promises. Run `npm run check` or th
 
 - `tests/browser-local-demo.test.ts` — browser credentials, API keys, local webhooks, forms, chat, schedules, and API v1 behavior; checks that secrets are masked and that API key storage holds only a hash.
 - `tests/backend-isolation.test.ts` — checks that browser API calls make no network requests, that browser code does not use `document.cookie`, that the browser storage key does not appear in server code, that public trigger routes never return secrets, and that studio routes reject requests without the access key.
-- `tests/security.test.ts` — server access-key checks, CSRF and origin checks, API key verification, and secret redaction.
+- `tests/expression-security.test.ts` — checks that the expression interpreter blocks code execution, global access, prototype tricks, and runaway expressions.
+- `tests/outbound-security.test.ts` — checks the outbound URL guard: cloud metadata is always blocked, private network access needs an explicit opt-in, redirects and DNS answers are checked, timeouts cover the response body, response size is capped, and iCloud Calendar stays on iCloud hosts.
+- `tests/import-export-security.test.ts` — checks export scrubbing for secrets, webhook URLs, and custom API definitions; import size, depth, node, and edge limits; and reserved field names.
+- `tests/security.test.ts` and `tests/server-security.test.ts` — server access-key checks, CSRF and origin checks, API key verification, generic public trigger errors, security headers, trusted proxy handling, and sensitive-name redaction.
 - `tests/browser-edition.test.ts` — browser backend seeding, runs, variables, persistence, and local trigger behavior.
 
 These checks run in `node scripts/self-check.mjs` along with typecheck, the production build, and production smoke tests.
 
-See also: [Usage guide](USAGE.md), [Node reference](NODES.md), [Security policy](../SECURITY.md), and the in-app **Documentation** tab at `#/documentation`.
+## Legal pages and contact
+
+The website has plain-language legal pages at `#/privacy`, `#/terms`, `#/cookies`, `#/accessibility`, and `#/licenses`. They are maintained by an individual open-source developer, not a company, and they are not legal advice.
+
+- **Privacy questions or requests:** email <kidder797@gmail.com> with the subject “Terressamation privacy”.
+- **Other policies:** [Terms of Use](TERMS.md), [Cookie Policy](COOKIE_POLICY.md), [Accessibility Statement](ACCESSIBILITY.md), [Licenses](LICENSES.md).
+- **Security reports:** read the [Security policy](../SECURITY.md) and email <kidder797@gmail.com> with the subject “Terressamation security”.
+
+See also: [Usage guide](USAGE.md), [Node reference](NODES.md), [Security policy](../SECURITY.md), the in-app **Documentation** tab at `#/documentation`, and the **Sponsors** page at `#/sponsors`.

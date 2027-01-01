@@ -18,10 +18,13 @@ import { BROWSER_EDITION } from './edition';
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status = 0) {
+  /** Set when a failed public trigger still created a run the owner can open in the studio. */
+  executionId?: string;
+  constructor(message: string, status = 0, executionId?: string) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.executionId = executionId;
   }
 }
 
@@ -67,15 +70,21 @@ async function browserRequestLocal<T>(path: string, init: RequestInit): Promise<
       payload = undefined;
     }
   }
+  const headers = init.headers ? Object.fromEntries(new Headers(init.headers).entries()) : undefined;
   try {
-    const data = await browserRequest(init.method ?? 'GET', path, payload);
+    const data = await browserRequest(
+      init.method ?? 'GET',
+      path,
+      payload,
+      headers && Object.keys(headers).length > 0 ? { headers } : undefined,
+    );
     return data as T;
   } catch (err) {
     if (err instanceof BrowserRequestError) {
       if (err.status === 401 && err.code === 'access_key_required' && path !== '/api/session') {
         window.dispatchEvent(new Event(LOCK_EVENT));
       }
-      throw new ApiError(err.message, err.status);
+      throw new ApiError(err.message, err.status, err.executionId);
     }
     throw new ApiError(err instanceof Error ? err.message : String(err ?? 'Something went wrong'), 500);
   }
@@ -118,7 +127,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     if (response.status === 401 && code === 'access_key_required' && path !== '/api/session') {
       window.dispatchEvent(new Event(LOCK_EVENT));
     }
-    throw new ApiError(message, response.status);
+    const executionId =
+      data && typeof data === 'object' && typeof (data as { executionId?: unknown }).executionId === 'string'
+        ? (data as { executionId: string }).executionId
+        : undefined;
+    throw new ApiError(message, response.status, executionId);
   }
   return data as T;
 }

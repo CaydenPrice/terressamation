@@ -35,6 +35,9 @@ You can also start from scratch with **New workflow**, or type a task in the pro
 | **Developers** | API keys for `/api/v1`, trigger links, and a **Try it locally** API console. The browser edition makes local demo keys; the server edition makes keys for outside apps. |
 | **Guide** | Built-in handbook: quick start, node library, n8n comparison, and planned features. |
 | **Documentation** | Searchable reference for every node, how each node works in code, local demo steps, privacy, and setup links. |
+| **Sponsors** | How to support the project by email. No payment is taken on the site. |
+
+The sidebar footer links to the legal pages: Privacy, Terms, Accessibility, Cookies, and Licenses.
 
 ### Builder basics
 
@@ -45,7 +48,7 @@ You can also start from scratch with **New workflow**, or type a task in the pro
 - **Run one step:** use the step test in the Inspector, or run the whole workflow and click a step in the run panel.
 - **Version history:** every meaningful save records the previous version. Open the history from the builder toolbar to browse or restore one. The current state is saved first, so restore is safe.
 - **Shortcuts:** press `?` in the builder for the keyboard shortcut list.
-- **Import / export:** use the export menu in the builder. **Terressamation JSON** round-trips everything. **n8n JSON** is a best-effort import for core nodes. Export files never include saved credentials.
+- **Import / export:** use the import button or the export menu in the builder. **Terressamation JSON** round-trips everything. **n8n JSON** is a best-effort import for core nodes. Imports open as a draft, and workflows that contain Code steps ask for trust confirmation before import. Only import files from people you trust, because Code steps run unsandboxed JavaScript. Files over 2 MB are rejected. Export files never include saved credentials and scrub secret-named fields and sensitive rows. Free-text fields such as Code, notes, prompts, URLs, and body text are exported as written, so review an export before sharing it.
 
 ### App and integration nodes
 
@@ -57,7 +60,7 @@ The palette has 31 app nodes besides Slack and Discord: Google Calendar, iCloud 
 
 In the **browser edition**, the node calls the service API directly from your browser. The service must allow cross-origin requests (CORS). Tokens you type in node settings, and any connection you save on Connections, stay in this browser's local storage and go only to the service you configured. Do not use production keys there.
 
-In both editions, you can pick a saved **HTTP header** connection in the node's **Saved connection** field instead of typing a token. In the browser edition this is a local demo connection kept in this browser; in the server edition it is encrypted at rest. Tokens, passwords, and API keys are stripped from Terressamation JSON, n8n JSON, and template exports.
+In both editions, you can pick a saved **HTTP header** connection in the node's **Saved connection** field instead of typing a token. In the browser edition this is a local demo connection kept in this browser; in the server edition it is encrypted at rest. Secret-named fields, sensitive header and query rows, webhook URLs, and sensitive URL values are scrubbed from Terressamation JSON, n8n JSON, and template exports. Free-text fields such as notes, prompts, Code, and arbitrary body text are exported as written, so review exports before sharing them.
 
 For step-by-step setup for every service (where to create keys, OAuth scopes, token lifetimes, and app-specific passwords), see [CONNECTIONS.md](CONNECTIONS.md). For every node and how it runs in code, see [NODES.md](NODES.md) or the in-app **Documentation** tab. You can also build your own nodes for any HTTP API under **Custom API**; the guide includes a [custom API nodes walkthrough](CONNECTIONS.md#custom-api-nodes).
 
@@ -77,12 +80,15 @@ For step-by-step setup for every service (where to create keys, OAuth scopes, to
 
 - **Folders.** On the Studio page, click **New folder** to make a folder. Use the folder chips to filter saved workflows. Use the small pencil icon to rename a folder and the trash icon to delete it. Deleting a folder does not delete workflows; they move to **No folder**.
 - **Move a workflow.** Use the folder selector at the bottom of a workflow card to move it to a folder or to **No folder**.
-- **Download a workflow.** Click the download icon on a workflow card, or **Export** in the builder, to save the workflow as a JSON file. The file keeps custom API node definitions and strips tokens, passwords, and API keys. Import the file on another device or in the server edition to move or restore the workflow.
+- **Download a workflow.** Click the download icon on a workflow card, or **Export** in the builder, to save the workflow as a JSON file. The file keeps custom API node definitions. Exports scrub secret-named fields, sensitive header and query rows, webhook URLs, and sensitive URL values, but free-text fields such as Code, notes, prompts, URLs, and body text are written as-is. Review the file before sharing it. Import the file on another device or in the server edition to move or restore the workflow.
 
 ### Privacy, cookies, and shared computers
 
 - **Per-browser, not per-account.** The browser edition has no accounts. Workflows, folders, custom nodes, saved provider keys, API key hashes, and run history belong to the browser profile on this device. Another person who uses the **same browser profile** on the same device can open this site and read them. For a shared computer, use a separate browser profile or clear this site's data when you are done.
+- **Same GitHub Pages account, same browser origin.** All project sites for an account are served from `https://<account>.github.io`. Browser storage is separated by origin, not by project path, so any other page published under the same GitHub account could read this site's local storage in this browser. Use a separate browser profile, avoid production keys in the browser edition, or use the server edition or a dedicated custom domain for stronger isolation.
 - **Why cookies are not used for work data.** Cookies are small pieces of text with a limit of about 4 KB each. The browser sends them with every request for the site — on GitHub Pages that means to GitHub's servers — and page scripts can read them. Cookies are too small for workflows and keys, they would send secrets to the web host on every page load, and they would not hide data from other users of the same browser. The browser edition keeps all work data in local storage instead and sets no cookies for it. Local storage stays on the device and is not attached to web requests.
+- **Storage limits and old copies.** Local storage holds about 5 MB per site. Terressamation trims older runs first when storage fills up. If storage is still full after trimming, saving can stop while the tab keeps working in memory. Version history keeps full copies of earlier workflows, including old tokens or URLs typed in node fields, until you overwrite or delete the version, delete the workflow, or clear site data.
+- **Imports can run Code steps.** Imported workflows can contain Code steps, which run unsandboxed JavaScript. In the browser edition, Code runs in this page and can read data in this browser's storage and contact other sites. Workflows that contain Code steps ask for trust confirmation before import; only import files from people you trust. Expressions use a safe interpreter and cannot reach browser or Node globals.
 - **Server edition.** In the server edition, workflows, folders, custom nodes, connections, and API keys live in your data folder on your server, behind the studio access key. Use the server edition when several people need separate devices, encrypted connections, public links, or one shared access key.
 
 ### Local demo: connections, API keys, webhooks, forms, chat, and schedules
@@ -140,7 +146,7 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:3000>. Data is stored in `./.data/`. Do not expose the development server to the internet.
+Open <http://localhost:3000>. Data is stored in `./.data/`. The development server binds to `127.0.0.1` by default and Vite blocks `.data`, `.env*`, `secret.key`, and `access-key.txt`. Set `TERRESSAMATION_DEV_HOST` only when you need LAN or preview access, and never expose the development server to the internet: its API is open unless `TERRESSAMATION_ACCESS_KEY` is set.
 
 Production mode (one port, locked with an access key):
 
@@ -161,10 +167,26 @@ docker compose exec terressamation cat /data/access-key.txt
 Server edition notes:
 
 - **Data folder:** `workflows.json`, `executions.json`, `variables.json`, `versions.json`, credentials, and the generated keys. Back up the data folder and your encryption key together.
-- **Connections and API keys:** create them on the Connections and Developers pages. Secrets are encrypted at rest with AES-256-GCM on the server and never appear in exports.
-- **Public triggers:** publish a workflow with **Live** to open its webhook, form, or chat link. Webhooks can also require a header token.
+- **Connections and API keys:** create them on the Connections and Developers pages. Saved connections are encrypted at rest with AES-256-GCM on the server and never appear in exports. Workflow exports scrub secret-named fields and sensitive rows, but free-text fields such as Code, notes, prompts, URLs, and body text are exported as written.
+- **API keys are admin-level:** any API key can read and change all workflows, and workflow responses include tokens typed directly into node fields. Prefer Connections for secrets and revoke keys you no longer need.
+- **Public triggers:** publish a workflow with **Live** to open its webhook, form, or chat link. Webhooks can also require a header token. Failed public runs return a generic error and an execution ID; full details stay in the studio run history.
+- **Outbound requests:** HTTP, custom API, integration, and AI requests allow only http/https, always block cloud metadata and link-local addresses, and block loopback/private network targets unless you set `TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` (needed for local Ollama or LAN services). On the server, DNS failures or timeouts block the request. Redirects are re-checked up to 5 hops, timeouts cover the full response body, and responses are capped at 10 MB. iCloud Calendar only calls `https://*.icloud.com`.
 - **Security:** the server edition is single-user with one shared access key. Keep it on a private network or behind HTTPS and authenticating proxy for remote access. Read [`SECURITY.md`](../SECURITY.md) before exposing it.
 - **Full feature list:** see [`FEATURES.md`](FEATURES.md) and [`API.md`](API.md).
+
+Important server environment variables:
+
+| Variable | What it does |
+| --- | --- |
+| `TERRESSAMATION_ACCESS_KEY` | Studio access key. In production, use this or the generated `access-key.txt`. |
+| `TERRESSAMATION_ENCRYPTION_KEY` | Key for saved connection encryption. In production, use this or the generated `secret.key`. Back it up. |
+| `TERRESSAMATION_DATA_DIR` | Data folder. Default `./.data`. |
+| `TERRESSAMATION_ALLOW_OPEN=true` | Opens the studio API in production without a key. Only for isolated local use. |
+| `TERRESSAMATION_TRUST_PROXY` | Express "trust proxy" value: a hop count such as `1`, or trusted proxy addresses/subnets such as `127.0.0.1` or `loopback`. Set this behind a reverse proxy so rate limits use real client IPs. Leave it unset when clients connect directly; `X-Forwarded-*` headers are not trusted by default. |
+| `TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` | Allows outbound requests to loopback and private network targets, such as Ollama at `127.0.0.1` or a LAN API. Cloud metadata and link-local addresses are still blocked. Off by default. |
+| `TERRESSAMATION_DEV_HOST` | Host for `npm run dev`. Default `127.0.0.1`. Set `0.0.0.0` only for deliberate LAN or preview access. |
+| `PREVIEW_HOSTNAME` | Extra allowed host names for `npm run dev` (comma-separated). No preview domains are trusted by default. |
+| `VITE_TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` | Browser-build equivalent of the private network opt-in. Set it at build time if you need local or LAN endpoints from the static site. |
 
 ## 9. Troubleshooting
 
@@ -172,22 +194,24 @@ Server edition notes:
 | --- | --- |
 | Studio opens with example data only | Local storage was cleared, or you are in a private window or another browser. Saved connections and local API keys are cleared too. That is normal. Import a saved workflow JSON to restore workflows; add connections and keys again. |
 | Workflow did not save | Check that the browser allows site data and is not in private mode with storage blocked. The browser edition keeps working in memory for the current page if storage is full. |
-| Browser storage is full | Older runs are trimmed automatically. Delete workflows or runs you no longer need, or export what matters and clear site data. |
+| Browser storage is full | Older runs are trimmed automatically. If storage is still full after trimming, saving can stop while the tab works in memory. Delete workflows or runs you no longer need, or export what matters (review the export first) and clear site data. |
 | A node shows an error about a connection or key | Add a saved connection on **Connections** and pick it in the node, or switch the node to **Demo AI**. In the browser edition, the provider must allow CORS, and `http://localhost` Ollama may be blocked on an HTTPS page. Check the key, base URL, and service permissions. For encrypted keys, use the server edition. |
 | Browser connection Test fails | The browser calls the provider directly. Check the API key and base URL, check that the provider allows browser calls, and avoid `http://localhost` from an HTTPS page. Try an HTTPS OpenAI-compatible endpoint or the server edition. |
 | Local API key does not work from curl or another app | Browser-edition API keys work only with the **Try it locally** console and the in-browser API. For keys that outside apps can call, run the server edition. |
 | Local webhook, form, or chat link does not work | Local demo triggers need the workflow to be **Live** and run only in this browser. External webhook URLs and public links need the server edition. |
 | A schedule did not run | Browser schedules run only while the site is open in a tab. Check that the workflow is Live, that the schedule is due, and that the tab is visible. For always-on schedules, use the server edition. |
-| `npm run dev` fails with a host error on a remote preview hostname | Start it with `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=<host> npm run dev`. |
-| Server edition unlock screen rejects the key | Use `TERRESSAMATION_ACCESS_KEY` or read `<data folder>/access-key.txt`. After 8 wrong tries the same IP waits 5 minutes. |
+| `npm run dev` fails with a host error on a remote preview hostname | Start it with `TERRESSAMATION_DEV_HOST=0.0.0.0 PREVIEW_HOSTNAME=<host> npm run dev`. The dev server binds `127.0.0.1` by default and only allows host names you set in `PREVIEW_HOSTNAME` or `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS`. |
+| Server edition unlock screen rejects the key | Use `TERRESSAMATION_ACCESS_KEY` or read `<data folder>/access-key.txt`. After 8 wrong tries the same client IP waits 5 minutes, but a correct key still unlocks and resets the counter. Behind a reverse proxy, set `TERRESSAMATION_TRUST_PROXY` so limits see real client IPs. |
+| Server request to localhost or a LAN address is blocked | Outbound loopback and private network addresses are blocked by default. Set `TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` before starting the server when you need local Ollama or LAN services. Cloud metadata addresses stay blocked. |
+| Export is missing a token I typed into a note or URL | Exports scrub secret-named fields and sensitive rows, but free-text fields such as Code, notes, prompts, URLs, and body text are exported as written. Remove secrets from those fields before exporting, or use Connections for secrets. |
 | Credentials say "Missing connection" after moving data | The encryption key changed or `secret.key` was lost. Restore the original key and data, or create the connection again. |
 | A long server run times out at a proxy | Raise the proxy read timeout and shorten HTTP Request or Wait steps. |
 
 ## 10. Privacy and safety
 
 - **Your work stays yours.** In the browser edition, workflows, runs, prompts, saved provider keys, API keys, form replies, and chat messages stay in this browser on this device. They are never sent to GitHub or any Terressamation server. Only workflow steps that call outside APIs send data to those APIs. Demo AI makes no network calls. See [PRIVACY.md](PRIVACY.md) for the full statement, data map, and GitHub Pages limits.
-- **Browser edition:** the site is static files on GitHub Pages. Opening the page loads files from GitHub Pages like any website. All workflow logic runs in your browser. The app uses no cookies for work data, no analytics, and no third-party scripts. Local demo webhooks, forms, chat, schedules, connections, and API keys work only in this browser; local storage is per browser profile, not per person.
-- **Server edition:** you control the machine, the data folder, and the network. Webhooks, forms, and chat are public by design while a workflow is Live. Code nodes run trusted JavaScript in-process; only run workflows you wrote or reviewed.
-- **Repository:** `npm run check` runs typecheck, tests, a production build, and a smoke test before every release. Isolation tests (`tests/browser-local-demo.test.ts`, `tests/backend-isolation.test.ts`, `tests/security.test.ts`) check that local browser API calls make no network requests, no cookies are used, public trigger routes do not return secrets, and studio routes reject requests without the access key.
+- **Browser edition:** the site is static files on GitHub Pages. Opening the page loads files from GitHub Pages like any website. All workflow logic runs in your browser. The app uses no cookies for work data, no analytics, and no third-party scripts. Local demo webhooks, forms, chat, schedules, connections, and API keys work only in this browser. Local storage is per browser profile, not per person, and is shared across every site under the same `caydenwolfe.github.io` origin. Saved connections are not passcode-encrypted. Exports scrub common secret fields but keep free-text fields as written. Imported Code steps run unsandboxed in the page; only import trusted files. Expressions use a safe interpreter.
+- **Server edition:** you control the machine, the data folder, and the network. Webhooks, forms, and chat are public by design while a workflow is Live, and failed public runs return only a generic error and execution ID. Code nodes run trusted JavaScript in-process; only run workflows you wrote or reviewed. Expressions use a safe interpreter. Outbound HTTP blocks metadata addresses and private networks by default; set `TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` only when needed. Use `TERRESSAMATION_TRUST_PROXY` behind a reverse proxy.
+- **Repository:** `npm run check` runs typecheck, tests, a production build, and a smoke test before every release. Isolation tests (`tests/browser-local-demo.test.ts`, `tests/backend-isolation.test.ts`) check that local browser API calls make no network requests, no cookies are used, public trigger routes do not return secrets, and studio routes reject requests without the access key. Security tests cover the expression interpreter (`tests/expression-security.test.ts`), outbound URL guard (`tests/outbound-security.test.ts`), export scrubbing and import limits (`tests/import-export-security.test.ts`), and server checks (`tests/security.test.ts`, `tests/server-security.test.ts`).
 
 Report security issues through the private process in [`SECURITY.md`](../SECURITY.md).

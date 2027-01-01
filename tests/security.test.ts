@@ -127,7 +127,7 @@ describe('studio access key', () => {
     expect((await request(app).get('/api/v1/workflows')).status).toBe(401);
   });
 
-  it('rate limits wrong access keys and lets a correct key in afterwards', async () => {
+  it('rate limits wrong access keys but still lets the correct key in afterwards', async () => {
     for (let attempt = 1; attempt <= 8; attempt += 1) {
       const res = await request(app).get('/api/session').set('Authorization', `Bearer wrong-${attempt}`);
       expect(res.status).toBe(401);
@@ -135,8 +135,9 @@ describe('studio access key', () => {
     const limited = await request(app).get('/api/session').set('Authorization', 'Bearer wrong-9');
     expect(limited.status).toBe(429);
     expect(Number(limited.headers['retry-after'])).toBeGreaterThan(0);
-    const blockedCorrect = await request(app).get('/api/session').set(AUTH);
-    expect(blockedCorrect.status).toBe(429);
+    const correct = await request(app).get('/api/session').set(AUTH);
+    expect(correct.status).toBe(200);
+    expect(correct.body).toEqual({ locked: true, unlocked: true });
   });
 
   it('keeps development open when no key is configured', async () => {
@@ -151,8 +152,8 @@ describe('request protections', () => {
     const same = await request(app)
       .post('/api/workflows')
       .set(AUTH)
-      .set('Origin', 'https://studio.example')
-      .set('X-Forwarded-Host', 'studio.example')
+      .set('Host', 'studio.example')
+      .set('Origin', 'http://studio.example')
       .send({ name: 'Same origin' });
     expect(same.status).toBe(201);
 
@@ -207,6 +208,11 @@ describe('request protections', () => {
     expect(api.headers['permissions-policy']).toMatch(/camera=\(\)/);
     expect(api.headers['cache-control']).toBe('no-store');
     expect(api.headers['x-powered-by']).toBeUndefined();
+    expect(api.headers['x-frame-options']).toBe('DENY');
+    expect(api.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(api.headers['cross-origin-opener-policy']).toBe('same-origin');
+    expect(api.headers['cross-origin-resource-policy']).toBe('same-origin');
+    expect(api.headers['strict-transport-security']).toContain('max-age=31536000');
 
     const staticDir = fs.mkdtempSync(path.join(os.tmpdir(), 'terressamation-sec-static-'));
     try {
@@ -217,6 +223,7 @@ describe('request protections', () => {
       expect(page.headers['content-security-policy']).toContain("default-src 'self'");
       expect(page.headers['content-security-policy']).toContain("script-src 'self'");
       expect(page.headers['content-security-policy']).toContain("font-src 'self' data:");
+      expect(page.headers['content-security-policy']).toContain("frame-ancestors 'none'");
       expect(page.headers['content-security-policy']).not.toContain('unsafe-eval');
     } finally {
       fs.rmSync(staticDir, { recursive: true, force: true });

@@ -3,6 +3,15 @@ services:
     build: .
     container_name: terressamation
     restart: unless-stopped
+    init: true
+    # Drop Linux capabilities and block privilege escalation. The app runs as
+    # the unprivileged node user, listens on port 3000, and needs no
+    # capabilities. A read-only root filesystem can be added after testing
+    # that your tsx/npm cache stays in /tmp and /data on your platform.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     ports:
       - "3000:3000"
     environment:
@@ -16,6 +25,8 @@ services:
       TERRESSAMATION_ACCESS_KEY: ${TERRESSAMATION_ACCESS_KEY:-}
       # If TERRESSAMATION_ENCRYPTION_KEY is omitted, a key is generated at /data/secret.key.
       TERRESSAMATION_ENCRYPTION_KEY: ${TERRESSAMATION_ENCRYPTION_KEY:-}
+      # Optional: trust a reverse proxy hop count or IP list for client IPs.
+      TERRESSAMATION_TRUST_PROXY: ${TERRESSAMATION_TRUST_PROXY:-}
     volumes:
       - terressamation-data:/data
     healthcheck:

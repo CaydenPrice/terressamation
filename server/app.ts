@@ -15,6 +15,11 @@ export interface AppOptions {
   staticDir?: string;
   /** When set, the studio UI and internal /api routes require this access key. */
   accessKey?: string;
+  /**
+   * Trust X-Forwarded-* headers from these proxies (Express "trust proxy" value).
+   * Falls back to TERRESSAMATION_TRUST_PROXY. Leave unset when clients connect directly.
+   */
+  trustProxy?: string | number | boolean | string[];
 }
 
 const MODES = ['manual', 'webhook', 'schedule', 'test', 'form', 'chat', 'error'];
@@ -28,7 +33,36 @@ const SENSITIVE_HEADER_EXACT = new Set([
   'x-terressamation-key',
   'x-webhook-token',
 ]);
-const SENSITIVE_HEADER_PATTERN = /(auth|token|secret|api[-_]?key|cookie|session|password)/i;
+const SENSITIVE_NAME_PATTERN = /(auth|token|secret|api[-_]?key|cookie|session|password|passwd|passphrase|credential)/i;
+const SENSITIVE_SEGMENTS = new Set([
+  'key',
+  'keys',
+  'apikey',
+  'sig',
+  'signature',
+  'pwd',
+  'passwd',
+  'passphrase',
+  'credential',
+  'credentials',
+  'creds',
+  'code',
+  'otp',
+  'pin',
+]);
+
+/** True for header/query names that commonly carry secrets, such as key, api_key, signature, pwd, or auth code. */
+function isSensitiveName(rawName: string): boolean {
+  const lower = rawName.toLowerCase();
+  if (SENSITIVE_HEADER_EXACT.has(lower) || SENSITIVE_NAME_PATTERN.test(lower)) return true;
+  const spaced = rawName.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+  const segments = spaced.split(/[^a-z0-9]+/).filter(Boolean);
+  const last = segments[segments.length - 1] ?? '';
+  if (SENSITIVE_SEGMENTS.has(last)) return true;
+  return /(?:^|[-_])(?:access|secret|private|public|client|app|api|master|signing|encryption|license|webhook|auth)key$/.test(
+    spaced,
+  );
+}
 const HEADER_NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 const HOP_BY_HOP_HEADERS = new Set([
   'connection',
@@ -118,7 +152,50 @@ function isPublicApiPath(pathname: string): boolean {
   );
 }
 
-function sameOriginRequest(req: Request): boolean {
+function isTrustProxyEntry(entry: string): boolean {
+  if (!entry) return false;
+  if (['loopback', 'linklocal', 'uniquelocal'].includes(entry.toLowerCase())) return true;
+  if (/^(?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,2})?$/.test(entry)) return true;
+  return /^[0-9a-fA-F:]+(?:\/\d{1,3})?$/.test(entry) && entry.includes(':');
+}
+
+/** Parse TERRESSAMATION_TRUST_PROXY into an Express "trust proxy" value. Never trusts every proxy by accident. */
+function parseTrustProxy(value: unknown): string | number | string[] | undefined {
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) return undefined;
+    const hops = Math.trunc(value);
+    return hops > 0 && hops <= 10 ? hops : undefined;
+  }
+  if (Array.isArray(value)) {
+    const entries = value.map((entry) => String(entry).trim()).filter(isTrustProxyEntry);
+    return entries.length > 0 ? entries : undefined;
+  }
+  if (typeof value !== 'string') return undefined;
+  const raw = value.trim();
+  if (!raw || /^(false|0|true)$/i.test(raw)) return undefined;
+  if (/^\d+$/.test(raw)) {
+    const hops = Number(raw);
+    return hops > 0 && hops <= 10 ? hops : undefined;
+  }
+  const entries = raw.split(',').map((entry) => entry.trim()).filter(isTrustProxyEntry);
+  if (entries.length === 0) return undefined;
+  return entries.length === 1 ? entries[0] : entries;
+}
+
+/** True only when the direct socket peer is covered by the configured trust proxy list. */
+function requestFromTrustedProxy(req: Request): boolean {
+  const trustFn = req.app.get('trust proxy fn') as ((address: string, hop: number) => boolean) | undefined;
+  if (typeof trustFn !== 'function') return false;
+  const address = req.socket.remoteAddress;
+  if (!address) return false;
+  try {
+    return trustFn(address, 0) === true;
+  } catch {
+    return false;
+  }
+}
+
+function sameOriginRequest(req: Request, trustProxyConfigured: boolean): boolean {
   const fetchSite = req.headers['sec-fetch-site'];
   if (typeof fetchSite === 'string') {
     // Browsers set this header themselves and scripts cannot change it. Trust it
@@ -128,18 +205,31 @@ function sameOriginRequest(req: Request): boolean {
   }
   const origin = req.headers.origin;
   if (!origin) return true;
-  let originHost: string;
+  let originUrl: URL;
   try {
-    originHost = new URL(origin).host.toLowerCase();
+    originUrl = new URL(origin);
   } catch {
     return false;
   }
-  const stripDefaultPort = (host: string) => host.replace(/:(80|443)$/, '');
-  const hosts = [req.headers['x-forwarded-host'], req.headers.host]
-    .flatMap((value) => (typeof value === 'string' ? value.split(',') : []))
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean);
-  return hosts.some((host) => stripDefaultPort(host) === stripDefaultPort(originHost));
+  if (originUrl.protocol !== 'http:' && originUrl.protocol !== 'https:') return false;
+  const protocol = req.protocol === 'https' ? 'https:' : 'http:';
+  if (originUrl.protocol !== protocol) return false;
+
+  const rawHosts: string[] = [];
+  if (typeof req.headers.host === 'string') rawHosts.push(req.headers.host);
+  // X-Forwarded-Host is client-controlled unless the request came through a configured trusted proxy.
+  if (trustProxyConfigured && requestFromTrustedProxy(req)) {
+    const forwarded = req.headers['x-forwarded-host'];
+    if (typeof forwarded === 'string') rawHosts.push(...forwarded.split(','));
+  }
+  const normalize = (value: string) => {
+    const lower = value.trim().toLowerCase();
+    if (protocol === 'https:' && lower.endsWith(':443')) return lower.slice(0, -4);
+    if (protocol === 'http:' && lower.endsWith(':80')) return lower.slice(0, -3);
+    return lower;
+  };
+  const originHost = normalize(originUrl.host);
+  return rawHosts.map(normalize).filter(Boolean).some((host) => host === originHost);
 }
 
 function suppliedAccessKey(req: Request): string {
@@ -156,7 +246,7 @@ function redactHeaders(headers: Record<string, unknown>, extraNames: string[] = 
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(headers)) {
     const lower = key.toLowerCase();
-    if (SENSITIVE_HEADER_EXACT.has(lower) || extra.has(lower) || SENSITIVE_HEADER_PATTERN.test(lower)) {
+    if (extra.has(lower) || isSensitiveName(key)) {
       out[key] = '[redacted]';
     } else {
       out[key] = value;
@@ -452,17 +542,20 @@ function createWorkflowFromBody(store: Store, body: Record<string, unknown>): Wo
     const raw = body.workflow;
     if ('nodes' in raw) assertNodes(raw.nodes);
     if ('edges' in raw) assertEdges(raw.edges);
-    const name =
+    const name = (
       (typeof body.name === 'string' && body.name.trim()) ||
       (typeof raw.name === 'string' && raw.name.trim()) ||
-      'Imported workflow';
-    const description =
+      'Imported workflow'
+    ).slice(0, 120);
+    const description = (
       typeof body.description === 'string'
         ? body.description
         : typeof raw.description === 'string'
           ? raw.description
-          : '';
+          : ''
+    ).slice(0, 600);
     const folderId = 'folderId' in body ? store.resolveFolderId(body.folderId) : store.resolveFolderId(raw.folderId);
+    // store.createWorkflow forces server-controlled id, createdAt, and updatedAt values.
     return store.createWorkflow({
       ...raw,
       id: newId('wf'),
@@ -488,6 +581,11 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
   const app = express();
   app.disable('x-powered-by');
   app.set('json escape', true);
+
+  // Rate limits, client IPs, and origin checks only trust X-Forwarded-* when the operator sets this explicitly.
+  const trustProxy = parseTrustProxy(options.trustProxy ?? process.env.TERRESSAMATION_TRUST_PROXY);
+  if (trustProxy !== undefined) app.set('trust proxy', trustProxy);
+  const trustProxyConfigured = trustProxy !== undefined;
 
   const accessKey = options.accessKey?.trim() || '';
   const accessKeyHash = accessKey ? createHash('sha256').update(accessKey).digest() : null;
@@ -544,11 +642,18 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
     res.setHeader('Referrer-Policy', 'same-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
     res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    // Browsers ignore HSTS over plain HTTP; it protects HTTPS deployments behind a TLS proxy.
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     if (options.staticDir) {
       res.setHeader(
         'Content-Security-Policy',
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
       );
+    } else {
+      res.setHeader('Content-Security-Policy', "frame-ancestors 'none'");
     }
     next();
   });
@@ -566,7 +671,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
 
   /* -------------------------------- Health ------------------------------- */
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'terressamation', version: '1.7.0', time: new Date().toISOString() });
+    res.json({ ok: true, service: 'terressamation', version: '1.8.0', time: new Date().toISOString() });
   });
 
   /* ------------------------------- Session ------------------------------- */
@@ -576,17 +681,18 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
       return;
     }
     const ip = clientIp(req);
+    // Check the key first: the right key must keep working even after an attacker fills the wrong-key bucket.
+    if (accessKeyIsValid(req)) {
+      limiter.reset('unlock-fail', ip);
+      res.json({ locked: true, unlocked: true });
+      return;
+    }
     if (limiter.isLimited('unlock-fail', RATE_RULES.unlockFail, ip)) {
       res.setHeader('Retry-After', String(limiter.retryAfterSec('unlock-fail', ip)));
       res.status(429).json({
         error: 'Too many wrong access keys. Wait a few minutes and try again.',
         code: 'access_key_required',
       });
-      return;
-    }
-    if (accessKeyIsValid(req)) {
-      limiter.reset('unlock-fail', ip);
-      res.json({ locked: true, unlocked: true });
       return;
     }
     if (suppliedAccessKey(req)) {
@@ -614,13 +720,18 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
       next();
       return;
     }
-    if (!sameOriginRequest(req)) {
+    if (!sameOriginRequest(req, trustProxyConfigured)) {
       res.status(403).json({ error: 'Cross-origin requests are not allowed on studio routes.' });
       return;
     }
     next();
   });
 
+  // Public trigger bodies are unauthenticated and small. Keep a lower cap than studio requests.
+  const publicJson = express.json({ limit: '512kb' });
+  app.use('/api/webhooks', publicJson);
+  app.use('/api/forms', publicJson);
+  app.use('/api/chat', publicJson);
   app.use(express.json({ limit: '2mb' }));
 
   /* ------------------------------- Workflows ----------------------------- */
@@ -998,20 +1109,39 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
           res.status(execution.response.status).json(execution.response.body);
           return;
         }
-        const payload: Record<string, unknown> = {
-          ok: execution.status === 'success',
+        if (execution.status !== 'success') {
+          // Keep the full error in the run record for the studio; anonymous callers get a generic message.
+          res.status(500).json({
+            ok: false,
+            executionId: execution.id,
+            workflow: execution.workflowName,
+            durationMs: execution.durationMs,
+            error: 'The webhook workflow failed.',
+          });
+          return;
+        }
+        res.status(200).json({
+          ok: true,
           executionId: execution.id,
           workflow: execution.workflowName,
           durationMs: execution.durationMs,
           output: execution.output,
-        };
-        if (execution.error) payload.error = execution.error;
-        res.status(execution.status === 'success' ? 200 : 500).json(payload);
+        });
       } catch (error) {
         console.error('[terressamation] webhook run failed:', errorText(error));
         if (!res.headersSent) res.status(500).json({ ok: false, error: 'The webhook workflow failed.' });
       }
     })();
+  });
+
+  /* --------------------- Public forms and chat preflight ----------------- */
+  app.use(['/api/forms', '/api/chat'], (req, res, next) => {
+    if (req.method !== 'OPTIONS') {
+      next();
+      return;
+    }
+    allowCors(res);
+    res.status(204).end();
   });
 
   /* ------------------------------ Public forms --------------------------- */
@@ -1048,7 +1178,8 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
         },
       });
       if (execution.status === 'error') {
-        res.status(500).json({ ok: false, error: execution.error ?? 'The form could not be processed.', executionId: execution.id });
+        // Full error stays in the studio run record; public callers only see a generic message.
+        res.status(500).json({ ok: false, error: 'The form could not be processed.', executionId: execution.id });
         return;
       }
       if (execution.response) {
@@ -1114,7 +1245,8 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
         triggerData: { message, sessionId, history },
       });
       if (execution.status === 'error') {
-        res.status(500).json({ ok: false, error: execution.error ?? 'The chat workflow failed.', executionId: execution.id });
+        // Full error stays in the studio run record; public callers only see a generic message.
+        res.status(500).json({ ok: false, error: 'The chat workflow failed.', executionId: execution.id });
         return;
       }
       res.json({ ok: true, reply: replyFromExecution(execution), sessionId, executionId: execution.id });
@@ -1388,7 +1520,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
     res.status(404).json({ error: 'Not found.' });
   });
 
-  app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+  app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
     if (res.headersSent) {
       next(err);
       return;
@@ -1404,7 +1536,13 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
       return;
     }
     if (status === 413) {
-      res.status(413).json({ error: 'Request body is too large (2 MB max).' });
+      const publicTrigger =
+        req.path.startsWith('/api/webhooks') || req.path.startsWith('/api/forms') || req.path.startsWith('/api/chat');
+      res.status(413).json({
+        error: publicTrigger
+          ? 'Request body is too large (512 KB max for public triggers).'
+          : 'Request body is too large (2 MB max).',
+      });
       return;
     }
     if (status >= 400 && status < 500) {

@@ -20,6 +20,8 @@ const AUTH_KINDS: CustomNodeAuth[] = ['none', 'bearer', 'header', 'basic'];
 const CONTENT_TYPES: CustomNodeContentType[] = ['json', 'form', 'none'];
 const FIELD_TYPES: CustomNodeFieldType[] = ['text', 'textarea', 'number', 'boolean', 'json', 'select'];
 const RESERVED_FIELD_KEYS = new Set(['token', 'username', 'password']);
+/** Keys that can change object prototypes and must never be field names. */
+const DANGEROUS_FIELD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const MAX_FIELDS = 20;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -130,6 +132,9 @@ export function normalizeCustomNodeInput(raw: unknown): Omit<CustomNodeDef, 'cre
     const key = asString(entry.key).trim();
     if (!FIELD_KEY.test(key)) {
       throw new Error(`Field key "${key || '(empty)'}" must start with a letter or underscore and use only letters, digits, and underscores.`);
+    }
+    if (DANGEROUS_FIELD_KEYS.has(key)) {
+      throw new Error(`Field key "${key}" is reserved and cannot be used.`);
     }
     if (RESERVED_FIELD_KEYS.has(key)) {
       throw new Error(`Field key "${key}" is reserved for auth. Use the Auth setting instead.`);
