@@ -20,7 +20,9 @@ import { PublicForm } from './pages/PublicForm';
 import { PublicChat } from './pages/PublicChat';
 import { Builder } from './builder/Builder';
 import { AccessGate } from './components/AccessGate';
+import { AccessibilityMenu } from './components/AccessibilityMenu';
 import { Toaster } from './components/Toaster';
+import './styles/accessibility-menu.css';
 import './styles/pages.css';
 import './styles/workspace.css';
 import './styles/custom-api.css';
@@ -94,6 +96,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AccessGate>
+      <AccessibilityMenu />
       <Toaster />
     </Router>
   );

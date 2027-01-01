@@ -452,6 +452,8 @@ export interface RunOptions {
   sleep?: (ms: number) => Promise<void>;
   /** Error handler workflow id for the runner. Not used by the engine itself. */
   skipErrorWorkflow?: boolean;
+  /** Server data directory for the File node. Server edition only. */
+  dataDir?: string;
 }
 
 export interface RunResult {

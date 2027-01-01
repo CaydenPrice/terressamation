@@ -1,5 +1,6 @@
 import type { Execution, RunOptions, Workflow } from '../shared/types';
 import type { Store } from './store';
+import { setDataDir } from './file-node';
 import { runWorkflow } from './engine';
 
 /**
@@ -12,6 +13,8 @@ export async function runWorkflowWithStore(
   workflow: Workflow,
   options: RunOptions = {},
 ): Promise<Execution> {
+  if (options.dataDir) setDataDir(options.dataDir);
+  else setDataDir(store.dataDir);
   const credentials = options.credentials ?? store.getCredentialSecrets();
   const variables = options.variables ?? store.getVariableMap();
   const resolveWorkflow =
@@ -51,6 +54,7 @@ export async function runWorkflowWithStore(
           resolveWorkflow,
           fetchImpl: options.fetchImpl,
           skipErrorWorkflow: true,
+          dataDir: options.dataDir ?? store.dataDir,
           triggerData: {
             error: execution.error ?? 'Workflow failed',
             workflowId: execution.workflowId,

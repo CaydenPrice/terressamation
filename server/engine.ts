@@ -26,6 +26,18 @@ import { executeCustomNode } from './custom-nodes';
 import { fetchOutboundText, OutboundError, redactUrl, type OutboundFetchResult } from './outbound';
 import { normalizePinnedData } from '../shared/pin-data';
 import { formatDateTimeTokens } from '../shared/locale';
+import { decodeBase64, decodeBase64Json, encodeBase64, encodeBase64Json } from '../shared/encoding';
+import { parseJwtJson, signJwt, verifyJwt } from '../shared/jwt';
+import { buildUrl, parseUrlParts } from '../shared/url-tools';
+import { transformText } from '../shared/text-tools';
+import { regexExtractAll, regexMatch, regexReplace, regexTest } from '../shared/regex-tools';
+import { computeNumbers } from '../shared/number-tools';
+import { applyListOperation } from '../shared/list-tools';
+import { htmlTableToItems } from '../shared/html-table';
+import { itemsToText, textToItems } from '../shared/text-table';
+import { listDataFiles, readDataFile, writeDataFile } from './file-node';
+import { gunzipText, gzipText } from '../shared/compress';
+import { parseFeed } from '../shared/feed';
 import {
   createExpressionContext,
   isPlainObject,
@@ -2135,6 +2147,264 @@ async function executeNode(state: RunState): Promise<ItemsByHandle> {
         else if (operation === 'title') result = extractHtmlTitle(html);
         else result = extractHtmlLinks(html);
         output.push({ json: { ...item.json, [outputKey]: result } });
+      }
+      return { main: output };
+    }
+
+
+    case 'core.base64': {
+      const operation = cfgString(state, 'operation', 'encode');
+      const format = cfgString(state, 'format', 'text');
+      const urlSafe = cfgBool(state, 'urlSafe', false);
+      const valueRaw = configValue(state, 'value') ?? '';
+      const outputKey = outField(state, 'data');
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        const resolved = resolveValue(valueRaw, ctx);
+        let result: unknown;
+        if (operation === 'encode') {
+          result = format === 'json' ? encodeBase64Json(resolved, urlSafe) : encodeBase64(resolveText(valueRaw, ctx), urlSafe);
+        } else if (operation === 'decode') {
+          const text = resolveText(valueRaw, ctx);
+          result = format === 'json' ? decodeBase64Json(text, urlSafe) : decodeBase64(text, urlSafe);
+        } else {
+          throw new Error(`Unknown Base64 operation "${operation}". Use encode or decode.`);
+        }
+        output.push({ json: { ...item.json, [outputKey]: result } });
+      }
+      return { main: output };
+    }
+
+    case 'core.jwt': {
+      const operation = cfgString(state, 'operation', 'sign');
+      const outputKey = outField(state, 'data');
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        const secret = resolveText(configValue(state, 'secret') ?? '', ctx);
+        let result: unknown;
+        if (operation === 'sign') {
+          const payload = parseJwtJson(resolveText(configValue(state, 'payload') ?? '{}', ctx), 'JWT payload');
+          const expires = cfgNumber(state, 'expiresInSeconds', 3600);
+          result = await signJwt(payload, secret, { expiresInSeconds: expires, nowSeconds: Math.floor(state.runDate.getTime() / 1000) });
+        } else if (operation === 'verify') {
+          const token = resolveText(configValue(state, 'token') ?? '', ctx);
+          result = await verifyJwt(token, secret, Math.floor(state.runDate.getTime() / 1000));
+        } else {
+          throw new Error(`Unknown JWT operation "${operation}". Use sign or verify.`);
+        }
+        output.push({ json: { ...item.json, [outputKey]: result } });
+      }
+      return { main: output };
+    }
+
+    case 'core.url': {
+      const operation = cfgString(state, 'operation', 'parse');
+      const outputKey = outField(state, 'data');
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        let result: unknown;
+        if (operation === 'parse') {
+          result = parseUrlParts(resolveText(configValue(state, 'value') ?? '', ctx));
+        } else if (operation === 'build') {
+          const query = parseJsonValue(resolveValue(configValue(state, 'query') ?? '{}', ctx), 'Query parameters');
+          result = buildUrl(resolveText(configValue(state, 'value') ?? '', ctx), (query && typeof query === 'object' ? query : {}) as Record<string, unknown>);
+        } else {
+          throw new Error(`Unknown URL operation "${operation}". Use parse or build.`);
+        }
+        output.push({ json: { ...item.json, [outputKey]: result } });
+      }
+      return { main: output };
+    }
+
+    case 'core.text': {
+      const operation = cfgString(state, 'operation', 'upper');
+      const outputKey = outField(state, 'data');
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        const result = transformText(operation, resolveValue(configValue(state, 'value') ?? '', ctx), {
+          find: resolveText(configValue(state, 'find') ?? '', ctx),
+          replace: resolveText(configValue(state, 'replace') ?? '', ctx),
+          separator: resolveText(configValue(state, 'separator') ?? '\n', ctx),
+          caseSensitive: cfgBool(state, 'caseSensitive', true),
+          prefix: resolveText(configValue(state, 'prefix') ?? '', ctx),
+          suffix: resolveText(configValue(state, 'suffix') ?? '', ctx),
+        });
+        output.push({ json: { ...item.json, [outputKey]: result } });
+      }
+      return { main: output };
+    }
+
+    case 'core.regex': {
+      const operation = cfgString(state, 'operation', 'test');
+      const outputKey = outField(state, 'data');
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        const text = resolveText(configValue(state, 'value') ?? '', ctx);
+        const pattern = resolveText(configValue(state, 'pattern') ?? '', ctx);
+        const flags = resolveText(configValue(state, 'flags') ?? '', ctx);
+        const group = cfgNumber(state, 'group', 0);
+        let result: unknown;
+        if (operation === 'test') result = regexTest(text, pattern, flags);
+        else if (operation === 'match') result = regexMatch(text, pattern, flags, group);
+        else if (operation === 'extract') result = regexExtractAll(text, pattern, flags, group);
+        else if (operation === 'groups') {
+          const re = regexExtractAll(text, pattern, flags, 0);
+          const regex = new RegExp(pattern, flags.includes('g') ? flags : `${flags}g`);
+          const groups: string[][] = [];
+          let match: RegExpExecArray | null;
+          let guard = 0;
+          while ((match = regex.exec(text)) !== null && guard < 10000) {
+            guard += 1;
+            groups.push(match.slice(1).map((entry) => entry ?? ''));
+            if (match[0].length === 0) regex.lastIndex += 1;
+          }
+          result = groups.length ? groups : re.map(() => []);
+        } else if (operation === 'replace') {
+          result = regexReplace(text, pattern, resolveText(configValue(state, 'replace') ?? '', ctx), flags);
+        } else {
+          throw new Error(`Unknown Regex operation "${operation}". Use test, match, extract, groups, or replace.`);
+        }
+        output.push({ json: { ...item.json, [outputKey]: result } });
+      }
+      return { main: output };
+    }
+
+    case 'core.number': {
+      const operation = cfgString(state, 'operation', 'sum');
+      const outputKey = outField(state, 'data');
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        const result = computeNumbers(operation, resolveValue(configValue(state, 'value') ?? '', ctx), {
+          decimals: cfgNumber(state, 'decimals', 0),
+        });
+        output.push({ json: { ...item.json, [outputKey]: result } });
+      }
+      return { main: output };
+    }
+
+    case 'core.list': {
+      const operation = cfgString(state, 'operation', 'first');
+      const outputKey = outField(state, 'data');
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        const endRaw = configValue(state, 'end');
+        const end = endRaw === undefined || endRaw === null || endRaw === '' || endRaw === 0 ? undefined : cfgNumber(state, 'end', 0);
+        const result = applyListOperation(operation, resolveValue(configValue(state, 'value') ?? '', ctx), {
+          start: cfgNumber(state, 'start', 0),
+          end,
+          size: cfgNumber(state, 'size', 2),
+          separator: resolveText(configValue(state, 'separator') ?? ', ', ctx),
+        });
+        output.push({ json: { ...item.json, [outputKey]: result } });
+      }
+      return { main: output };
+    }
+
+    case 'core.htmlTable': {
+      const valueRaw = configValue(state, 'value') ?? '';
+      const tableIndex = cfgNumber(state, 'tableIndex', 0);
+      const rows: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const ctx = ctxFor(state, inputItems[i], i);
+        const parsed = htmlTableToItems(resolveText(valueRaw, ctx), tableIndex);
+        for (const row of parsed) rows.push({ json: row });
+      }
+      return { main: rows };
+    }
+
+    case 'core.textTable': {
+      const operation = cfgString(state, 'operation', 'parse');
+      const outputKey = outField(state, 'data');
+      const delimiter = resolveText(configValue(state, 'delimiter') ?? ',', ctxFor(state, inputItems[0] ?? { json: {} }, 0)) || ',';
+      if (operation === 'parse') {
+        const rows: Item[] = [];
+        for (let i = 0; i < inputItems.length; i += 1) {
+          const ctx = ctxFor(state, inputItems[i], i);
+          const parsed = textToItems(resolveText(configValue(state, 'value') ?? '', ctx), {
+            delimiter,
+            hasHeader: cfgBool(state, 'hasHeader', true),
+            columns: resolveText(configValue(state, 'columns') ?? '', ctx),
+          });
+          for (const row of parsed) rows.push({ json: row });
+        }
+        return { main: rows };
+      }
+      if (operation === 'stringify') {
+        const columnsText = resolveText(configValue(state, 'columns') ?? '', ctxFor(state, inputItems[0] ?? { json: {} }, 0));
+        const text = itemsToText(
+          inputItems.map((item) => item.json),
+          { delimiter, columns: columnsText.split(',').map((name) => name.trim()).filter(Boolean) },
+        );
+        return { main: inputItems.length ? [{ json: { ...inputItems[0].json, [outputKey]: text } }] : [] };
+      }
+      throw new Error(`Unknown Delimited Text operation "${operation}". Use parse or stringify.`);
+    }
+
+    case 'core.file': {
+      const operation = cfgString(state, 'operation', 'read');
+      const outputKey = outField(state, 'data');
+      const output: Item[] = [];
+      const dataDir = state.options.dataDir;
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        const filePath = resolveText(configValue(state, 'path') ?? '', ctx);
+        let result: unknown;
+        if (operation === 'read') {
+          result = await readDataFile(dataDir, filePath);
+        } else if (operation === 'write') {
+          result = await writeDataFile(dataDir, filePath, resolveText(configValue(state, 'content') ?? '', ctx));
+        } else if (operation === 'list') {
+          result = await listDataFiles(dataDir, filePath);
+        } else {
+          throw new Error(`Unknown File operation "${operation}". Use read, write, or list.`);
+        }
+        output.push({ json: { ...item.json, [outputKey]: result } });
+      }
+      return { main: output };
+    }
+
+    case 'core.gzip': {
+      const operation = cfgString(state, 'operation', 'gzip');
+      const outputKey = outField(state, 'data');
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        const value = resolveText(configValue(state, 'value') ?? '', ctx);
+        let result: unknown;
+        if (operation === 'gzip') result = await gzipText(value);
+        else if (operation === 'gunzip') result = await gunzipText(value);
+        else throw new Error(`Unknown Compression operation "${operation}". Use gzip or gunzip.`);
+        output.push({ json: { ...item.json, [outputKey]: result } });
+      }
+      return { main: output };
+    }
+
+    case 'core.rss': {
+      const valueRaw = configValue(state, 'value') ?? '';
+      const maxItems = Math.max(1, Math.min(200, Math.trunc(cfgNumber(state, 'maxItems', 50))));
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const ctx = ctxFor(state, inputItems[i], i);
+        const feed = parseFeed(resolveText(valueRaw, ctx));
+        for (const entry of feed.items.slice(0, maxItems)) {
+          output.push({ json: { ...entry, feedTitle: feed.title, feedLink: feed.link, feedFormat: feed.format } });
+        }
       }
       return { main: output };
     }

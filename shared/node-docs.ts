@@ -333,6 +333,138 @@ const DOC_TEXT: Record<string, NodeDocText> = {
     tips: ['Use Extract title after HTTP Request to label pages or feeds.', 'Extract links skips unsafe javascript: and data: targets.', 'Pair with Markdown when you need to turn HTML into Markdown instead.'],
     keywords: ['html', 'scrape', 'links', 'title', 'text', 'parse', 'markup'],
   },
+  'core.base64': {
+    group: 'Core',
+    summary: 'Encode or decode text or JSON as Base64.',
+    howItWorks:
+      'Encode turns the resolved text, or a JSON value when Format is JSON, into UTF-8 Base64. URL-safe mode uses - and _ and drops padding. Decode accepts standard or URL-safe Base64, ignores whitespace, and returns text or parsed JSON. Bad characters or an invalid length stop the node with a clear message.',
+    code:
+      'shared/encoding.ts exports encodeBase64(), decodeBase64(), encodeBase64Json(), and decodeBase64Json(). server/engine.ts case "core.base64" resolves the value per item with resolveValue() and resolveText(), then writes the result under outputField (default "data").',
+    outputs: 'main: each input item keeps its fields plus outputField.',
+    tips: ['Use JSON format for API payloads that need Base64, such as Basic auth user:pass strings.', 'URL-safe Base64 is for query parameters and file names.'],
+    keywords: ['base64', 'encode', 'decode', 'btoa', 'atob'],
+  },
+  'core.jwt': {
+    group: 'Core',
+    summary: 'Sign or verify an HS256 JSON Web Token.',
+    howItWorks:
+      'Sign reads the payload JSON, adds iat and an exp when Expires in is greater than zero, then signs header and payload with HMAC-SHA256 from the Web Crypto API. Verify splits the token, decodes the header and payload, checks the signature with a constant-time compare, and checks exp and nbf against the run time. Verify returns an object with valid, reason, header, payload, and expired instead of stopping, so an IF step can branch on the result.',
+    code:
+      'shared/jwt.ts exports signJwt(), verifyJwt(), and parseJwtJson() using globalThis.crypto.subtle. server/engine.ts case "core.jwt" calls the helper per item with the run time and stores the token or result object in outputField.',
+    outputs: 'main: Sign stores the token text in outputField. Verify stores an object with valid, reason, header, payload, and expired.',
+    tips: ['Only HS256 is supported. Other algorithms return valid: false.', 'The secret is stored in the workflow. Exports strip secret-named fields.'],
+    keywords: ['jwt', 'token', 'hs256', 'sign', 'verify'],
+  },
+  'core.url': {
+    group: 'Core',
+    summary: 'Parse a URL or build a URL with query parameters.',
+    howItWorks:
+      'Parse returns an object with href, protocol, host, hostname, port, pathname, search, hash, origin, and a query object. Repeated query names join with a comma. Build starts from the base URL and adds each query entry, skipping empty values and appending list values as repeated names. Relative URLs are resolved against http://localhost.',
+    code:
+      'shared/url-tools.ts exports parseUrlParts(), buildUrl(), parseQueryString(), and buildQueryString() using the standard URL and URLSearchParams classes. server/engine.ts case "core.url" stores the object or the URL text under outputField.',
+    outputs: 'main: each input item keeps its fields plus outputField.',
+    tips: ['The node only parses or builds URLs. It never fetches them.', 'Use HTTP Request to call a URL you built.'],
+    keywords: ['url', 'uri', 'query', 'link', 'parse', 'build'],
+  },
+  'core.text': {
+    group: 'Core',
+    summary: 'Change case, trim, replace, split, join, and search text.',
+    howItWorks:
+      'The node resolves the text and applies the chosen operation. Replace works with or without case sensitivity. Split turns a text into trimmed lines and Join turns lines into one line with the chosen separator. Find returns the zero-based position or -1. Count returns the number of non-overlapping matches. Length returns the character count. Wrap adds a prefix and suffix. Input is capped at 1 MB.',
+    code:
+      'shared/text-tools.ts exports transformText() and findTextIndex(). server/engine.ts case "core.text" resolves every field per item and stores the result under outputField.',
+    outputs: 'main: each input item keeps its fields plus outputField.',
+    tips: ['Use Split then List or Delimited Text when you need one item per line.', 'Case-insensitive replace uses a literal search, not a regular expression.'],
+    keywords: ['text', 'string', 'replace', 'split', 'join', 'trim', 'case'],
+  },
+  'core.regex': {
+    group: 'Core',
+    summary: 'Test, match, extract, or replace text with a regular expression.',
+    howItWorks:
+      'The node builds a JavaScript RegExp from the pattern and flags. Patterns are limited to 500 characters and input to 1 MB. Test returns true or false. Match returns the first match or an empty string. Extract returns all matches. Groups returns a list of group lists. Replace returns the text with matches replaced. Unknown patterns stop the node with the message from the regex engine.',
+    code:
+      'shared/regex-tools.ts exports regexTest(), regexMatch(), regexExtractAll(), and regexReplace(). server/engine.ts case "core.regex" handles the groups operation and stores the result under outputField.',
+    outputs: 'main: each input item keeps its fields plus outputField.',
+    tips: ['Write the pattern without slashes, for example \\d+ or [a-z]+@[a-z]+.', 'Use flags g, i, m, s, u, or y. Other letters are dropped.'],
+    keywords: ['regex', 'regexp', 'match', 'pattern', 'replace'],
+  },
+  'core.number': {
+    group: 'Core',
+    summary: 'Sum, average, min, max, round, or format numbers.',
+    howItWorks:
+      'The node reads one number, a JSON list, or numbers on separate lines or commas. Sum, average, min, max, and count work on the whole list. Abs, ceil, floor, round, and format work on one number. Round and format use the Decimals field. Empty or non-numeric input stops the node with a clear message.',
+    code:
+      'shared/number-tools.ts exports computeNumbers(), numbersFrom(), and formatNumber(). server/engine.ts case "core.number" resolves the value per item and stores the result under outputField.',
+    outputs: 'main: each input item keeps its fields plus outputField.',
+    tips: ['Use Format with 2 decimals for money totals.', 'The result of Sum stays a number. Convert it to text with Text or Format if needed.'],
+    keywords: ['number', 'math', 'sum', 'average', 'round', 'format'],
+  },
+  'core.list': {
+    group: 'Core',
+    summary: 'Pick, slice, chunk, reverse, flatten, dedupe, sort, or join a list.',
+    howItWorks:
+      'The node reads a JSON list or one item per line. First, Last, Pick, and Slice select entries by index. Chunk splits a list into groups of the chosen size. Reverse, Flatten, Unique, and Sort return a new list. Unique compares objects by their JSON text. Join turns entries into one text line. Length returns the count. Chunk size is limited to 1000 and lists to 100,000 entries.',
+    code:
+      'shared/list-tools.ts exports applyListOperation(). server/engine.ts case "core.list" resolves the list and options per item and stores the result under outputField.',
+    outputs: 'main: each input item keeps its fields plus outputField.',
+    tips: ['Chunk then Split Out is a common way to work in batches.', 'An End value of 0 means the end of the list.'],
+    keywords: ['list', 'array', 'chunk', 'flatten', 'unique', 'sort'],
+  },
+  'core.htmlTable': {
+    group: 'Core',
+    summary: 'Extract rows from an HTML table into items.',
+    howItWorks:
+      'The node finds table elements, reads rows and cells, and uses the first header row as column names. Without header cells, columns are named Column 1, Column 2, and so on. Cell text is decoded and tags are removed. colSpan adds empty cells. Up to 20 tables and 1,000 rows per table are read. Table number picks which table to use.',
+    code:
+      'shared/html-table.ts exports extractHtmlTables() and htmlTableToItems(). server/engine.ts case "core.htmlTable" resolves the HTML and outputs one item per row.',
+    outputs: 'main: one item per table row with columns named from the header row.',
+    tips: ['Use HTML first if the table is inside a script or has broken tags.', 'Read Table number 1 for the second table on a page.'],
+    keywords: ['html', 'table', 'scrape', 'rows', 'extract'],
+  },
+  'core.textTable': {
+    group: 'Core',
+    summary: 'Convert CSV-like text to items or items to delimited text.',
+    howItWorks:
+      'Text to items reads lines, splits each line on the delimiter, and uses the first row as headers when enabled. Quoted cells support doubled quotes. Items to text writes the selected columns as a header row and quoted cells. The delimiter can be up to 4 characters, such as a comma, tab, semicolon, or pipe. Input is capped at 1 MB and 5,000 rows.',
+    code:
+      'shared/text-table.ts exports textToItems() and itemsToText(). server/engine.ts case "core.textTable" parses input items or stores one text value under outputField.',
+    outputs: 'main: Text to items outputs one item per row. Items to text stores the text in the first item under outputField.',
+    tips: ['Use the CSV node for more CSV features, and this node for quick delimited text.', 'Set Columns to choose the column order for Items to text.'],
+    keywords: ['csv', 'tsv', 'delimited', 'table', 'parse', 'stringify'],
+  },
+  'core.file': {
+    group: 'Core',
+    summary: 'Read, write, or list files inside the server data folder.',
+    howItWorks:
+      'The node works only in the server edition. Paths are relative to the files folder inside the server data folder, and path segments with .. or absolute paths are rejected. Read returns UTF-8 text up to 1 MB. Write saves text atomically with mode 600 and returns the path and byte count. List returns files with their path and size. In the browser edition the node stops with a clear message that file access needs the server edition.',
+    code:
+      'shared/file-tools.ts exports normalizeFilePath() and checkFileContent(). server/file-node.ts exports the stub used by the shared engine. server/file-node-host.ts has the Node fs implementation; server/runner.ts selects the data folder before each run. server/engine.ts case "core.file" calls readDataFile(), writeDataFile(), or listDataFiles().',
+    outputs: 'main: Read stores text in outputField. Write stores { path, bytes }. List stores an array of { path, size }.',
+    tips: ['Run the server edition to use this node. The browser edition cannot access the file system.', 'Files are kept under the files folder in the server data folder.'],
+    keywords: ['file', 'fs', 'read', 'write', 'folder', 'server'],
+  },
+  'core.gzip': {
+    group: 'Core',
+    summary: 'Compress text to gzip Base64 or decompress gzip Base64 to text.',
+    howItWorks:
+      'Compress turns UTF-8 text into gzip bytes with CompressionStream and returns Base64. Decompress reads Base64 gzip data, inflates it with DecompressionStream, and returns text. Input and output are capped at 1 MB. If the runtime lacks Compression Streams, the node stops with a clear message.',
+    code:
+      'shared/compress.ts exports gzipText(), gunzipText(), and supportsGzip(). server/engine.ts case "core.gzip" calls the helper per item and stores the result under outputField.',
+    outputs: 'main: each input item keeps its fields plus outputField.',
+    tips: ['Use Compress before storing large text in a file, then Decompress when you read it back.', 'The output is Base64 text, not a binary file.'],
+    keywords: ['gzip', 'zip', 'compress', 'decompress'],
+  },
+  'core.rss': {
+    group: 'Core',
+    summary: 'Parse RSS 2.0 or Atom feed text into items.',
+    howItWorks:
+      'The node reads feed XML from the Feed XML field, for example the body of an HTTP Request step. It detects RSS 2.0 and Atom, returns one item per entry with title, link, summary, published, updated, author, id, and categories, and adds feedTitle, feedLink, and feedFormat. Feeds with DOCTYPE or ENTITY are rejected. Max items is limited to 200 and input to 1 MB. The node does not fetch URLs.',
+    code:
+      'shared/feed.ts exports parseFeed() with a dependency-free scanner. server/engine.ts case "core.rss" resolves the feed text per item, parses it, and outputs one item per entry.',
+    outputs: 'main: one item per feed entry with the entry fields and feed fields.',
+    tips: ['Fetch the feed with HTTP Request first, then pass the response body to RSS Feed.', 'Use IF to keep only entries that match a keyword.'],
+    keywords: ['rss', 'atom', 'feed', 'news', 'parse'],
+  },
   'core.merge': {
     group: 'Core',
     summary: 'Join two branches back together.',

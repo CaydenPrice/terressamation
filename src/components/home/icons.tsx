@@ -64,6 +64,17 @@ import {
   Workflow,
   type LucideIcon,
   type LucideProps,
+  Binary,
+  KeyRound,
+  Link2,
+  Type,
+  List,
+  Table,
+  Regex,
+  Calculator,
+  Minimize2,
+  Rss,
+  FileText,
 } from 'lucide-react';
 
 const ICONS: Record<string, LucideIcon> = {
@@ -130,6 +141,17 @@ const ICONS: Record<string, LucideIcon> = {
   CloudSun,
   CreditCard,
   ShoppingBag,
+  Binary,
+  KeyRound,
+  Link2,
+  Type,
+  List,
+  Table,
+  Regex,
+  Calculator,
+  Minimize2,
+  Rss,
+  FileText,
 };
 
 export function IconForName({ name, ...props }: { name: string } & LucideProps) {

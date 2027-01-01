@@ -388,6 +388,24 @@ In both editions, only workflows that are **Live** and have an enabled trigger w
 
 ## Core
 
+The Core group includes utility nodes for encoding, text, lists, numbers, URLs, tables, files, compression, and feeds. They run in both editions unless a node says it needs the server.
+
+| Node | Type | What it does |
+| --- | --- | --- |
+| Base64 | `core.base64` | Encode or decode text or JSON as standard or URL-safe Base64 |
+| JWT | `core.jwt` | Sign or verify an HS256 JSON Web Token |
+| URL | `core.url` | Parse a URL or build a URL with query parameters |
+| Text | `core.text` | Upper, lower, trim, replace, split, join, find, count, length, wrap |
+| Regex | `core.regex` | Test, match, extract, extract groups, or replace with a regular expression |
+| Number | `core.number` | Sum, average, min, max, count, round, format, abs, ceil, floor |
+| List | `core.list` | First, last, pick, slice, chunk, reverse, flatten, unique, sort, join, length |
+| HTML Table | `core.htmlTable` | Extract rows from an HTML table into items |
+| Delimited Text | `core.textTable` | Convert delimited text to items or items to text |
+| File | `core.file` | Read, write, or list files inside the server data folder (server edition only) |
+| Compression | `core.gzip` | gzip text to Base64 or Base64 to text |
+| RSS Feed | `core.rss` | Parse RSS 2.0 or Atom feed text into items |
+
+
 ### HTTP Request
 
 `core.http` · Core

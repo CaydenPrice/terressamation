@@ -341,6 +341,18 @@ describe('n8n export', () => {
       'core.csv',
       'core.subworkflow',
       'core.respond',
+      'core.base64',
+      'core.jwt',
+      'core.url',
+      'core.text',
+      'core.regex',
+      'core.number',
+      'core.list',
+      'core.htmlTable',
+      'core.textTable',
+      'core.file',
+      'core.gzip',
+      'core.rss',
     ]);
     const nodes = NODE_TYPES.map((def, index) =>
       node(`n${index}`, def.type, def.label, { x: index * 20, y: index * 10 }),

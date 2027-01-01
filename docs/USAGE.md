@@ -39,6 +39,8 @@ You can also start from scratch with **New workflow**, or type a task in the pro
 
 The sidebar footer links to the legal pages: Privacy, Terms, Accessibility, Cookies, and Licenses. The **Dark theme** button above the footer card switches between the warm paper light theme and the dark counterpart. The choice is saved in this browser only (`terresamation.theme`); light stays the default. On a phone, open the menu to reach the toggle. Public forms, chat pages, and the access gate use the same saved theme.
 
+The floating **Accessibility** button opens an accessibility menu with Light and Dark presets plus saved custom themes. A custom theme can set a custom font, text color, and background across the whole site; save it to reuse later. Accessibility theme choices are saved in this browser only and never sent to a server.
+
 ### Builder basics
 
 - **Add a node:** click **+ Nodes** or press `N` / `/` to search, then click or drag it onto the canvas.

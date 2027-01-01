@@ -62,6 +62,17 @@ import {
   TriangleAlert,
   Webhook,
   Workflow,
+  Binary,
+  KeyRound,
+  Link2,
+  Type,
+  Regex,
+  Calculator,
+  List,
+  Table,
+  Minimize2,
+  Rss,
+  FileText,
 } from 'lucide-react';
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import type { WorkflowNode } from '../../shared/types';
@@ -136,6 +147,17 @@ export const NODE_ICONS: Record<string, LucideIcon> = {
   Newspaper,
   CreditCard,
   ShoppingBag,
+  Binary,
+  KeyRound,
+  Link2,
+  Type,
+  Regex,
+  Calculator,
+  List,
+  Table,
+  Minimize2,
+  Rss,
+  FileText,
 };
 
 export function nodeIconFor(name: string | undefined): LucideIcon {
