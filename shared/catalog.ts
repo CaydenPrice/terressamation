@@ -729,6 +729,136 @@ export const NODE_TYPES: NodeTypeDef[] = [
     aliases: ['language', 'spanish', 'french', 'localize'],
     outputHint: 'Input item plus config.outputField (default: translation). Demo AI needs a real provider for translation.',
   },
+  {
+    type: 'ai.route',
+    label: 'AI Router',
+    category: 'ai',
+    description: 'Send each item to a path chosen by AI.',
+    icon: 'GitFork',
+    accent: 'iris',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [
+      { id: 'category1', label: 'Category 1' },
+      { id: 'category2', label: 'Category 2' },
+      { id: 'category3', label: 'Category 3' },
+      { id: 'fallback', label: 'No match' },
+    ],
+    fields: [
+      {
+        key: 'text',
+        label: 'Text to route',
+        type: 'textarea',
+        rows: 4,
+        defaultValue: '{{ $json.message }}',
+        help: 'The text the AI reads to pick a path.',
+      },
+      {
+        key: 'categories',
+        label: 'Categories (up to 3)',
+        type: 'text',
+        defaultValue: 'urgent, billing, general',
+        placeholder: 'urgent, billing, general',
+        help: 'Comma-separated labels. The first label uses Category 1, the second Category 2, and so on.',
+      },
+      ...aiModelFields(),
+    ],
+    defaults: {
+      text: '{{ $json.message }}',
+      categories: 'urgent, billing, general',
+      ...DEMO_AI,
+    },
+    aliases: ['router', 'route', 'triage', 'branch', 'intent', 'assign'],
+    outputHint: 'One output for each category label, in order, plus No match for the rest.',
+  },
+  {
+    type: 'ai.knowledge',
+    label: 'Knowledge Base Answer',
+    category: 'ai',
+    description: 'Find the best answer in your notes and reply with it.',
+    icon: 'NotebookPen',
+    accent: 'iris',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Answer' }],
+    fields: [
+      {
+        key: 'question',
+        label: 'Question',
+        type: 'textarea',
+        rows: 3,
+        defaultValue: '{{ $json.message }}',
+        placeholder: 'How long does shipping take?',
+        required: true,
+        help: 'The question to answer, usually a field from the message or form.',
+      },
+      {
+        key: 'notes',
+        label: 'Your notes',
+        type: 'textarea',
+        rows: 8,
+        defaultValue:
+          'Shipping takes 3 to 5 business days.\nReturns are free within 30 days.\nWe are open Monday to Friday, 9am to 5pm.',
+        help: 'One fact or answer per line. Paste notes, FAQ answers, or a policy. Demo AI matches words offline.',
+      },
+      {
+        key: 'topMatches',
+        label: 'Matches to keep',
+        type: 'number',
+        defaultValue: 3,
+        placeholder: '3',
+        help: 'How many notes to list in matches and send to a real AI model. Use 1 to 5.',
+      },
+      {
+        key: 'outputField',
+        label: 'Save answer in field',
+        type: 'text',
+        defaultValue: 'answer',
+        help: 'The answer is stored under this key. The input fields stay.',
+      },
+      ...aiModelFields(),
+    ],
+    defaults: {
+      question: '{{ $json.message }}',
+      notes:
+        'Shipping takes 3 to 5 business days.\nReturns are free within 30 days.\nWe are open Monday to Friday, 9am to 5pm.',
+      topMatches: 3,
+      outputField: 'answer',
+      ...DEMO_AI,
+    },
+    aliases: ['rag', 'knowledge', 'faq', 'docs', 'support', 'answer', 'notes', 'search'],
+    outputHint: 'Input item plus answer, matches, and score. Demo AI matches words offline.',
+  },
+  {
+    type: 'ai.safety',
+    label: 'Check Content',
+    category: 'ai',
+    description: 'Find private data or banned words in text.',
+    icon: 'Fingerprint',
+    accent: 'iris',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Checked' }],
+    fields: [
+      {
+        key: 'text',
+        label: 'Text to check',
+        type: 'textarea',
+        rows: 4,
+        defaultValue: '{{ $json.message }}',
+        help: 'The text to scan for emails, phone numbers, card numbers, and your banned words. Works offline with no API key.',
+      },
+      {
+        key: 'bannedWords',
+        label: 'Banned words',
+        type: 'textarea',
+        rows: 2,
+        defaultValue: '',
+        placeholder: 'spam, scam, badword',
+        help: 'Optional. Words or phrases separated by commas. Matching ignores capital letters.',
+      },
+    ],
+    defaults: { text: '{{ $json.message }}', bannedWords: '' },
+    aliases: ['moderate', 'moderation', 'pii', 'redact', 'sensitive', 'profanity', 'spam'],
+    outputHint: 'Input item plus safe (true or false), flags (list), and redacted text.',
+  },
 
   /* -------------------------------- Logic ------------------------------- */
   {
@@ -1044,6 +1174,73 @@ export const NODE_TYPES: NodeTypeDef[] = [
     },
     aliases: ['api', 'fetch', 'rest', 'request', 'curl', 'webhook'],
     outputHint: 'JSON responses are merged into the item with _http.statusCode. Other responses arrive as { data, _http }.',
+  },
+  {
+    type: 'core.webReader',
+    label: 'Read Web Page',
+    category: 'core',
+    description: 'Open a web page and get its title, text, and links.',
+    icon: 'Globe',
+    accent: 'teal',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Page' }],
+    fields: [
+      {
+        key: 'url',
+        label: 'Page URL',
+        type: 'text',
+        defaultValue: 'https://example.com',
+        placeholder: 'https://example.com',
+        required: true,
+        help: 'The address to open. Use {{ $json.url }} to read a link from an earlier step.',
+      },
+      {
+        key: 'maxChars',
+        label: 'Longest text',
+        type: 'number',
+        defaultValue: 20000,
+        placeholder: '20000',
+        help: 'Keep only the first part of the page text. Use 1000 to 100000.',
+      },
+    ],
+    defaults: { url: 'https://example.com', maxChars: 20000 },
+    aliases: ['web', 'webpage', 'scrape', 'reader', 'article', 'extract page'],
+    outputHint: 'Input item plus url, title, text, links, and statusCode.',
+  },
+  {
+    type: 'core.template',
+    label: 'Fill Template',
+    category: 'core',
+    description: 'Fill a text template with values from each item.',
+    icon: 'Type',
+    accent: 'teal',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Filled' }],
+    fields: [
+      {
+        key: 'template',
+        label: 'Template',
+        type: 'textarea',
+        rows: 5,
+        defaultValue: 'Hi {{ $json.name }}, your order is ready.',
+        placeholder: 'Hi {{ $json.name }}, your order {{ $json.orderId }} is ready.',
+        required: true,
+        help: 'Plain text with values in double braces, like {{ $json.name }}. Values are filled for each item.',
+      },
+      {
+        key: 'outputField',
+        label: 'Save text in field',
+        type: 'text',
+        defaultValue: 'text',
+        help: 'The filled text is stored under this key. The other item fields stay.',
+      },
+    ],
+    defaults: {
+      template: 'Hi {{ $json.name }}, your order is ready.',
+      outputField: 'text',
+    },
+    aliases: ['prompt', 'compose', 'message', 'text', 'format', 'merge text'],
+    outputHint: 'Input item plus the filled text in outputField (default: text).',
   },
   {
     type: 'core.graphql',
@@ -2416,6 +2613,16 @@ export function describeNode(node: Pick<WorkflowNode, 'type' | 'config' | 'custo
     }
     case 'logic.switch':
       return clip(`${c.value || 'value'} → ${c.case1 || 'case 1'}`, 40);
+    case 'ai.route':
+      return `Route by ${clip(c.categories || 'categories', 30)}`;
+    case 'ai.knowledge':
+      return `Answer from ${String(c.notes ?? '').split(/\r?\n/).filter((line) => line.trim()).length} notes`;
+    case 'ai.safety':
+      return 'Check text for private data';
+    case 'core.webReader':
+      return `GET ${clip(c.url, 32)}`;
+    case 'core.template':
+      return `Fill text → ${clip(c.outputField || 'text', 22)}`;
     case 'logic.noop':
       return 'Pass items through';
     case 'logic.chance':

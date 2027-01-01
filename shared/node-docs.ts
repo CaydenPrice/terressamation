@@ -219,6 +219,39 @@ const DOC_TEXT: Record<string, NodeDocText> = {
     tips: ['Connect Ollama or an OpenAI-compatible provider for real output.', 'Language names like Spanish or Japanese work well.'],
     keywords: ['translate', 'language', 'localize', 'ai'],
   },
+  'ai.route': {
+    group: 'AI',
+    summary: 'Send each item to a path chosen by AI.',
+    howItWorks:
+      'Reads the text and sorts it into your categories, up to three. The first category label uses the category1 output, the second uses category2, and the third uses category3. Items that match no label go to fallback. Demo AI picks the label by matching keywords, so it works offline; a real provider reads the whole message.',
+    code:
+      'shared/catalog.ts defines text, categories, and the shared AI provider fields. server/engine.ts case "ai.route" uses demoClassify() in demo mode or callAi() with a JSON reply for real providers, then pushes each item to category1, category2, category3, or fallback.',
+    outputs: 'category1, category2, category3, and fallback lists of items.',
+    tips: ['Put the labels in the order of the outputs you want.', 'Connect AI Router straight to actions instead of adding a Switch step.', 'Use AI Classifier and Switch if you need more than three paths.'],
+    keywords: ['router', 'route', 'triage', 'branch', 'intent', 'assign', 'ai'],
+  },
+  'ai.knowledge': {
+    group: 'AI',
+    summary: 'Find the best answer in your notes and reply with it.',
+    howItWorks:
+      'Splits your notes into one line per note and scores each note by how many words it shares with the question. The top matches are listed in matches and the best line becomes the answer. Demo AI returns the best matching line with no API key. A real provider reads the top matches and writes a short answer from them, and says it does not know when the notes do not cover the question.',
+    code:
+      'server/engine.ts case "ai.knowledge" tokenizes with knowledgeTokens() and stop words, scores notes by shared words, keeps topMatches notes, and returns the answer with matches and score. Demo mode picks the best note; real providers call callAi() with the notes as context.',
+    outputs: 'main: each item with the answer in outputField (default "answer"), matches, and score.',
+    tips: ['Put one fact or answer on each line of Your notes.', 'Set topMatches to 3 or more for better answers with a real model.', 'Demo AI is free and offline: try your notes before connecting a provider.'],
+    keywords: ['rag', 'knowledge', 'faq', 'docs', 'support', 'answer', 'notes', 'search', 'ai'],
+  },
+  'ai.safety': {
+    group: 'AI',
+    summary: 'Find private data or banned words in text.',
+    howItWorks:
+      'Scans the text for emails, phone numbers, card-like numbers, and any banned words you list. It adds safe (true when nothing was found), flags (a list like email, phone number, card number, or word: spam), and redacted, which replaces the matches with [email], [phone], [card], or [hidden]. It works offline with no API key.',
+    code:
+      'server/engine.ts case "ai.safety" runs email, card, phone, and banned-word checks with regular expressions per item and returns safe, flags, and redacted fields. shared/catalog.ts defines text and bannedWords.',
+    outputs: 'main: each item plus safe, flags, and redacted.',
+    tips: ['Use IF with {{ $json.safe }} equals false to send flagged messages to a person.', 'Use {{ $json.redacted }} in a prompt or message to keep private data out of it.', 'Banned words can be single words or short phrases.'],
+    keywords: ['moderate', 'moderation', 'pii', 'redact', 'sensitive', 'profanity', 'spam', 'private', 'ai'],
+  },
 
   /* --------------------------------- Logic -------------------------------- */
   'logic.if': {
@@ -322,6 +355,28 @@ const DOC_TEXT: Record<string, NodeDocText> = {
     outputs: 'main: one item per input item with response fields and _http.statusCode (or { data, _http }).',
     tips: ['Use {{ $json.field }} inside the URL, headers, or body.', 'Pick a saved HTTP headers connection for tokens instead of typing them into the node.'],
     keywords: ['http', 'request', 'rest', 'api', 'fetch', 'webhook', 'curl'],
+  },
+  'core.webReader': {
+    group: 'Core',
+    summary: 'Open a web page and get its title, text, and links.',
+    howItWorks:
+      'Fetches the URL for each item with a 30 second timeout, the outbound guard, and a 2 MB size limit. HTML pages are cleaned into plain text with the title and up to 100 links; JSON, CSV, and plain text are kept as text. The longest text setting caps how much text is returned. Non-2xx responses stop the step with the status. In the browser edition the page must allow cross-origin requests.',
+    code:
+      'shared/catalog.ts defines url and maxChars. server/engine.ts case "core.webReader" calls fetchOutboundText() from server/outbound.ts and reuses extractHtmlTitle(), htmlToText(), and extractHtmlLinks() from shared/html.ts, then stores url, title, text, links, and statusCode on each item.',
+    outputs: 'main: each item plus url, title, text, links, and statusCode.',
+    tips: ['Use {{ $json.url }} to read a link from an earlier step.', 'Pass {{ $json.text }} to AI Summarizer or Knowledge Base Answer.', 'Some sites block bots or browser requests; use the server edition for pages that block CORS.'],
+    keywords: ['web', 'webpage', 'scrape', 'reader', 'article', 'extract page', 'browse'],
+  },
+  'core.template': {
+    group: 'Core',
+    summary: 'Fill a text template with values from each item.',
+    howItWorks:
+      'For each item it replaces every {{ expression }} in the template with the value from that item and stores the filled text under outputField. Plain words stay as they are. Use it to build prompts, emails, and messages before sending them.',
+    code:
+      'shared/catalog.ts defines template and outputField. server/engine.ts case "core.template" resolves the template with resolveText() using ctxFor() per item and writes the result to outputField.',
+    outputs: 'main: each item plus the filled text in outputField (default "text").',
+    tips: ['Use {{ $json.name }} and {{ $json.orderId }} inside a sentence.', 'Pass the filled text to AI Agent or a Send Email step.'],
+    keywords: ['prompt', 'compose', 'message', 'text', 'format', 'merge text', 'template'],
   },
   'core.graphql': {
     group: 'Core',
@@ -1032,6 +1087,16 @@ const DOC_TEXT: Record<string, NodeDocText> = {
     outputs: 'main: one item per story ID, or the story or comment object with _http.statusCode.',
     tips: ['Use Top story IDs with limit 3, then Get story or comment with {{ $json.value }} in a Code note or HTTP step.', 'The API is public and free.'],
     keywords: ['hacker news', 'news', 'stories', 'tech', 'firebase', 'no key'],
+  },
+  'app.tavily': {
+    group: 'Search',
+    summary: 'Search the web and get short results that AI steps can read.',
+    howItWorks:
+      'Sends a POST to api.tavily.com/search with your API key as a bearer token. Search query, max results, search depth, and include answer become the JSON body. Each result in the results array becomes one item with title, url, content, and score, so you can pass it to AI Summarizer or AI Agent.',
+    code: integrationCode('other.ts', 'The definition uses bearer auth and one operation, Search the web, with a JSON body template from leaf() fields and resultKey results. Each result in the results array becomes one item.'),
+    outputs: 'main: one item per search result with _http.statusCode.',
+    tips: ['Create a free API key at tavily.com; the free plan includes 1,000 searches a month.', 'Use a query like "{{ $json.topic }} news" to feed fresh facts to an AI step.', 'Some plans allow include answer; turn it off if the API returns a plan error.'],
+    keywords: ['tavily', 'search', 'web search', 'research', 'ai search', 'google', 'lookup'],
   },
 };
 

@@ -465,6 +465,49 @@ export const OTHER_INTEGRATIONS: IntegrationDef[] = [
     ],
   },
   {
+    id: 'tavily',
+    label: 'Tavily Web Search',
+    description: 'Search the web and get short results that AI steps can read.',
+    icon: 'Globe',
+    accent: 'iris',
+    baseUrl: 'https://api.tavily.com',
+    auth: {
+      kind: 'bearer',
+      tokenLabel: 'Tavily API key',
+      tokenPlaceholder: 'tvly-…',
+      tokenHelp: 'Create a free API key at tavily.com. The free plan includes 1,000 searches a month.',
+    },
+    aliases: ['search', 'web search', 'research', 'ai search', 'google', 'lookup'],
+    operations: [
+      {
+        id: 'search',
+        label: 'Search the web',
+        method: 'POST',
+        path: '/search',
+        body: {
+          query: leaf('query'),
+          max_results: leaf('maxResults', { as: 'number' }),
+          search_depth: leaf('searchDepth'),
+          include_answer: leaf('includeAnswer', { as: 'boolean' }),
+        },
+        resultKey: 'results',
+        fields: [
+          T('query', 'Search query', '{{ $json.topic }}', {
+            required: true,
+            help: 'What to search for. Use {{ $json.field }} to search for a value from the item.',
+          }),
+          N('maxResults', 'Max results', 5, { help: 'Use 1 to 20.' }),
+          S('searchDepth', 'Search depth', ['basic', 'advanced'], 'basic', {
+            help: 'Basic is faster and cheaper. Advanced reads more pages.',
+          }),
+          B('includeAnswer', 'Include a short AI answer', false, {
+            help: 'Adds an answer field to each result when the plan allows it.',
+          }),
+        ],
+      },
+    ],
+  },
+  {
     id: 'hackernews',
     label: 'Hacker News',
     description: 'Read Hacker News top stories and item details from the free Firebase API. No API key needed.',

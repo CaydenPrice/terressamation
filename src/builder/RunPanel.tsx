@@ -15,6 +15,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { getNodeType } from '../../shared/catalog';
+import { explainError, preferredStepTab, splitRunError, stripStepPrefix } from '../../shared/error-help';
 import { isNodePinned } from '../../shared/pin-data';
 import type { Execution, Item, StepRun, StepStatus } from '../../shared/types';
 import { formatClock, formatDuration, prettyJson } from '../lib/workflow';
@@ -96,8 +97,11 @@ export function RunPanel({
   const executionId = execution?.id ?? null;
 
   useEffect(() => {
-    setSelected(pickSelection(execution, focusNodeId));
-    setTab('output');
+    const picked = pickSelection(execution, focusNodeId);
+    setSelected(picked);
+    const pickedStep =
+      picked !== 'final' ? execution?.steps.find((entry) => entry.nodeId === picked) ?? null : null;
+    setTab(pickedStep && pickedStep.status === 'error' ? preferredStepTab(pickedStep) : 'output');
     // Only reset when a different run (or focused node) arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [executionId, focusNodeId]);
@@ -118,9 +122,13 @@ export function RunPanel({
     ? null
     : error ?? (execution?.status === 'error' ? execution.error ?? 'The workflow stopped before finishing.' : null);
 
+  const { failedSteps, partial } = splitRunError(running ? null : execution);
+  const stoppedAt = splitRunError(running ? null : execution).stoppedAt;
+  const errorHints = errorText ? explainError(errorText) : [];
+
   const panelState: PanelState = running
     ? 'running'
-    : error || execution?.status === 'error'
+    : error || execution?.status === 'error' || partial
       ? 'error'
       : execution
         ? 'success'
@@ -134,7 +142,9 @@ export function RunPanel({
         : 'Run could not start'
       : execution
         ? execution.status === 'success'
-          ? 'Run complete'
+          ? partial
+            ? 'Run finished with errors'
+            : 'Run complete'
           : 'Run failed'
         : 'Ready when you are';
 
@@ -257,8 +267,35 @@ export function RunPanel({
         <div className="run-error" role="alert">
           <AlertTriangle size={15} aria-hidden="true" />
           <div>
-            <strong>{execution ? 'The run stopped. ' : 'Could not start the run. '}</strong>
-            {errorText}
+            <strong>
+              {execution
+                ? stoppedAt
+                  ? `Stopped at “${stoppedAt.nodeName}”. `
+                  : 'The run stopped. '
+                : 'Could not start the run. '}
+            </strong>
+            {stoppedAt ? stripStepPrefix(errorText, stoppedAt.nodeName) : errorText}
+            {errorHints.length > 0 && (
+              <ul className="run-error-help" aria-label="What to try next">
+                {errorHints.map((hint) => (
+                  <li key={hint}>{hint}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+
+      {partial && !errorText && !running && (
+        <div className="run-error is-partial" role="status">
+          <AlertTriangle size={15} aria-hidden="true" />
+          <div>
+            <strong>
+              {failedSteps.length} step{failedSteps.length === 1 ? '' : 's'} failed, but the run kept
+              going.{' '}
+            </strong>
+            Continue on error is on, so failed items carry an error field. Add Check for Errors to
+            split them from the good items.
           </div>
         </div>
       )}
@@ -384,7 +421,7 @@ export function RunPanel({
                   aria-pressed={active}
                   onClick={() => {
                     setSelected(step.nodeId);
-                    setTab('output');
+                    setTab(step.status === 'error' ? preferredStepTab(step) : 'output');
                     onSelectNode(step.nodeId);
                   }}
                 >
@@ -481,7 +518,16 @@ export function RunPanel({
                 {selectedStep.error && activeTab !== 'logs' && (
                   <div className="run-detail-note is-error" role="alert">
                     <AlertTriangle size={14} aria-hidden="true" />
-                    <span>{selectedStep.error}</span>
+                    <div>
+                      <span>{selectedStep.error}</span>
+                      {explainError(selectedStep.error).length > 0 && (
+                        <ul className="run-error-help" aria-label="What to try next">
+                          {explainError(selectedStep.error).map((hint) => (
+                            <li key={hint}>{hint}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   </div>
                 )}
 
@@ -519,7 +565,9 @@ export function RunPanel({
                     emptyText={
                       activeTab === 'input'
                         ? 'No input items reached this step.'
-                        : 'This step returned no output.'
+                        : selectedStep.status === 'error'
+                          ? 'This step failed, so it returned no output. Read the error above and check the Input tab.'
+                          : 'This step returned no output.'
                     }
                     compact
                   />

@@ -782,20 +782,44 @@ export function Dashboard() {
     if (!query || promptBusy) return;
     setPromptBusy(true);
     const match = matchTemplate(query, templates);
-    const workflow = await createWorkflow(
-      match
-        ? { templateId: match.id }
-        : {
-            name: workflowNameFromPrompt(query),
-            description: `Draft from prompt: ${query}`,
-          },
-    );
+    let workflow: Workflow | null = null;
+    if (match) {
+      workflow = await createWorkflow({ templateId: match.id });
+    } else {
+      // No blueprint matched: still give a useful start. A Manual Trigger to run it
+      // and a Sticky Note holding the goal so the idea is not lost.
+      const name = workflowNameFromPrompt(query);
+      const stamp = Math.random().toString(36).slice(2, 10);
+      const triggerDef = getNodeType('trigger.manual');
+      const noteDef = getNodeType('core.note');
+      const nodes = [
+        {
+          id: `node_${stamp}_trigger`,
+          type: 'trigger.manual',
+          name: 'Manual Trigger',
+          position: { x: 80, y: 160 },
+          config: { ...(triggerDef?.defaults ?? {}) },
+        },
+        {
+          id: `node_${stamp}_note`,
+          type: 'core.note',
+          name: 'Your goal',
+          position: { x: 80, y: -40 },
+          config: { ...(noteDef?.defaults ?? {}), text: `Goal: ${query}` },
+        },
+      ];
+      workflow = await createWorkflow({
+        name,
+        description: `Draft from prompt: ${query}`,
+        workflow: { name, description: `Draft from prompt: ${query}`, nodes, edges: [] },
+      });
+    }
     setPromptBusy(false);
     if (!workflow) return;
     toast(
       match
         ? `Matched “${match.name}” and opened a fresh copy.`
-        : 'No blueprint matched, so here is a clean draft to build on.',
+        : 'No blueprint matched, so here is a draft with a trigger and your goal on a note.',
       match ? 'success' : 'info',
     );
     navigate(`/workflows/${workflow.id}`);

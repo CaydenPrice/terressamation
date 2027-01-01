@@ -613,6 +613,7 @@ export function Builder() {
         onToggleActive={() => void handleToggleActive()}
         onExport={handleExport}
         onOpenExecution={handleOpenExecution}
+        onSelectNode={handleSelectNodeFromRun}
         onBeforeNavigate={async () => {
           await flushSave();
         }}

@@ -1749,6 +1749,21 @@ button.runs-row:focus-visible {
   color: #9a2b23;
 }
 
+.run-status-warn {
+  background: var(--warning-soft, #fff4df);
+  color: #7a4a07;
+}
+
+.run-error-box.is-partial {
+  border-color: rgba(196, 132, 36, 0.32);
+  background: var(--warning-soft, #fff4df);
+  color: #6b4308;
+}
+
+.run-error-box.is-partial > svg {
+  color: var(--warning, #b26a00);
+}
+
 .run-wf {
   display: flex;
   flex-direction: column;

@@ -53,6 +53,7 @@ export interface BuilderTopbarProps {
   onToggleActive: () => void;
   onExport: (format?: WorkflowFileFormat) => void;
   onOpenExecution: (execution: Execution) => void;
+  onSelectNode?: (nodeId: string) => void;
   onBeforeNavigate: () => Promise<void>;
   onShowShortcuts: () => void;
   onRestored: () => void | Promise<void>;
@@ -85,6 +86,7 @@ export function BuilderTopbar({
   onToggleActive,
   onExport,
   onOpenExecution,
+  onSelectNode,
   onBeforeNavigate,
   onShowShortcuts,
   onRestored,
@@ -831,6 +833,14 @@ export function BuilderTopbar({
             summary={lintSummary}
             onClose={() => setLintOpen(false)}
             onRecheck={() => setLintTick((tick) => tick + 1)}
+            onSelectNode={
+              onSelectNode
+                ? (nodeId) => {
+                    onSelectNode(nodeId);
+                    setLintOpen(false);
+                  }
+                : undefined
+            }
           />
         </div>
 

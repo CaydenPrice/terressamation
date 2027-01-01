@@ -804,6 +804,21 @@ function keywordsForLabel(label: string): string[] {
   return [...keywords];
 }
 
+const KNOWLEDGE_STOP_WORDS = new Set([
+  'the', 'and', 'for', 'are', 'but', 'not', 'you', 'your', 'all', 'can', 'her', 'was', 'one', 'our',
+  'out', 'has', 'have', 'from', 'this', 'that', 'with', 'what', 'when', 'where', 'which', 'who', 'how',
+  'why', 'does', 'did', 'will', 'would', 'could', 'should', 'about', 'into', 'than', 'then', 'them',
+  'they', 'there', 'their', 'its', 'is', 'to', 'of', 'in', 'on', 'a', 'an', 'or', 'be', 'do', 'as',
+  'at', 'by', 'if', 'me', 'my', 'so', 'up', 'we', 'it', 'i', 'am', 'any', 'get', 'got',
+]);
+
+function knowledgeTokens(text: string): string[] {
+  const words = text.toLowerCase().match(/[a-z0-9']+/g) ?? [];
+  return words
+    .map((word) => word.replace(/'s$/, ''))
+    .filter((word) => word.length >= 2 && !KNOWLEDGE_STOP_WORDS.has(word));
+}
+
 function demoClassify(text: string, categories: string[]): { category: string; confidence: number; reason: string } {
   const lower = text.toLowerCase();
   const scored = categories.map((label, index) => {
@@ -1869,6 +1884,151 @@ async function executeNode(state: RunState): Promise<ItemsByHandle> {
       return { main: output };
     }
 
+    case 'ai.route': {
+      const settings = aiSettings(state);
+      const textRaw = configValue(state, 'text') ?? '';
+      const output: ItemsByHandle = { category1: [], category2: [], category3: [], fallback: [] };
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        const categories = resolveText(configValue(state, 'categories') ?? '', ctx)
+          .split(',')
+          .map((label) => label.trim())
+          .filter(Boolean);
+        if (categories.length === 0) throw new Error('Add at least one category to route with.');
+        if (categories.length > 3) {
+          throw new Error('AI Router supports up to 3 categories. Use AI Classifier and Switch for more.');
+        }
+        const text = resolveText(textRaw, ctx);
+        let category = '';
+        if (settings.provider === 'demo') {
+          category = demoClassify(text, categories).category;
+        } else {
+          const messages: ChatMessage[] = [
+            {
+              role: 'system',
+              content:
+                'You classify text. Reply with JSON only, in this shape: {"category": string, "confidence": number from 0 to 1, "reason": string}. The category must be exactly one of the allowed labels.',
+            },
+            { role: 'user', content: `Allowed labels: ${categories.join(', ')}\n\nText:\n${text}` },
+          ];
+          const answer = (await callAi(state, settings, messages)).text;
+          const parsed = parseAiObject(answer, 'AI Router');
+          const rawLabel = stringifyValue(parsed.category).trim();
+          category =
+            categories.find((label) => label.toLowerCase() === rawLabel.toLowerCase()) ??
+            categories.find((label) => answer.toLowerCase().includes(label.toLowerCase())) ??
+            '';
+        }
+        const index = categories.findIndex((label) => label.toLowerCase() === category.trim().toLowerCase());
+        const handle = index >= 0 && index < 3 ? `category${index + 1}` : 'fallback';
+        output[handle].push(item);
+      }
+      return output;
+    }
+
+    case 'ai.knowledge': {
+      const outputKey = outField(state, 'answer');
+      const settings = aiSettings(state);
+      const questionRaw = configValue(state, 'question') ?? '';
+      const notesRaw = configValue(state, 'notes') ?? '';
+      const topMatches = Math.min(5, Math.max(1, Math.trunc(cfgNumber(state, 'topMatches', 3))));
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        const question = resolveText(questionRaw, ctx).trim();
+        if (!question) throw new Error('Knowledge Base Answer needs a question.');
+        const notes = resolveText(notesRaw, ctx)
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean);
+        if (notes.length === 0) throw new Error('Add at least one note: one fact or answer per line.');
+        const queryTokens = [...new Set(knowledgeTokens(question))];
+        const scored = notes.map((note, index) => {
+          const noteTokens = new Set(knowledgeTokens(note));
+          const hits = queryTokens.filter((token) => noteTokens.has(token)).length;
+          const score = queryTokens.length === 0 ? 0 : Math.round((hits / queryTokens.length) * 100) / 100;
+          return { text: note, score, index };
+        });
+        scored.sort((a, b) => b.score - a.score || a.index - b.index);
+        const matches = scored.slice(0, topMatches).map(({ text, score }) => ({ text, score }));
+        const best = matches[0];
+        let answer: string;
+        if (settings.provider === 'demo') {
+          answer =
+            best && best.score > 0
+              ? best.text
+              : 'No matching note found. Add a note that uses the key words from the question.';
+        } else {
+          const contextText = matches.map((entry, index) => `[${index + 1}] ${entry.text}`).join('\n');
+          const messages: ChatMessage[] = [
+            {
+              role: 'system',
+              content:
+                'You answer questions using only the notes provided. If the notes do not contain the answer, say that you do not know. Keep the answer short and clear.',
+            },
+            { role: 'user', content: `Notes:\n${contextText}\n\nQuestion: ${question}` },
+          ];
+          answer = (await callAi(state, settings, messages)).text.trim();
+        }
+        output.push({
+          json: { ...item.json, [outputKey]: answer, matches, score: best?.score ?? 0 },
+        });
+      }
+      return { main: output };
+    }
+
+    case 'ai.safety': {
+      const textRaw = configValue(state, 'text') ?? '';
+      const bannedRaw = configValue(state, 'bannedWords') ?? '';
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        const text = resolveText(textRaw, ctx);
+        const banned = resolveText(bannedRaw, ctx)
+          .split(',')
+          .map((word) => word.trim())
+          .filter(Boolean);
+        const flags: string[] = [];
+        let redacted = text;
+        if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(redacted)) {
+          flags.push('email');
+          redacted = redacted.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[email]');
+        }
+        const cardRe = /\b(?:\d[ -]?){12,18}\d\b/g;
+        const cardMatches = redacted.match(cardRe) ?? [];
+        const cardHits = cardMatches.filter((match) => {
+          const digits = match.replace(/\D/g, '').length;
+          return digits >= 13 && digits <= 19;
+        });
+        if (cardHits.length > 0) {
+          flags.push('card number');
+          redacted = redacted.replace(cardRe, (match) => {
+            const digits = match.replace(/\D/g, '').length;
+            return digits >= 13 && digits <= 19 ? '[card]' : match;
+          });
+        }
+        const phoneRe = /(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b/g;
+        if ((redacted.match(phoneRe) ?? []).length > 0) {
+          flags.push('phone number');
+          redacted = redacted.replace(phoneRe, '[phone]');
+        }
+        for (const word of banned) {
+          const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const wordRe = new RegExp(`\\b${escaped}\\b`, 'gi');
+          if ((redacted.match(wordRe) ?? []).length > 0) {
+            const flag = `word: ${word.toLowerCase()}`;
+            if (!flags.includes(flag)) flags.push(flag);
+            redacted = redacted.replace(wordRe, '[hidden]');
+          }
+        }
+        output.push({ json: { ...item.json, safe: flags.length === 0, flags, redacted } });
+      }
+      return { main: output };
+    }
+
     case 'ai.extract': {
       const outputKey = outField(state, 'data');
       const settings = aiSettings(state);
@@ -2132,6 +2292,104 @@ async function executeNode(state: RunState): Promise<ItemsByHandle> {
           json[name] = value === undefined ? null : value;
         }
         output.push({ json });
+      }
+      return { main: output };
+    }
+
+    case 'core.webReader': {
+      const urlRaw = cfgString(state, 'url', '');
+      const maxChars = Math.min(100000, Math.max(1000, Math.trunc(cfgNumber(state, 'maxChars', 20000))));
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        const urlText = resolveText(urlRaw, ctx).trim();
+        if (!urlText) throw new Error('Read Web Page needs a page URL.');
+        if (!/^https?:\/\//i.test(urlText)) {
+          throw new Error(
+            `Read Web Page needs a URL that starts with http:// or https:// (got "${redactUrl(urlText)}").`,
+          );
+        }
+        let url: URL;
+        try {
+          url = new URL(urlText);
+        } catch {
+          throw new Error(`Read Web Page URL is not valid: "${redactUrl(urlText)}".`);
+        }
+        let result: OutboundFetchResult;
+        try {
+          result = await fetchOutboundText(
+            state.fetchImpl,
+            url.toString(),
+            {
+              method: 'GET',
+              headers: {
+                Accept: 'text/html,application/json,text/plain;q=0.9,*/*;q=0.5',
+                'User-Agent': 'Terressamation-WebReader/1.0',
+              },
+            },
+            {
+              timeoutMs: 30_000,
+              timeoutMessage: `Read Web Page timed out after 30s for ${url.host}.`,
+              maxBytes: 2 * 1024 * 1024,
+            },
+          );
+        } catch (err) {
+          rethrowIfWorkflowTimedOut(state);
+          if (err instanceof OutboundError) {
+            if (err.kind === 'timeout' || err.kind === 'blocked' || err.kind === 'too_large') {
+              throw new Error(err.message);
+            }
+            throw new Error(`Read Web Page failed for ${url.host}: ${err.message}`);
+          }
+          throw new Error(`Read Web Page failed for ${url.host}: ${errorToMessage(err)}`);
+        }
+        if (!result.ok) {
+          const statusText = result.statusText ? ` ${result.statusText}` : '';
+          throw new Error(
+            `Read Web Page got HTTP ${result.status}${statusText} from ${url.host}. Check that the page is public.`,
+          );
+        }
+        const contentType = (result.headers?.get?.('content-type') ?? '').toLowerCase();
+        const rawText = result.text ?? '';
+        const looksHtml = contentType.includes('html') || /<!doctype html|<html[\s>]/i.test(rawText.slice(0, 2000));
+        let title = '';
+        let pageText = '';
+        let links: Array<{ text: string; href: string }> = [];
+        if (looksHtml) {
+          try {
+            title = extractHtmlTitle(rawText);
+            pageText = htmlToText(rawText);
+            links = extractHtmlLinks(rawText).slice(0, 100);
+          } catch {
+            pageText = rawText.replace(/\s+/g, ' ').trim();
+          }
+        } else {
+          pageText = rawText.trim();
+        }
+        if (pageText.length > maxChars) pageText = `${pageText.slice(0, maxChars).trimEnd()}…`;
+        output.push({
+          json: {
+            ...item.json,
+            url: url.toString(),
+            title,
+            text: pageText,
+            links,
+            statusCode: result.status,
+          },
+        });
+      }
+      return { main: output };
+    }
+
+    case 'core.template': {
+      const templateRaw = configValue(state, 'template') ?? '';
+      const outputKey = outField(state, 'text');
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const text = resolveText(templateRaw, ctxFor(state, item, i));
+        output.push({ json: { ...item.json, [outputKey]: text } });
       }
       return { main: output };
     }

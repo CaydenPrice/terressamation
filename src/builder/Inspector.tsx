@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { CATEGORY_META, getNodeDefFor, getNodeType, providerLabel } from '../../shared/catalog';
 import { getNodeDoc } from '../../shared/node-docs';
+import { explainError } from '../../shared/error-help';
 import { supportsModelDiscovery } from '../../shared/ai-models';
 import { isValidTimeZone } from '../../shared/schedule';
 import { COMMON_WORKFLOW_LOCALES, parseWorkflowLocaleSetting } from '../../shared/locale';
@@ -392,6 +393,13 @@ function StepOutputView({
           <div>
             <strong>Step error</strong>
             {step.error}
+            {explainError(step.error).length > 0 && (
+              <ul className="run-error-help" aria-label="What to try next">
+                {explainError(step.error).map((hint) => (
+                  <li key={hint}>{hint}</li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       )}
@@ -414,7 +422,11 @@ function StepOutputView({
           </span>
         </div>
         {entries.length === 0 ? (
-          <div className="json-empty">This step returned no outputs.</div>
+          <div className="json-empty">
+            {step.status === 'error'
+              ? 'This step failed, so it returned no output. Check the Input tab below and the error above.'
+              : 'This step returned no outputs.'}
+          </div>
         ) : (
           entries.map(([handle, items]) => {
             const safeItems = Array.isArray(items) ? items : [];
@@ -1137,6 +1149,13 @@ export function Inspector({
                 <div>
                   <strong>Last run failed</strong>
                   {latestStep.error}
+                  {explainError(latestStep.error).length > 0 && (
+                    <ul className="run-error-help" aria-label="What to try next">
+                      {explainError(latestStep.error).map((hint) => (
+                        <li key={hint}>{hint}</li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </div>
             )}
@@ -1246,7 +1265,7 @@ export function Inspector({
           ) : (
             <FlaskConical size={15} aria-hidden="true" />
           )}
-          {isTesting ? 'Running workflow…' : 'Test workflow'}
+          {isTesting ? 'Running workflow…' : 'Test workflow from start'}
         </button>
         <button
           type="button"

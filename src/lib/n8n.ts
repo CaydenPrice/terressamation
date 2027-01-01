@@ -956,6 +956,18 @@ function exportNodeSpec(node: WorkflowNode): ExportSpec {
       };
     }
 
+    case 'ai.route':
+      return {
+        type: 'n8n-nodes-base.switch',
+        typeVersion: 3.2,
+        parameters: {
+          mode: 'rules',
+          rules: { values: [] },
+          options: {},
+        },
+        hint: 'Terressamation AI Router exported as a placeholder n8n Switch node. Add the category rules and connections in n8n, or export from Terressamation again.',
+      };
+
     case 'logic.noop':
       return {
         type: 'n8n-nodes-base.noOp',

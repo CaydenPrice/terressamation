@@ -386,6 +386,60 @@ In both editions, only workflows that are **Live** and have an enabled trigger w
 - Connect Ollama or an OpenAI-compatible provider for real output.
 - Language names like Spanish or Japanese work well.
 
+### AI Router
+
+`ai.route` · AI
+
+**What it does.** Send each item to a path chosen by AI.
+
+**How it works.** Reads the text and sorts it into your categories, up to three. The first category label uses the category1 output, the second uses category2, and the third uses category3. Items that match no label go to fallback. Demo AI picks the label by matching keywords, so it works offline; a real provider reads the whole message.
+
+**In the code.** shared/catalog.ts defines text, categories, and the shared AI provider fields. server/engine.ts case "ai.route" uses demoClassify() in demo mode or callAi() with a JSON reply for real providers, then pushes each item to category1, category2, category3, or fallback.
+
+**Output.** category1, category2, category3, and fallback lists of items.
+
+**Tips.**
+
+- Put the labels in the order of the outputs you want.
+- Connect AI Router straight to actions instead of adding a Switch step.
+- Use AI Classifier and Switch if you need more than three paths.
+
+### Knowledge Base Answer
+
+`ai.knowledge` · AI
+
+**What it does.** Find the best answer in your notes and reply with it.
+
+**How it works.** Splits your notes into one line per note and scores each note by how many words it shares with the question. The top matches are listed in matches and the best line becomes the answer. Demo AI returns the best matching line with no API key. A real provider reads the top matches and writes a short answer from them, and says it does not know when the notes do not cover the question.
+
+**In the code.** server/engine.ts case "ai.knowledge" tokenizes with knowledgeTokens() and stop words, scores notes by shared words, keeps topMatches notes, and returns the answer with matches and score. Demo mode picks the best note; real providers call callAi() with the notes as context.
+
+**Output.** main: each item with the answer in outputField (default "answer"), matches, and score.
+
+**Tips.**
+
+- Put one fact or answer on each line of Your notes.
+- Set topMatches to 3 or more for better answers with a real model.
+- Demo AI is free and offline: try your notes before connecting a provider.
+
+### Check Content
+
+`ai.safety` · AI
+
+**What it does.** Find private data or banned words in text.
+
+**How it works.** Scans the text for emails, phone numbers, card-like numbers, and any banned words you list. It adds safe (true when nothing was found), flags (a list like email, phone number, card number, or word: spam), and redacted, which replaces the matches with [email], [phone], [card], or [hidden]. It works offline with no API key.
+
+**In the code.** server/engine.ts case "ai.safety" runs email, card, phone, and banned-word checks with regular expressions per item and returns safe, flags, and redacted fields. shared/catalog.ts defines text and bannedWords.
+
+**Output.** main: each item plus safe, flags, and redacted.
+
+**Tips.**
+
+- Use IF with {{ $json.safe }} equals false to send flagged messages to a person.
+- Use {{ $json.redacted }} in a prompt or message to keep private data out of it.
+- Banned words can be single words or short phrases.
+
 ## Core
 
 The Core group includes utility nodes for encoding, text, lists, numbers, URLs, tables, files, compression, and feeds. They run in both editions unless a node says it needs the server.
@@ -437,6 +491,55 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 - Use {{ $json.field }} inside the URL, headers, or body.
 - Pick a saved HTTP headers connection for tokens instead of typing them into the node.
+
+### Read Web Page
+
+`core.webReader` · Core
+
+**What it does.** Open a web page and get its title, text, and links.
+
+**How it works.** Fetches the URL for each item with a 30 second timeout, the outbound guard, and a 2 MB size limit. HTML pages are cleaned into plain text with the title and up to 100 links; JSON, CSV, and plain text are kept as text. The longest text setting caps how much text is returned. Non-2xx responses stop the step with the status. In the browser edition the page must allow cross-origin requests.
+
+**In the code.** shared/catalog.ts defines url and maxChars. server/engine.ts case "core.webReader" calls fetchOutboundText() from server/outbound.ts and reuses extractHtmlTitle(), htmlToText(), and extractHtmlLinks() from shared/html.ts, then stores url, title, text, links, and statusCode on each item.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `url` | Page URL | The address to open. Use {{ $json.url }} to read a link from an earlier step. Required. |
+| `maxChars` | Longest text | Keep only the first part of the page text. Use 1000 to 100000. |
+
+**Output.** main: each item plus url, title, text, links, and statusCode.
+
+**Tips.**
+
+- Use {{ $json.url }} to read a link from an earlier step.
+- Pass {{ $json.text }} to AI Summarizer or Knowledge Base Answer.
+- Some sites block bots or browser requests; use the server edition for pages that block CORS.
+
+### Fill Template
+
+`core.template` · Core
+
+**What it does.** Fill a text template with values from each item.
+
+**How it works.** For each item it replaces every {{ expression }} in the template with the value from that item and stores the filled text under outputField. Plain words stay as they are. Use it to build prompts, emails, and messages before sending them.
+
+**In the code.** shared/catalog.ts defines template and outputField. server/engine.ts case "core.template" resolves the template with resolveText() using ctxFor() per item and writes the result to outputField.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `template` | Template | Plain text with values in double braces, like {{ $json.name }}. Values are filled for each item. Required. |
+| `outputField` | Save text in field | The filled text is stored under this key. The other item fields stay. |
+
+**Output.** main: each item plus the filled text in outputField (default "text").
+
+**Tips.**
+
+- Use {{ $json.name }} and {{ $json.orderId }} inside a sentence.
+- Pass the filled text to AI Agent or a Send Email step.
 
 ### GraphQL Request
 
@@ -2157,6 +2260,38 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 - Create a Meta app, add the WhatsApp product, and copy the phone number ID and token.
 - Start with Meta test numbers before connecting a real business number.
+
+### Search
+
+#### Tavily Web Search
+
+`app.tavily` · Integrations · Search
+
+**What it does.** Search the web and get short results that AI steps can read.
+
+**How it works.** Sends a POST to api.tavily.com/search with your API key as a bearer token. Search query, max results, search depth, and include answer become the JSON body. Each result in the results array becomes one item with title, url, content, and score, so you can pass it to AI Summarizer or AI Agent.
+
+**In the code.** shared/integrations/other.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The definition uses bearer auth and one operation, Search the web, with a JSON body template from leaf() fields and resultKey results. Each result in the results array becomes one item. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Tavily API key | Create a free API key at tavily.com. The free plan includes 1,000 searches a month. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `query` | Search query | What to search for. Use {{ $json.field }} to search for a value from the item. Required. |
+| `maxResults` | Max results | Use 1 to 20. |
+| `searchDepth` | Search depth | Basic is faster and cheaper. Advanced reads more pages. |
+| `includeAnswer` | Include a short AI answer | Adds an answer field to each result when the plan allows it. |
+
+**Output.** main: one item per search result with _http.statusCode.
+
+**Tips.**
+
+- Create a free API key at tavily.com; the free plan includes 1,000 searches a month.
+- Use a query like "{{ $json.topic }} news" to feed fresh facts to an AI step.
+- Some plans allow include answer; turn it off if the API returns a plan error.
 
 ### No key needed
 

@@ -26,6 +26,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { Execution, ExecutionMode, ExecutionSummary, RetentionSettings, StepStatus } from '../../shared/types';
+import { explainError, preferredStepTab, splitRunError, stripStepPrefix } from '../../shared/error-help';
 import { AppShell } from '../components/AppShell';
 import { DataViews } from '../components/DataViews';
 import { Modal } from '../components/Modal';
@@ -55,7 +56,15 @@ const DETAIL_TABS: { id: DetailTab; label: string }[] = [
   { id: 'logs', label: 'Logs' },
 ];
 
-function StatusPill({ status }: { status: RunStatus }) {
+function StatusPill({ status, partial = false }: { status: RunStatus; partial?: boolean }) {
+  if (status === 'success' && partial) {
+    return (
+      <span className="run-status run-status-warn">
+        <AlertTriangle size={14} aria-hidden="true" />
+        Finished with errors
+      </span>
+    );
+  }
   return (
     <span className={`run-status ${status === 'success' ? 'run-status-success' : 'run-status-error'}`}>
       {status === 'success' ? (
@@ -264,7 +273,7 @@ export function Executions() {
         setDetail(execution);
         const failed = execution.steps.find((step) => step.status === 'error');
         setSelectedKey(failed ? failed.nodeId : 'final');
-        setDetailTab(failed?.error ? 'output' : failed ? 'input' : 'output');
+        setDetailTab(preferredStepTab(failed));
       })
       .catch((err: unknown) => {
         if (!cancelled) setDetailError(errorMessage(err));
@@ -344,7 +353,8 @@ export function Executions() {
 
   const selectStep = (key: string) => {
     setSelectedKey(key);
-    setDetailTab('output');
+    const step = detail?.steps.find((entry) => entry.nodeId === key) ?? null;
+    setDetailTab(preferredStepTab(step));
   };
 
   const handleRerun = async () => {
@@ -353,9 +363,14 @@ export function Executions() {
     try {
       const execution = await api.retryExecution(detail.id);
       recordExecution(execution);
+      const info = splitRunError(execution);
       toast(
-        execution.status === 'success' ? 'Workflow ran successfully' : 'Workflow finished with an error',
-        execution.status === 'success' ? 'success' : 'error',
+        execution.status !== 'success'
+          ? 'Workflow finished with an error'
+          : info.partial
+            ? `Workflow finished with ${info.failedSteps.length} failed step${info.failedSteps.length === 1 ? '' : 's'}`
+            : 'Workflow ran successfully',
+        execution.status !== 'success' ? 'error' : info.partial ? 'info' : 'success',
       );
       navigate(runDetailPath(execution.id), { replace: true, state: filterState });
       setDetailNonce((value) => value + 1);
@@ -434,6 +449,9 @@ export function Executions() {
   ).sort((a, b) => a - b);
 
   const failedStepCount = detail ? detail.steps.filter((step) => step.status === 'error').length : 0;
+  const runErrorInfo = splitRunError(detail);
+  const partialRun = runErrorInfo.partial;
+  const runErrorHints = detail?.error ? explainError(detail.error) : [];
 
   return (
     <AppShell active="executions">
@@ -629,7 +647,7 @@ export function Executions() {
           <div className="run-detail">
             <div className="run-summary">
               <div className="run-summary-facts">
-                <StatusPill status={detail.status} />
+                <StatusPill status={detail.status} partial={partialRun} />
                 <span className="summary-wf">{detail.workflowName}</span>
                 <ModeBadge mode={detail.mode} />
                 <span className="summary-fact">{formatDateTime(detail.startedAt)}</span>
@@ -688,9 +706,38 @@ export function Executions() {
                 <AlertTriangle size={18} aria-hidden="true" />
                 <div>
                   <strong>
-                    Run failed{failedStepCount > 0 ? ` at ${failedStepCount} step${failedStepCount === 1 ? '' : 's'}` : ''}
+                    {runErrorInfo.stoppedAt
+                      ? `Stopped at “${runErrorInfo.stoppedAt.nodeName}”`
+                      : 'Run failed'}
+                    {failedStepCount > 1 ? ` · ${failedStepCount} steps failed` : ''}
                   </strong>
-                  <p>{detail.error}</p>
+                  <p>
+                    {runErrorInfo.stoppedAt
+                      ? stripStepPrefix(detail.error, runErrorInfo.stoppedAt.nodeName)
+                      : detail.error}
+                  </p>
+                  {runErrorHints.length > 0 && (
+                    <ul className="run-error-help" aria-label="What to try next">
+                      {runErrorHints.map((hint) => (
+                        <li key={hint}>{hint}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {partialRun && !detail.error && (
+              <div className="run-error-box is-partial" role="status">
+                <AlertTriangle size={18} aria-hidden="true" />
+                <div>
+                  <strong>
+                    Finished with {failedStepCount} failed step{failedStepCount === 1 ? '' : 's'}
+                  </strong>
+                  <p>
+                    Continue on error is on, so the run kept going after the failure. Open the failed
+                    step to see its error. Add Check for Errors to split failed items from good ones.
+                  </p>
                 </div>
               </div>
             )}
@@ -773,6 +820,13 @@ export function Executions() {
                     <div>
                       <strong>Error in this step</strong>
                       <p>{selectedStep.error}</p>
+                      {explainError(selectedStep.error).length > 0 && (
+                        <ul className="run-error-help" aria-label="What to try next">
+                          {explainError(selectedStep.error).map((hint) => (
+                            <li key={hint}>{hint}</li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                   </div>
                 )}
@@ -817,7 +871,9 @@ export function Executions() {
                       selectedStep
                         ? detailTab === 'input'
                           ? 'No input items reached this step.'
-                          : 'This step returned no output.'
+                          : selectedStep.status === 'error'
+                            ? 'This step failed, so it returned no output. Read the error above and check the Input tab.'
+                            : 'This step returned no output.'
                         : 'This run returned no items.'
                     }
                   />

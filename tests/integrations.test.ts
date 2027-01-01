@@ -127,8 +127,8 @@ function icloudFetch(extra?: (call: CapturedCall) => Response | undefined) {
 /* ---------------------------------------------------------------------- */
 
 describe('integration catalog', () => {
-  it('ships 31 app nodes with an operation picker and valid defaults', () => {
-    expect(INTEGRATIONS.length).toBe(31);
+  it('ships 32 app nodes with an operation picker and valid defaults', () => {
+    expect(INTEGRATIONS.length).toBe(32);
     expect(NODE_TYPES.length).toBeGreaterThanOrEqual(63);
     for (const integration of INTEGRATIONS) {
       const def = getNodeType(`app.${integration.id}`);
@@ -145,6 +145,44 @@ describe('integration catalog', () => {
         }
       }
     }
+  });
+
+  it('searches the web with Tavily using bearer auth and a JSON body', async () => {
+    const { calls, fetchImpl } = captureFetch(() =>
+      jsonResponse({
+        results: [
+          { title: 'Terressamation docs', url: 'https://example.com/docs', content: 'How to build flows.', score: 0.91 },
+        ],
+      }),
+    );
+    const execution = await runIntegrationNode(
+      'app.tavily',
+      {
+        operation: 'search',
+        token: 'tvly-test-key',
+        query: 'automation news',
+        maxResults: 3,
+        searchDepth: 'advanced',
+        includeAnswer: true,
+      },
+      fetchImpl,
+    );
+    expect(execution.status).toBe('success');
+    const call = calls[0];
+    expect(call.method).toBe('POST');
+    expect(call.url).toBe('https://api.tavily.com/search');
+    expect(call.headers.authorization).toBe('Bearer tvly-test-key');
+    expect(JSON.parse(call.body ?? '{}')).toMatchObject({
+      query: 'automation news',
+      max_results: 3,
+      search_depth: 'advanced',
+      include_answer: true,
+    });
+    expect(stepOutput(execution, 'app.tavily').output.main?.[0].json).toMatchObject({
+      title: 'Terressamation docs',
+      url: 'https://example.com/docs',
+      score: 0.91,
+    });
   });
 
   it('includes Google Calendar and iCloud Calendar', () => {

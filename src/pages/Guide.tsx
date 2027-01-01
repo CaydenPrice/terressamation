@@ -24,6 +24,7 @@ import {
 import { CATEGORY_META, CATEGORY_ORDER, NODE_TYPES } from '../../shared/catalog';
 import { AppShell } from '../components/AppShell';
 import { HOW_TO_STEPS } from '../lib/howTo';
+import { TEMPLATES } from '../../shared/templates';
 
 type Coverage = { area: string; detail: string };
 
@@ -42,11 +43,15 @@ const AVAILABLE: Coverage[] = [
   },
   {
     area: 'AI without a bill',
-    detail: 'Demo AI runs offline for every test and template. Connect Ollama locally, any OpenAI-compatible API, or AI Horde.',
+    detail: 'Demo AI runs offline for every test and template, including AI Router, Knowledge Base Answer, and Check Content. Connect Ollama locally, any OpenAI-compatible API, or AI Horde for live models.',
+  },
+  {
+    area: 'Fixes for common complaints',
+    detail: 'Plain next steps on errors, a clear “Finished with errors” status when a run keeps going after a failed step, clickable check results, and a useful draft when a prompt matches no template.',
   },
   {
     area: 'Logic and data',
-    detail: 'IF, Filter, Switch, Merge, Edit Fields, Split Out, Aggregate, Limit, Sort, Remove Duplicates, JSON, Wait, Code, and HTTP Request.',
+    detail: 'IF, Filter, Switch, Merge, Edit Fields, Split Out, Aggregate, Limit, Sort, Remove Duplicates, JSON, Wait, Code, HTTP Request, Compare, Check for Errors, Chance, Wait Until, No-Op, Read Web Page, and Fill Template.',
   },
   {
     area: 'New utility nodes',
@@ -93,7 +98,7 @@ const PARTIAL: Coverage[] = [
   },
   {
     area: 'App integrations',
-    detail: 'Slack and Discord incoming webhooks are built in. Everything else connects through HTTP Request.',
+    detail: 'Prebuilt app nodes cover Gmail, Google Calendar, iCloud Calendar, Notion, GitHub, Stripe, Tavily, and more, plus Slack and Discord incoming webhooks. Anything else connects through HTTP Request.',
   },
   {
     area: 'Sub-workflows',
@@ -111,16 +116,14 @@ const PARTIAL: Coverage[] = [
 
 const PLANNED: string[] = [
   'Cron expressions and timezone-aware schedules',
-  'Error output branch on a node',
-  'Pin data and replay a step with mock output',
-  'Version diff and step-through debugger',
-  'OAuth2 and more app nodes (email, Sheets, Notion, GitHub)',
-  'AI agents with tools, memory, embeddings, and RAG',
+  'Step-through debugger',
+  'OAuth2 and more app nodes (email, Sheets, Jira, HubSpot)',
+  'AI agents with tools and memory, embeddings, and vector-search RAG',
   'MCP client and server triggers',
   'Evaluations, datasets, and user workflow tests',
   'Users, roles (RBAC), SSO, and audit log',
   'Queue mode with workers, Postgres/SQLite storage, Prometheus metrics',
-  'SSRF guard, secret scanning, and sandboxed Code runs',
+  'Sandboxed Code runs',
   'Python runner, community nodes, and CLI',
 ];
 
@@ -165,6 +168,7 @@ const RESOURCE_CARDS = [
 export function Guide() {
   const [libraryOpen, setLibraryOpen] = useState(true);
   const totalNodes = NODE_TYPES.length;
+  const totalTriggers = NODE_TYPES.filter((def) => def.category === 'trigger').length;
 
   return (
     <AppShell active="guide">
@@ -197,11 +201,11 @@ export function Guide() {
             <span>node types</span>
           </div>
           <div className="guide-stat">
-            <strong>8</strong>
+            <strong>{TEMPLATES.length}</strong>
             <span>starter templates</span>
           </div>
           <div className="guide-stat">
-            <strong>5</strong>
+            <strong>{totalTriggers}</strong>
             <span>trigger types</span>
           </div>
           <div className="guide-stat">

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  ArrowRight,
   CheckCircle2,
   CircleAlert,
   ClipboardCopy,
@@ -19,6 +20,8 @@ export interface LintPanelProps {
   summary: LintSummary;
   onClose: () => void;
   onRecheck: () => void;
+  /** Jump to the step a check refers to. */
+  onSelectNode?: (nodeId: string) => void;
 }
 
 const GROUPS: {
@@ -63,6 +66,7 @@ export function LintPanel({
   summary,
   onClose,
   onRecheck,
+  onSelectNode,
 }: LintPanelProps) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const timerRef = useRef<number | null>(null);
@@ -165,6 +169,17 @@ export function LintPanel({
                       <p className="lint-item-message">{issue.message}</p>
                       {issue.nodeName && <span className="lint-item-node">Step: {issue.nodeName}</span>}
                       {issue.hint && <p className="lint-item-hint">{issue.hint}</p>}
+                      {issue.nodeId && onSelectNode && (
+                        <button
+                          type="button"
+                          className="lint-item-go"
+                          onClick={() => onSelectNode(issue.nodeId as string)}
+                          aria-label={`Go to step ${issue.nodeName ?? 'in this check'}`}
+                        >
+                          Go to step
+                          <ArrowRight size={12} aria-hidden="true" />
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>

@@ -1886,6 +1886,29 @@ textarea.insp-mono {
   font-weight: 700;
 }
 
+.run-error.is-partial {
+  border-color: rgba(196, 132, 36, 0.32);
+  background: var(--warning-soft, #fff4df);
+  color: #6b4308;
+}
+
+.run-error.is-partial > svg {
+  color: var(--warning, #b26a00);
+}
+
+.run-error-help {
+  margin: 6px 0 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.run-detail-note > div {
+  min-width: 0;
+}
+
 .run-body {
   display: grid;
   flex: 1;
