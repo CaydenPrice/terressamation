@@ -1,5 +1,5 @@
 import type { FieldDef, FieldOption, NodeTypeDef } from '../types';
-import { T } from './base';
+import { T, isSecretIntegrationKey } from './base';
 import type { IntegrationAuth, IntegrationDef, IntegrationField } from './base';
 import { GOOGLE_INTEGRATIONS } from './google';
 import { MICROSOFT_INTEGRATIONS } from './microsoft';
@@ -107,15 +107,16 @@ function authFields(auth: IntegrationAuth): IntegrationField[] {
   if (auth.kind === 'none') return [];
   if (auth.kind === 'basic') {
     return [
-      T('username', auth.usernameLabel, '', { placeholder: auth.usernamePlaceholder, help: auth.help }),
+      T('username', auth.usernameLabel, '', { placeholder: auth.usernamePlaceholder, help: auth.help, secret: true }),
       T('password', auth.passwordLabel, '', {
         placeholder: auth.passwordPlaceholder,
+        secret: true,
         help: 'Stored in the workflow config; exports strip secrets.',
       }),
     ];
   }
   const help = [auth.tokenHelp, 'Stored in the workflow config; exports strip secrets.'].filter(Boolean).join(' ');
-  return [T('token', auth.tokenLabel, '', { placeholder: auth.tokenPlaceholder, help })];
+  return [T('token', auth.tokenLabel, '', { placeholder: auth.tokenPlaceholder, help, secret: true })];
 }
 
 function normalizeOptions(field: IntegrationField): FieldOption[] | undefined {
@@ -138,6 +139,7 @@ function toFieldDef(field: IntegrationField, showIfOps?: string[]): FieldDef {
     rows: field.rows,
     credentialKind: field.credentialKind,
   };
+  if (field.secret || isSecretIntegrationKey(field.key)) def.secret = true;
   if (showIfOps && showIfOps.length) {
     def.showIf = { key: 'operation', equals: showIfOps };
   }
@@ -178,7 +180,7 @@ export function buildIntegrationNodeDefs(): NodeTypeDef[] {
       type: 'credential',
       credentialKind: 'http',
       defaultValue: '',
-      help: 'Server edition: use headers from a saved HTTP header connection instead of the token field above.',
+      help: 'Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection.',
     });
 
     // Operation fields: a key shared by several operations gets one field that

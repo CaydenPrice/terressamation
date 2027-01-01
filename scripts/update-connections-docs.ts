@@ -61,7 +61,7 @@ if (missing.length) {
       '',
       `**What it does.** ${def.description}`,
       '',
-      `**How to use.** 1. Add the ${def.label} node from the palette. 2. Pick an operation. 3. ${credentialStep} 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.`,
+      `**How to use.** 1. Add the ${def.label} node from the palette. 2. Pick an operation. 3. ${credentialStep} Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.`,
       '',
       `**Auth.** ${authLines.join(' ')}`,
       '',

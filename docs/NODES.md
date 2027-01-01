@@ -2410,7 +2410,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Slack bot token | Install a Slack app in your workspace and copy its Bot User OAuth Token from OAuth & Permissions. Add the chat:write, channels:read, and users:read.email scopes. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `channel` | Channel ID | Required. Channel ID or name the bot can post to. Use List channels to find it. |
 | `text` | Message | Required. |
 | `limit` | Max channels | |
@@ -2424,6 +2424,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Slack Bot node from the palette and pick an operation in the node settings.
 - Get your slack bot token from your Slack Bot account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -2443,7 +2444,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Authorization header value | Enter "Bot " (with the space) then your bot token from the Discord Developer Portal Bot page. Discord expects the word Bot before the token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `guildId` | Server ID | Required. Right-click a server in Discord with Developer Mode on and choose Copy Server ID. |
 | `channelId` | Channel ID | Required. Right-click a channel in Discord with Developer Mode on and choose Copy Channel ID. |
 | `content` | Message | Required. |
@@ -2455,6 +2456,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Discord Bot node from the palette and pick an operation in the node settings.
 - Get your authorization header value from your Discord Bot account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -2475,7 +2477,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `serverUrl` | Mattermost URL | Your Mattermost site URL, for example https://chat.example.com. Requests fail until you set it. |
 | `token` | Mattermost access token | Use a personal access token from Profile → Security → Personal access tokens, or a bot access token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `channelId` | Channel ID | Required. Use List channels to find a channel ID. |
 | `message` | Message | Required. |
 | `teamId` | Team ID | Required. The team ID from the Mattermost URL or Team Settings. |
@@ -2489,6 +2491,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Mattermost node from the palette and pick an operation in the node settings.
 - Get your mattermost access token from your Mattermost account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -2510,7 +2513,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `siteUrl` | Zulip site URL | Your Zulip organization URL, for example https://acme.zulipchat.com. Requests fail until you set it. |
 | `username` | Bot email | Use a bot email address and its API key from Personal settings → Bots → Manage bot, or a user email and API key from Account & privacy. |
 | `password` | API key | Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `stream` | Channel name | Required. |
 | `topic` | Topic | Required. |
 | `content` | Message | Required. |
@@ -2522,6 +2525,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Zulip node from the palette and pick an operation in the node settings.
 - Enter your bot email and api key from your Zulip account, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -2542,7 +2546,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `serverUrl` | Rocket.Chat URL | Your workspace URL, for example https://chat.example.com. Requests fail until you set it. |
 | `token` | Rocket.Chat OAuth2 access token | Use an OAuth2 access token from a Rocket.Chat OAuth app (sent as Authorization: Bearer). Personal access tokens that send X-Auth-Token and X-User-Id headers are not supported by the one-token auth field yet; use the HTTP Request node for those. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `channel` | Channel | Required. |
 | `text` | Message | Required. |
 | `count` | Max channels | |
@@ -2555,6 +2559,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Rocket.Chat node from the palette and pick an operation in the node settings.
 - Get your rocket.chat oauth2 access token from your Rocket.Chat account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -2575,7 +2580,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Basecamp access token | Create a Launchpad OAuth app at launchpad.37signals.com/integrations, finish the OAuth flow, and paste the access token here. Stored in the workflow config; exports strip secrets. |
 | `accountId` | Account ID | Required. The numeric account ID in your Basecamp URL, for example 1234567. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `projectId` | Project ID | Required. The project (bucket) ID from List projects or the project URL. |
 | `todolistId` | To-do list ID | Required. Use List to-do lists to find the list ID. |
 | `content` | To-do | Required. |
@@ -2588,6 +2593,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Basecamp node from the palette and pick an operation in the node settings.
 - Get your basecamp access token from your Basecamp account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -2608,7 +2614,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `apiUrl` | API URL | Use https://www.wrike.com/api/v4, https://app-eu.wrike.com/api/v4, or https://app-us2.wrike.com/api/v4 for your region. |
 | `token` | Wrike permanent access token | Create a permanent access token in Wrike → Apps & Integrations → API, or use an OAuth2 access token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `status` | Status filter | |
 | `folderId` | Folder ID | Required. Use List folders, or the folder ID from the Wrike URL. |
 | `title` | Title | Required. |
@@ -2621,6 +2627,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Wrike node from the palette and pick an operation in the node settings.
 - Get your wrike permanent access token from your Wrike account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -2640,7 +2647,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Smartsheet API token | Generate an API access token in Smartsheet → Personal Settings → API Access, then paste it here. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `sheetId` | Sheet ID | Required. The numeric sheet ID from List sheets or the sheet URL. |
 | `cells` | Cells (JSON array) | Required. A JSON array of cell objects with columnId and value. Find column IDs in the sheet response. |
 
@@ -2651,6 +2658,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Smartsheet node from the palette and pick an operation in the node settings.
 - Get your smartsheet api token from your Smartsheet account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -2670,7 +2678,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Coda API token | Create an API token in Coda under Account settings → API settings. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | |
 | `limit` | Max results | |
 | `docId` | Doc ID | Required. |
@@ -2684,6 +2692,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Coda node from the palette and pick an operation in the node settings.
 - Get your coda api token from your Coda account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -2703,7 +2712,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Todoist API token | Find your personal API token in Todoist under Settings → Integrations → Developer. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Max results | |
 | `projectId` | Project ID (optional) | Leave blank to list tasks from every project. |
 | `content` | Task text | Required. |
@@ -2717,6 +2726,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Todoist node from the palette and pick an operation in the node settings.
 - Get your todoist api token from your Todoist account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -2736,7 +2746,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Miro access token | Create an access token in Miro under Settings → Integrations → API tokens, or use an OAuth token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | |
 | `limit` | Max results | |
 | `boardId` | Board ID | Required. |
@@ -2752,6 +2762,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Miro node from the palette and pick an operation in the node settings.
 - Get your miro access token from your Miro account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -2771,7 +2782,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Figma personal access token | Create a personal access token in Figma under Settings → Security → Personal access tokens. Grant file content and comment scopes. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `fileKey` | File key | Required. The key in the file link: figma.com/file/<fileKey>/name. |
 | `message` | Comment text | Required. |
 
@@ -2782,6 +2793,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Figma node from the palette and pick an operation in the node settings.
 - Get your figma personal access token from your Figma account and paste it as the X-Figma-Token value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -2801,7 +2813,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Cal.com API key | Create an API key in Cal.com under Settings → Developer → API keys. Keys usually start with cal_. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `username` | Username (optional) | |
 | `status` | Status | |
 | `eventTypeId` | Event type ID | Required. |
@@ -2819,6 +2831,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Cal.com node from the palette and pick an operation in the node settings.
 - Get your cal.com api key from your Cal.com account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -2838,7 +2851,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Eventbrite private token | Create a private token in Eventbrite under Account settings → Developer → API keys. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `organizationId` | Organization ID | Required. |
 | `status` | Status | |
 | `eventId` | Event ID | Required. |
@@ -2855,6 +2868,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Eventbrite node from the palette and pick an operation in the node settings.
 - Get your eventbrite private token from your Eventbrite account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -2873,7 +2887,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `type` | Task type (optional) | |
 | `text` | Task text | Required. |
 | `notes` | Notes (optional) | |
@@ -2887,6 +2901,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Habitica node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -2907,7 +2922,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `username` | API token | Use your Toggl API token as the username and the literal text api_token as the password. Find your token at track.toggl.com under Profile → API token. |
 | `password` | Password | Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `startDate` | Start date (optional) | |
 | `endDate` | End date (optional) | |
 | `workspaceId` | Workspace ID | Required. |
@@ -2924,6 +2939,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Toggl node from the palette and pick an operation in the node settings.
 - Enter your api token and password from your Toggl account, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -2943,7 +2959,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | SendGrid API key | Create an API key in SendGrid Settings > API Keys with Mail Send and Template Read access. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `to` | To | Required. |
 | `from` | From | Required. |
 | `subject` | Subject | |
@@ -2958,6 +2974,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the SendGrid node from the palette and pick an operation in the node settings.
 - Get your sendgrid api key from your SendGrid account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -2979,7 +2996,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `domainUrl` | Domain URL | Use your sending domain, for example https://api.mailgun.net/v3/mg.example.com for the US region, or https://api.eu.mailgun.net/v3/mg.example.com for the EU region. |
 | `username` | Username | The username is "api" and the password is your private Mailgun API key. |
 | `password` | Mailgun API key | Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `to` | To | Required. |
 | `from` | From | Required. |
 | `subject` | Subject | |
@@ -2996,6 +3013,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Mailgun node from the palette and pick an operation in the node settings.
 - Enter your username and mailgun api key from your Mailgun account, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3015,7 +3033,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Postmark server token | Copy the Server API token from a server in your Postmark account. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `to` | To | Required. |
 | `from` | From | Required. |
 | `subject` | Subject | |
@@ -3033,6 +3051,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Postmark node from the palette and pick an operation in the node settings.
 - Get your postmark server token from your Postmark account and paste it as the X-Postmark-Server-Token value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3052,7 +3071,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Resend API key | Create an API key in Resend Dashboard > API Keys. Sending needs a verified domain or the onboarding sender. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `to` | To | Required. |
 | `from` | From | Required. |
 | `subject` | Subject | |
@@ -3066,6 +3085,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Resend node from the palette and pick an operation in the node settings.
 - Get your resend api key from your Resend account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3085,7 +3105,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Brevo API key | Create an API key in Brevo SMTP & API > API Keys. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `to` | To | Required. |
 | `from` | From | Required. |
 | `fromName` | From name | |
@@ -3103,6 +3123,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Brevo node from the palette and pick an operation in the node settings.
 - Get your brevo api key from your Brevo account and paste it as the api-key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3124,7 +3145,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `dcUrl` | API base URL | Use your data center, for example https://us1.api.mailchimp.com/3.0. The data center is the part after the dash in your API key. |
 | `username` | Username | Mailchimp accepts any username, usually "anystring", with your API key as the password. |
 | `password` | Mailchimp API key | Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `count` | Max audiences | |
 | `offset` | Offset | |
 | `listId` | Audience ID | Required. The list ID from List audiences or the audience URL in Mailchimp. |
@@ -3138,6 +3159,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Mailchimp node from the palette and pick an operation in the node settings.
 - Enter your username and mailchimp api key from your Mailchimp account, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3157,7 +3179,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | ConvertKit API key | Required. Find your API key in ConvertKit Settings > Advanced. It is sent as the api_key query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `status` | Status | |
 | `sortOrder` | Sort order | |
 | `email` | Email | Required. |
@@ -3170,6 +3192,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the ConvertKit node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3189,7 +3212,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Authorization value | Type Klaviyo-API-Key, one space, then your private API key. Requests use API revision 2024-10-15. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Max profiles | |
 | `email` | Email | Required. |
 | `firstName` | First name | |
@@ -3202,6 +3225,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Klaviyo node from the palette and pick an operation in the node settings.
 - Get your authorization value from your Klaviyo account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3221,7 +3245,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Customer.io App API key | Create an App API key in Customer.io under Settings → Account Settings → API Credentials. Use the Track API region for your account. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `customerId` | Customer ID | Required. |
 | `email` | Email | Required. |
 | `name` | Name | |
@@ -3235,6 +3259,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Customer.io node from the palette and pick an operation in the node settings.
 - Get your customer.io app api key from your Customer.io account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3255,7 +3280,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `accountUrl` | Account API URL | Find your API URL in ActiveCampaign under Settings → Developer. It looks like https://youraccount.api-us1.com. |
 | `token` | ActiveCampaign API token | Find the API token in ActiveCampaign under Settings → Developer. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Max contacts | |
 | `email` | Email | Required. |
 | `firstName` | First name | |
@@ -3268,6 +3293,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the ActiveCampaign node from the palette and pick an operation in the node settings.
 - Get your activecampaign api token from your ActiveCampaign account and paste it as the Api-Token value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3287,7 +3313,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Buttondown authorization value | Find the key in Buttondown under Settings → Programming. Enter the whole header value, starting with 'Token ', for example Token abc123. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Max subscribers | |
 | `status` | Status | Subscriber status such as active, unsubscribed, or all. Leave blank for all. |
 | `email` | Email | Required. |
@@ -3302,6 +3328,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Buttondown node from the palette and pick an operation in the node settings.
 - Get your buttondown authorization value from your Buttondown account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3321,7 +3348,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | MailerLite API token | Create an API token in MailerLite under Integrations → API. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Max subscribers | |
 | `status` | Status | Subscriber status, for example active, unsubscribed, bounced, or junk. |
 | `email` | Email | Required. |
@@ -3334,6 +3361,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the MailerLite node from the palette and pick an operation in the node settings.
 - Get your mailerlite api token from your MailerLite account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3354,7 +3382,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `username` | API key | Find the API key and secret in Mailjet under Account → API Key Management. |
 | `password` | API secret | Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `fromEmail` | From email | Required. |
 | `fromName` | From name | |
 | `toEmail` | To email | Required. |
@@ -3371,6 +3399,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Mailjet node from the palette and pick an operation in the node settings.
 - Enter your api key and api secret from your Mailjet account, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3390,7 +3419,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | SparkPost API key | Create an API key in SparkPost under Account → API Keys. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `to` | To email | Required. |
 | `from` | From email | Required. |
 | `subject` | Subject | Required. |
@@ -3403,6 +3432,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the SparkPost node from the palette and pick an operation in the node settings.
 - Get your sparkpost api key from your SparkPost account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3422,7 +3452,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Elastic Email API key | Create an API key in Elastic Email under Settings → API Settings. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `to` | To email | Required. |
 | `from` | From email | Required. |
 | `subject` | Subject | Required. |
@@ -3436,6 +3466,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Elastic Email node from the palette and pick an operation in the node settings.
 - Get your elastic email api key from your Elastic Email account and paste it as the X-ElasticEmail-ApiKey value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3455,7 +3486,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Loops API key | Create an API key in Loops under Settings → API. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `email` | Email | Required. |
 | `firstName` | First name | |
 | `lastName` | Last name | |
@@ -3467,6 +3498,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Loops node from the palette and pick an operation in the node settings.
 - Get your loops api key from your Loops account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3487,7 +3519,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Pipedrive API token | Find your API token in Pipedrive under Company settings → Personal preferences → API. Stored in the workflow config; exports strip secrets. |
 | `companyDomain` | Company domain | Required. The part before .pipedrive.com in your Pipedrive address, for example acme. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Max results | Use 1 to 500. |
 | `title` | Deal title | Required. |
 | `value` | Deal value | |
@@ -3500,6 +3532,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Pipedrive node from the palette and pick an operation in the node settings.
 - Get your pipedrive api token from your Pipedrive account and paste it as the x-api-token value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3519,7 +3552,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Zoho authorization value | Paste the full Authorization header value from your Zoho OAuth flow, for example Zoho-oauthtoken 1000.abc. Access tokens expire after about an hour. For accounts in the EU, India, or China, change the base URL in a saved HTTP connection or use an expression. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `perPage` | Max results | Use 1 to 200. |
 | `page` | Page | |
 | `lastName` | Last name | Required. |
@@ -3534,6 +3567,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Zoho CRM node from the palette and pick an operation in the node settings.
 - Get your zoho authorization value from your Zoho CRM account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3553,7 +3587,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Salesflare API key | Create an API key in Salesflare under Settings → API keys. Send it as a Bearer token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `email` | Email filter | |
 | `search` | Name filter | |
 | `limit` | Max results | |
@@ -3567,6 +3601,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Salesflare node from the palette and pick an operation in the node settings.
 - Get your salesflare api key from your Salesflare account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3586,7 +3621,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Attio API key | Generate a workspace access token in Attio under Developers → New access token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `object` | Object slug | Required. people, companies, deals, or a custom object slug. |
 | `limit` | Max results | |
 | `values` | Values (JSON) | Attribute values for the new record, as a JSON object. |
@@ -3598,6 +3633,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Attio node from the palette and pick an operation in the node settings.
 - Get your attio api key from your Attio account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3617,7 +3653,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Copper API key | Generate an API key in Copper under System settings → API Keys. Copper also requires X-PW-UserEmail (the token owner email). To send it, add a saved HTTP connection with an X-PW-UserEmail header, or test the token with email optional. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `pageSize` | Page size | |
 | `pageNumber` | Page number | |
 | `personName` | Full name | Required. |
@@ -3631,6 +3667,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Copper node from the palette and pick an operation in the node settings.
 - Get your copper api key from your Copper account and paste it as the X-PW-AccessToken value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3651,7 +3688,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `bundleUrl` | Bundle URL | Your Freshsales API base URL, for example https://acme.myfreshworks.com/crm/sales/api (classic: https://acme.freshsales.io/api). |
 | `token` | Freshsales authorization value | Paste the full Authorization header value: Token token=<your API key>. Find the key under Profile Settings → API Settings. Older accounts may use the classic freshsales.io base URL. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `viewId` | View ID | Required. Freshsales lists contacts by saved view. Find view IDs with List contact views or in the CRM URL. |
 | `contactId` | Contact ID | Required. |
 | `firstName` | First name | |
@@ -3665,6 +3702,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Freshsales node from the palette and pick an operation in the node settings.
 - Get your freshsales authorization value from your Freshsales account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3684,7 +3722,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Teamleader access token | Create an OAuth 2.0 token in the Teamleader Focus developer portal with contacts, companies, and deals scopes. Tokens expire after about an hour. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `pageSize` | Page size | |
 | `pageNumber` | Page number | |
 
@@ -3695,6 +3733,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Teamleader node from the palette and pick an operation in the node settings.
 - Get your teamleader access token from your Teamleader account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3714,7 +3753,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Capsule API token | Create a personal API token in Capsule under My Preferences → API Authentication Tokens, or use an OAuth 2.0 access token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `page` | Page | |
 | `perPage` | Max results | Use 1 to 100. |
 | `query` | Search text | Required. |
@@ -3730,6 +3769,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Capsule CRM node from the palette and pick an operation in the node settings.
 - Get your capsule api token from your Capsule CRM account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3749,7 +3789,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Intercom access token | Create a private app or OAuth access token in the Intercom Developer Hub with contacts and conversations scopes. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `perPage` | Max contacts | |
 | `role` | Role | |
 | `email` | Email | |
@@ -3766,6 +3806,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Intercom node from the palette and pick an operation in the node settings.
 - Get your intercom access token from your Intercom account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3785,7 +3826,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Help Scout OAuth token | Create an OAuth 2 app under Your Profile → My apps in Help Scout and exchange its client ID and secret for a bearer token valid for two days. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `subject` | Subject | Required. |
 | `mailboxId` | Mailbox ID | Required. Numeric ID of the Help Scout inbox. |
 | `customerEmail` | Customer email | Required. |
@@ -3798,6 +3839,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Help Scout node from the palette and pick an operation in the node settings.
 - Get your help scout oauth token from your Help Scout account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3819,7 +3861,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `domainUrl` | Freshdesk URL | Your Freshdesk portal URL, for example https://acme.freshdesk.com. Use the address shown in your browser when you are signed in. |
 | `username` | API key | Use your personal Freshdesk API key as the username and any non-empty value such as X as the password. |
 | `password` | Dummy password | Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `perPage` | Tickets per page | |
 | `subject` | Subject | Required. |
 | `description` | Description | Required. |
@@ -3834,6 +3876,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Freshdesk node from the palette and pick an operation in the node settings.
 - Enter your api key and dummy password from your Freshdesk account, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3855,7 +3898,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `domainUrl` | Gorgias URL | Your Gorgias helpdesk URL, for example https://acme.gorgias.com. You can copy the base API URL from Settings → REST API. |
 | `username` | Account email | Use the email address on your Gorgias account and an API key from Settings → REST API. |
 | `password` | API key | Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `customerEmail` | Customer email | Required. |
 | `subject` | Subject | Required. |
 | `message` | First message | Required. |
@@ -3868,6 +3911,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Gorgias node from the palette and pick an operation in the node settings.
 - Enter your account email and api key from your Gorgias account, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3889,7 +3933,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `username` | Token identifier | Use a Website Token identifier and key from Crisp Settings → Workspace → Advanced configuration → REST API tokens. |
 | `password` | Token key | Stored in the workflow config; exports strip secrets. |
 | `websiteId` | Website ID | Find the website ID in the Crisp workspace settings for the website you want to reach. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `page` | Page number | |
 | `perPage` | Per page | Use a value from 20 to 50. |
 | `sessionId` | Session ID | Required. The conversation session identifier from List conversations. |
@@ -3902,6 +3946,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Crisp node from the palette and pick an operation in the node settings.
 - Enter your token identifier and token key from your Crisp account, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3923,7 +3968,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `apiBaseUrl` | API base URL | Use your Zoho Desk data-centre URL when your account is outside the US, for example https://desk.zoho.eu/api/v1. |
 | `token` | Zoho Desk OAuth token | Create an OAuth app or Self Client in the Zoho API Console with Desk.tickets.READ, Desk.tickets.CREATE, Desk.contacts.READ, and Desk.basic.READ scopes. Stored in the workflow config; exports strip secrets. |
 | `orgId` | Organization ID | Find your orgId in Zoho Desk Setup → Developer Space → API. The node sends it as the orgId query parameter; if your account requires the orgId header, add it in a saved connection. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Max tickets | |
 | `subject` | Subject | Required. |
 | `description` | Description | Required. |
@@ -3937,6 +3982,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Zoho Desk node from the palette and pick an operation in the node settings.
 - Get your zoho desk oauth token from your Zoho Desk account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3956,7 +4002,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Front API token | Create an API token in Front under Settings → Developers → API tokens, or use an OAuth access token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Max conversations | |
 | `channelId` | Channel ID | Required. Sending channel ID or channel address alias. |
 | `to` | To address | Required. |
@@ -3971,6 +4017,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Front node from the palette and pick an operation in the node settings.
 - Get your front api token from your Front account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -3992,7 +4039,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `instanceUrl` | Chatwoot URL | Use https://app.chatwoot.com for the cloud service, or your own Chatwoot server URL for a self-hosted install. |
 | `token` | API access token | Find your API access token in Chatwoot under Profile Settings. Stored in the workflow config; exports strip secrets. |
 | `accountId` | Account ID | Numeric account ID from your Chatwoot URL or account settings. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `status` | Status | |
 | `conversationId` | Conversation ID | Required. |
 | `message` | Message | Required. |
@@ -4006,6 +4053,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Chatwoot node from the palette and pick an operation in the node settings.
 - Get your api access token from your Chatwoot account and paste it as the api_access_token value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4025,7 +4073,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | PayPal access token | Get an OAuth 2.0 access token from your PayPal app (client credentials grant) and paste it here. Use a sandbox token with the sandbox base URL while testing. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `startDate` | Start date (ISO 8601) | Required. Must include seconds and a timezone. The range can be at most 31 days. |
 | `endDate` | End date (ISO 8601) | Required. |
 | `pageSize` | Max results | |
@@ -4041,6 +4089,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the PayPal node from the palette and pick an operation in the node settings.
 - Get your paypal access token from your PayPal account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4060,7 +4109,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Square access token | Create an access token in the Square Developer dashboard for your application. Use a sandbox token with https://connect.squareupsandbox.com to test. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `locationId` | Location ID | Leave blank to use the default location. |
 | `limit` | Max results | |
 | `idempotencyKey` | Idempotency key | Required. Unique per payment. Reusing the same key retries safely. |
@@ -4076,6 +4125,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Square node from the palette and pick an operation in the node settings.
 - Get your square access token from your Square account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4097,7 +4147,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `storeUrl` | Store URL | Your WordPress site address, for example https://shop.example.com (no trailing slash). Leave blank to use the placeholder; requests fail until it is set. |
 | `username` | Consumer key | Create a read/write API key in WooCommerce: Settings → Advanced → REST API. The store must use HTTPS. |
 | `password` | Consumer secret | Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `status` | Status | |
 | `perPage` | Max results | |
 | `orderId` | Order ID | Required. |
@@ -4112,6 +4162,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the WooCommerce node from the palette and pick an operation in the node settings.
 - Enter your consumer key and consumer secret from your WooCommerce account, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4132,7 +4183,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | BigCommerce API token | Create an API account in BigCommerce: Settings → Advanced settings → API accounts, then copy the OAuth access token. Stored in the workflow config; exports strip secrets. |
 | `storeHash` | Store hash | Required. The short code in your store API path, for example abc123 in https://api.bigcommerce.com/stores/abc123/v3. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Max results | |
 | `page` | Page | |
 | `name` | Product name | Required. |
@@ -4146,6 +4197,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the BigCommerce node from the palette and pick an operation in the node settings.
 - Get your bigcommerce api token from your BigCommerce account and paste it as the X-Auth-Token value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4165,7 +4217,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Paddle API key | Create an API key in Paddle: Developer tools → Authentication → API keys. Use a sandbox key with https://sandbox-api.paddle.com to test. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `perPage` | Max results | |
 
 **Output.** main: the Paddle API response as one item, or one item per record for list operations, with _http.statusCode.
@@ -4175,6 +4227,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Paddle node from the palette and pick an operation in the node settings.
 - Get your paddle api key from your Paddle account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4194,7 +4247,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Lemon Squeezy API key | Create an API key in Lemon Squeezy: Settings → API, then paste it here. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `perPage` | Max results | |
 | `subscriptionId` | Subscription ID | Required. |
 
@@ -4205,6 +4258,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Lemon Squeezy node from the palette and pick an operation in the node settings.
 - Get your lemon squeezy api key from your Lemon Squeezy account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4224,7 +4278,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Gumroad access token | Create a token in Gumroad: Settings → Advanced → Applications → Create application, then use the access token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `after` | After date (YYYY-MM-DD) | Only return sales after this date. Leave blank for no limit. |
 | `before` | Before date (YYYY-MM-DD) | Only return sales before this date. Leave blank for no limit. |
 | `saleId` | Sale ID | Required. |
@@ -4236,6 +4290,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Gumroad node from the palette and pick an operation in the node settings.
 - Get your gumroad access token from your Gumroad account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4256,7 +4311,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `username` | Key ID | Create API keys in the Razorpay dashboard: Account & Settings → API keys. Use test keys while you build. |
 | `password` | Key secret | Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `count` | Max results | |
 | `status` | Status | |
 | `amount` | Amount (paise) | For example 50000 = ₹500.00. |
@@ -4273,6 +4328,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Razorpay node from the palette and pick an operation in the node settings.
 - Enter your key id and key secret from your Razorpay account, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4292,7 +4348,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Mollie API key | Create an API key in the Mollie dashboard. Test keys start with test_; live keys start with live_. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Max payments | Use 1 to 250. |
 | `currency` | Currency | Three-letter ISO code, for example EUR or USD. |
 | `value` | Amount | Amount as a string with two decimals, for example 10.00. |
@@ -4309,6 +4365,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Mollie node from the palette and pick an operation in the node settings.
 - Get your mollie api key from your Mollie account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4327,7 +4384,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `ids` | Coin IDs | Comma-separated CoinGecko coin IDs. |
 | `vsCurrencies` | Currencies | Comma-separated currency codes, for example usd,eur. |
 | `perPage` | Coins per page | Use 1 to 250. |
@@ -4341,6 +4398,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the CoinGecko node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4360,7 +4418,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | CoinMarketCap API key | Create an API key in your CoinMarketCap developer portal. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `symbol` | Symbol | One or more comma-separated symbols, for example BTC,ETH. |
 | `convert` | Convert to | |
 | `limit` | Max coins | Use 1 to 5000. |
@@ -4372,6 +4430,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the CoinMarketCap node from the palette and pick an operation in the node settings.
 - Get your coinmarketcap api key from your CoinMarketCap account and paste it as the X-CMC_PRO_API_KEY value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4390,7 +4449,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `symbol` | Symbol | Trading pair, for example BTCUSDT or ETHUSDT. |
 | `interval` | Interval | |
 | `limit` | Candles | Use 1 to 1000. |
@@ -4402,6 +4461,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Binance Market Data node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4421,7 +4481,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Alpha Vantage API key | Get a free API key at alphavantage.co. Use demo to test with IBM data. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `symbol` | Symbol | Required. |
 | `outputSize` | Output size | compact returns the latest 100 points; full returns up to 20 years. |
 
@@ -4432,6 +4492,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Alpha Vantage node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4451,7 +4512,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Finnhub API key | Create a free API key in the Finnhub dashboard. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `symbol` | Symbol | Required. |
 | `query` | Search text | Required. |
 
@@ -4462,6 +4523,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Finnhub node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4480,7 +4542,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `from` | From currency | Three-letter currency code. Leave blank for EUR. |
 | `to` | To currencies | Comma-separated codes, for example GBP,JPY. |
 | `amount` | Amount | |
@@ -4492,6 +4554,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Frankfurter Rates node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4510,7 +4573,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `currency` | Base currency | |
 | `pair` | Pair | Required. For example BTC-USD or ETH-USD. |
 
@@ -4521,6 +4584,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Coinbase Rates node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4543,7 +4607,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `token` | Sentry auth token | Create an auth token in Sentry under Settings → Auth Tokens. Use an organization or project token with issue and project read access. Stored in the workflow config; exports strip secrets. |
 | `orgSlug` | Organization slug | The organization slug from your Sentry URL, for example acme in sentry.io/organizations/acme/. |
 | `projectSlug` | Project slug | The project slug from your Sentry project settings. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search query | Sentry search syntax, for example is:unresolved or level:error. |
 | `issueId` | Issue ID | Required. Numeric issue ID from List issues. |
 
@@ -4554,6 +4618,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Sentry node from the palette and pick an operation in the node settings.
 - Get your sentry auth token from your Sentry account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4573,7 +4638,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | PagerDuty API key | Create an API key in PagerDuty under Integrations → API Access Keys. Enter it here as 'Token token=<key>' so the Authorization header is valid. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `statuses` | Status | |
 | `limit` | Limit | Use 1 to 100. |
 | `title` | Title | Required. |
@@ -4587,6 +4652,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the PagerDuty node from the palette and pick an operation in the node settings.
 - Get your pagerduty api key from your PagerDuty account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4607,7 +4673,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `opsgenieUrl` | Opsgenie URL | Leave blank for the US API (https://api.opsgenie.com/v2). For EU accounts enter https://api.eu.opsgenie.com/v2. |
 | `token` | Opsgenie API key | Create an API integration key in Opsgenie. Enter it here as 'GenieKey <key>' so the Authorization header is valid. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Limit | Use 1 to 100. |
 | `query` | Search query | Optional Opsgenie query, for example status:open. |
 | `message` | Message | Required. Short alert summary, up to 130 characters. |
@@ -4622,6 +4688,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Opsgenie node from the palette and pick an operation in the node settings.
 - Get your opsgenie api key from your Opsgenie account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4641,7 +4708,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Vercel access token | Create an access token in Vercel under Account Settings → Tokens. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Limit | Use 1 to 100. |
 | `target` | Target | |
 | `deploymentId` | Deployment ID | Required. The id or url from List deployments. |
@@ -4653,6 +4720,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Vercel node from the palette and pick an operation in the node settings.
 - Get your vercel access token from your Vercel account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4672,7 +4740,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Netlify personal access token | Create a personal access token in Netlify under User settings → Applications → Personal access tokens. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `siteId` | Site ID | Required. Site ID or API ID from List sites. |
 | `title` | Build title | |
 
@@ -4683,6 +4751,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Netlify node from the palette and pick an operation in the node settings.
 - Get your netlify personal access token from your Netlify account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4702,7 +4771,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Cloudflare API token | Create an API token in Cloudflare under My Profile → API Tokens with Zone Read and Cache Purge permissions. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `name` | Zone name | Optional domain filter, for example example.com. |
 | `perPage` | Results per page | Use 5 to 50. |
 | `zoneId` | Zone ID | Required. Zone ID from List zones. |
@@ -4717,6 +4786,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Cloudflare node from the palette and pick an operation in the node settings.
 - Get your cloudflare api token from your Cloudflare account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4736,7 +4806,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Render API key | Create an API key in the Render Dashboard under Account Settings → API Keys. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Limit | Use 1 to 100. |
 | `serviceId` | Service ID | Required. The service ID from List services, for example srv-…. |
 | `clearCache` | Cache | |
@@ -4748,6 +4818,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Render node from the palette and pick an operation in the node settings.
 - Get your render api key from your Render account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4767,7 +4838,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | DigitalOcean API token | Create a personal access token in DigitalOcean under API → Tokens. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `perPage` | Results per page | Use 1 to 200. |
 | `tag` | Tag name | Optional tag filter. |
 
@@ -4778,6 +4849,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the DigitalOcean node from the palette and pick an operation in the node settings.
 - Get your digitalocean api token from your DigitalOcean account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4798,7 +4870,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `username` | Bitbucket username | Create an app password in Bitbucket personal settings with repository and issue read access. |
 | `password` | App password | Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `workspace` | Workspace | Required. Workspace slug or ID, for example acme. |
 | `perPage` | Page size | |
 | `page` | Page | |
@@ -4813,6 +4885,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Bitbucket node from the palette and pick an operation in the node settings.
 - Enter your bitbucket username and app password from your Bitbucket account, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4832,7 +4905,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Docker Hub access token | Create a personal access token in Docker Hub account settings. Public repositories work with a token or a saved connection. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `namespace` | Namespace | Required. Docker Hub username or organization name. |
 | `page` | Page | |
 | `pageSize` | Page size | |
@@ -4845,6 +4918,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Docker Hub node from the palette and pick an operation in the node settings.
 - Get your docker hub access token from your Docker Hub account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4863,7 +4937,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | Required. |
 | `size` | Max results | |
 | `from` | Offset | |
@@ -4877,6 +4951,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the npm Registry node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4896,7 +4971,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | CircleCI API token | Create a personal API token in CircleCI user settings. Project tokens are not supported by API v2. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `projectSlug` | Project slug | Required. VCS, organization, and repository, for example gh/acme/web. GitHub App projects use circleci as the VCS and project IDs. |
 | `branch` | Branch | |
 | `pipelineId` | Pipeline ID | Required. |
@@ -4910,6 +4985,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the CircleCI node from the palette and pick an operation in the node settings.
 - Get your circleci api token from your CircleCI account and paste it as the Circle-Token value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4929,7 +5005,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Buildkite API token | Create an API access token in Buildkite personal settings with read and build permissions. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `orgSlug` | Organization slug | Required. |
 | `page` | Page | |
 | `perPage` | Page size | |
@@ -4945,6 +5021,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Buildkite node from the palette and pick an operation in the node settings.
 - Get your buildkite api token from your Buildkite account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4965,7 +5042,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `grafanaUrl` | Grafana URL | Your Grafana base URL, for example https://acme.grafana.net or https://grafana.example.com. |
 | `token` | Grafana service account token | Create a service account token in Grafana administration with dashboard and data source read access. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | |
 | `dashboardUid` | Dashboard UID | Required. |
 
@@ -4976,6 +5053,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Grafana node from the palette and pick an operation in the node settings.
 - Get your grafana service account token from your Grafana account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -4996,7 +5074,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `datadogUrl` | Datadog API URL | Use https://api.datadoghq.eu for the EU region. |
 | `token` | Datadog API key | Datadog also needs an application key. Add DD-APPLICATION-KEY as a header in a saved HTTP connection and pick that connection here. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `groupStates` | Group states | Comma-separated states. |
 | `name` | Name filter | |
 | `start` | Start time | Unix seconds or ISO time. Datadog requires start and end. |
@@ -5010,6 +5088,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Datadog node from the palette and pick an operation in the node settings.
 - Get your datadog api key from your Datadog account and paste it as the DD-API-KEY value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5029,7 +5108,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | SonarCloud token | Generate a personal access token in SonarCloud account security settings. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `organization` | Organization key | Required. |
 | `query` | Search text | |
 | `componentKey` | Project or component key | Required. |
@@ -5043,6 +5122,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the SonarCloud node from the palette and pick an operation in the node settings.
 - Get your sonarcloud token from your SonarCloud account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5063,7 +5143,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `projectUrl` | Project URL | Your Supabase project URL, for example https://acme.supabase.co. Find it under Project Settings → Data API. The request adds /rest/v1 after this address. |
 | `token` | Supabase anon or service role key | Find the anon or service_role key under Project Settings → API. The key is sent in the apikey header. For user-scoped access, also add an Authorization: Bearer header through a saved HTTP connection. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `table` | Table | Required. Table or view name in the public schema. |
 | `select` | Columns | Comma-separated columns, for example id,name,email. Use * for all columns. |
 | `order` | Order by | PostgREST order syntax, for example created_at.desc. |
@@ -5078,6 +5158,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Supabase node from the palette and pick an operation in the node settings.
 - Get your supabase anon or service role key from your Supabase account and paste it as the apikey value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5098,7 +5179,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Google OAuth access token | Create an access token for a service account or OAuth flow with the Firebase/Firestore scope https://www.googleapis.com/auth/datastore. Tokens expire after about one hour. Stored in the workflow config; exports strip secrets. |
 | `projectId` | Google Cloud project ID | Required. The project ID that owns the Firestore database. Leave the database ID as (default) unless you use a named database. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `collection` | Collection | Required. Top-level collection name. |
 | `pageSize` | Page size | Maximum documents to return per page (1 to 300). |
 | `documentId` | Document ID | Required. The document ID inside the collection. |
@@ -5111,6 +5192,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Firebase Firestore node from the palette and pick an operation in the node settings.
 - Get your google oauth access token from your Firebase Firestore account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5131,7 +5213,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `restUrl` | Database REST URL | The REST URL from the Upstash console, for example https://us1-merry-cat-12345.upstash.io. Do not include a trailing slash. |
 | `token` | Upstash REST token | Copy the REST token from the database details page in the Upstash console. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `key` | Key | Required. |
 | `value` | Value | Required. A plain text value. Values are URL-encoded. |
 | `commands` | Commands (JSON) | A JSON array of Redis commands. Each command is an array with the command name first. |
@@ -5143,6 +5225,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Upstash Redis node from the palette and pick an operation in the node settings.
 - Get your upstash rest token from your Upstash Redis account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5163,7 +5246,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `indexUrl` | Index host URL | The index host from the Pinecone console, for example https://acme-index-abc123.svc.us-east1-gcp.pinecone.io. Use the index host, not the control plane API. |
 | `token` | Pinecone API key | Create an API key under API Keys in the Pinecone console. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `vector` | Query vector (JSON) | A JSON array of numbers for the query embedding. |
 | `topK` | Top matches | How many nearest matches to return. |
 | `namespace` | Namespace | Optional namespace to search inside. Leave blank for the default namespace. |
@@ -5177,6 +5260,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Pinecone node from the palette and pick an operation in the node settings.
 - Get your pinecone api key from your Pinecone account and paste it as the Api-Key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5197,7 +5281,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `clusterUrl` | Qdrant URL | Your Qdrant cluster URL, for example https://xyz.cloud.qdrant.io:6333 or http://localhost:6333. Leave blank to use http://localhost:6333. |
 | `token` | Qdrant API key | Create an API key in the Qdrant Cloud console. Local instances without auth can add a dummy key. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `collectionName` | Collection | Required. |
 | `points` | Points (JSON) | A JSON array of points. Each point needs an id and a vector array. |
 | `vector` | Query vector (JSON) | A JSON array of numbers for the query embedding. |
@@ -5210,6 +5294,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Qdrant node from the palette and pick an operation in the node settings.
 - Get your qdrant api key from your Qdrant account and paste it as the api-key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5230,7 +5315,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `clusterUrl` | Weaviate URL (with /v1) | Your Weaviate instance URL including /v1, for example https://xyz.weaviate.cloud/v1. For a local instance with no auth, leave this default and add any placeholder token. |
 | `token` | Weaviate API key | Use the API key from Weaviate Cloud, or any saved HTTP connection with an Authorization header for secured clusters. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `className` | Collection (class) name | Required. |
 | `properties` | Properties (JSON) | A JSON object with the property values for the new object. |
 | `id` | Object ID | Required. |
@@ -5242,6 +5327,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Weaviate node from the palette and pick an operation in the node settings.
 - Get your weaviate api key from your Weaviate account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5262,7 +5348,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `deploymentUrl` | Deployment URL | Your development or production deployment URL from the Convex dashboard, for example https://acoustic-panther-728.convex.cloud. Do not include /api. |
 | `token` | Convex Authorization value | Paste "Convex <deploy-key>" with a deploy key from Settings → URL & Deploy Key, or "Bearer <token>" with a user token from your auth provider. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `path` | Function path | Required. The Convex function path, for example messages:list. |
 | `args` | Arguments (JSON) | A JSON object with the function arguments. |
 
@@ -5273,6 +5359,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Convex node from the palette and pick an operation in the node settings.
 - Get your convex authorization value from your Convex account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5293,7 +5380,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `serverUrl` | Typesense URL | Your Typesense node URL, for example http://localhost:8108 or https://xyz.a1.typesense.net. Leave blank to use http://localhost:8108. |
 | `token` | Typesense API key | Use the admin API key or a search-only key from the Typesense cluster. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `collectionName` | Collection | Required. |
 | `q` | Search text | Required. Text to search for. Use * to match everything. |
 | `queryBy` | Search fields | Required. Comma-separated string fields to search. |
@@ -5309,6 +5396,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Typesense node from the palette and pick an operation in the node settings.
 - Get your typesense api key from your Typesense account and paste it as the X-TYPESENSE-API-KEY value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5329,7 +5417,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `serverUrl` | Server URL | Your Meilisearch URL, for example https://search.example.com. Leave blank for http://localhost:7700. |
 | `token` | Meilisearch API key | Use the master key or a search or write API key from Meilisearch. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Limit | Use 1 to 1000. |
 | `indexUid` | Index | Required. |
 | `query` | Search query | |
@@ -5343,6 +5431,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Meilisearch node from the palette and pick an operation in the node settings.
 - Get your meilisearch api key from your Meilisearch account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5364,7 +5453,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `serverUrl` | Server URL | Your ClickHouse HTTP URL, for example https://abc.clickhouse.cloud:8443. Leave blank for http://localhost:8123. |
 | `username` | Username | |
 | `password` | Password | Optional. The password is sent as a query parameter for the HTTP API. Prefer connections with a saved header on shared servers. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `selectSql` | SQL query | Required. |
 | `commandSql` | SQL command | Required. |
 
@@ -5375,6 +5464,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the ClickHouse node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5395,7 +5485,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `directusUrl` | Directus URL | Your Directus server URL, for example https://cms.example.com. Leave blank for http://localhost:8055. |
 | `token` | Directus static token | Create a static token for a Directus user or role with access to the collection. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `collection` | Collection | Required. |
 | `limit` | Limit | |
 | `sort` | Sort | |
@@ -5409,6 +5499,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Directus node from the palette and pick an operation in the node settings.
 - Get your directus static token from your Directus account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5430,7 +5521,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `esUrl` | Elasticsearch URL | Your Elasticsearch or Elastic Cloud URL, for example https://abc.es.us-east-1.aws.found.io:9243. Leave blank for http://localhost:9200. |
 | `username` | Username | Use your Elasticsearch username and password, or the API key as the password. |
 | `password` | Password | Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `index` | Index | Required. |
 | `query` | Query (JSON) | |
 | `docId` | Document ID | Required. |
@@ -5443,6 +5534,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Elasticsearch node from the palette and pick an operation in the node settings.
 - Enter your username and password from your Elasticsearch account, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5463,7 +5555,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `baserowUrl` | Baserow URL | Use https://api.baserow.io for Baserow Cloud, or your own server URL. Leave blank for https://api.baserow.io. |
 | `token` | Baserow token header | Baserow database tokens use the header value "Token YOUR_TOKEN". Paste the whole value, including Token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `tableId` | Table ID | Required. |
 | `page` | Page | |
 | `size` | Page size | |
@@ -5478,6 +5570,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Baserow node from the palette and pick an operation in the node settings.
 - Get your baserow token header from your Baserow account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5498,7 +5591,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `ncUrl` | NocoDB URL | Use https://app.nocodb.com for NocoDB Cloud, or your self-hosted URL. Leave blank for https://app.nocodb.com. |
 | `token` | NocoDB API token | Create an API token in NocoDB account settings. The v2 REST API is used here. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `tableId` | Table ID | Required. |
 | `limit` | Limit | |
 | `offset` | Offset | |
@@ -5512,6 +5605,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the NocoDB node from the palette and pick an operation in the node settings.
 - Get your nocodb api token from your NocoDB account and paste it as the xc-token value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5533,7 +5627,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `couchUrl` | CouchDB URL | Your CouchDB URL, for example https://db.example.com. Leave blank for http://localhost:5984. |
 | `username` | Username | Use a CouchDB admin or database user and password. |
 | `password` | Password | Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `db` | Database | Required. |
 | `limit` | Limit | |
 | `docId` | Document ID | Required. |
@@ -5546,6 +5640,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the CouchDB node from the palette and pick an operation in the node settings.
 - Enter your username and password from your CouchDB account, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5566,7 +5661,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Google OAuth access token | Use a Google OAuth 2.0 access token with the BigQuery scope. Stored in the workflow config; exports strip secrets. |
 | `projectId` | Project ID | Required. Your Google Cloud project ID. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `sql` | SQL query | Required. |
 | `datasetId` | Dataset ID | Required. |
 | `tableId` | Table ID | Required. |
@@ -5579,6 +5674,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Google BigQuery node from the palette and pick an operation in the node settings.
 - Get your google oauth access token from your Google BigQuery account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5598,7 +5694,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Bluesky access token | Create an app password in Bluesky settings and exchange it for an access token with com.atproto.server.createSession, or paste a session access JWT here. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `actor` | Actor handle or DID | Required. |
 | `limit` | Posts to return | Use 1 to 100. |
 | `repo` | Your handle or DID | Required. |
@@ -5611,6 +5707,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Bluesky node from the palette and pick an operation in the node settings.
 - Get your bluesky access token from your Bluesky account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5631,7 +5728,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `instanceUrl` | Instance URL | Your Mastodon server URL, for example https://mastodon.social. Leave blank to use mastodon.social. |
 | `token` | Mastodon access token | Create an application in Preferences → Development on your Mastodon instance and use its access token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `status` | Status text | Required. |
 | `visibility` | Visibility | |
 | `limit` | Posts to return | Use 1 to 40. |
@@ -5645,6 +5742,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Mastodon node from the palette and pick an operation in the node settings.
 - Get your mastodon access token from your Mastodon account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5664,7 +5762,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Reddit OAuth access token | Create a Reddit app at reddit.com/prefs/apps and get an OAuth access token with the read scope through the authorization code flow. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `subreddit` | Subreddit | Required. Name without r/. |
 | `limit` | Posts to return | Use 1 to 100. |
 | `query` | Search text | Required. |
@@ -5676,6 +5774,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Reddit node from the palette and pick an operation in the node settings.
 - Get your reddit oauth access token from your Reddit account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5695,7 +5794,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | X API token | Create an app in the X developer portal. Read operations accept an app-only bearer token; posting needs a user-context OAuth 2.0 token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `username` | Username | Required. Handle without the @ sign. |
 | `query` | Search query | Required. |
 | `maxResults` | Max results | Use 10 to 100. |
@@ -5708,6 +5807,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the X (Twitter) node from the palette and pick an operation in the node settings.
 - Get your x api token from your X (Twitter) account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5727,7 +5827,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | YouTube API key | Required. Create an API key in Google Cloud Console and enable the YouTube Data API v3. The key is sent as the key query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | Required. |
 | `maxResults` | Max results | Use 1 to 50. |
 | `videoId` | Video ID | Required. Comma-separated video IDs are allowed. |
@@ -5740,6 +5840,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the YouTube node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5759,7 +5860,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Client ID | Twitch also needs an Authorization: Bearer <app access token> header. Save both headers in a Connections HTTP header connection and pick it here, or put the Authorization header in that connection. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `userLogin` | Streamer login | Channel login, for example twitch. Leave blank for top streams. |
 | `first` | Streams to return | Use 1 to 100. |
 | `logins` | User logins | Required. One or more comma-separated logins. |
@@ -5771,6 +5872,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Twitch node from the palette and pick an operation in the node settings.
 - Get your client id from your Twitch account and paste it as the Client-Id value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5790,7 +5892,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Spotify access token | Create an app in the Spotify Developer Dashboard and get a user access token with the needed scopes through the authorization code flow. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | Required. |
 | `type` | Result type | |
 | `limit` | Results per type | Use 1 to 50. |
@@ -5803,6 +5905,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Spotify node from the palette and pick an operation in the node settings.
 - Get your spotify access token from your Spotify account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5822,7 +5925,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | DEV API key | Create an API key in dev.to Settings → Extensions → DEV Community API Keys. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `tag` | Tag | For example webdev or automation. |
 | `username` | Author username | Leave blank for all authors. |
 | `perPage` | Articles to return | Use 1 to 1000. |
@@ -5838,6 +5941,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the DEV Community node from the palette and pick an operation in the node settings.
 - Get your dev api key from your DEV Community account and paste it as the api-key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5857,7 +5961,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | TMDB API key | Create a free key at themoviedb.org under Settings → API. It is sent as the api_key query parameter on v3 requests. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search query | Required. |
 | `page` | Page | Page of results to return. |
 | `movieId` | Movie ID | Required. |
@@ -5869,6 +5973,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the TMDB node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5888,7 +5993,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | OMDb API key | Get a free key at omdbapi.com/apikey.aspx. It is sent as the apikey query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Title to search | Required. |
 | `type` | Type | Leave blank to search every title type. |
 | `page` | Page | Page of results to return. |
@@ -5902,6 +6007,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the OMDb node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5920,7 +6026,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | Required. |
 | `limit` | Results to return | Use 1 to 100. |
 | `workId` | Work ID | Required. |
@@ -5933,6 +6039,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Open Library node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5952,7 +6059,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `language` | Language code | Two-letter Wikipedia language code, for example en, es, fr, or de. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `title` | Page title | Required. |
 | `query` | Search text | Required. |
 | `limit` | Results to return | Use 1 to 50. |
@@ -5964,6 +6071,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Wikipedia node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -5987,7 +6095,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `order` | Order | |
 | `sort` | Sort by | Relevance applies to search; other sites and endpoints accept activity, creation, or votes. |
 | `tagged` | Tagged with | Optional. Semicolon-separated tags. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | Required. |
 
 **Output.** main: the Stack Exchange API response as one item, or one item per record for list operations, with _http.statusCode.
@@ -5997,6 +6105,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Stack Exchange node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6016,7 +6125,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Google Books API key | Optional API key from Google Cloud Console. It is sent as the key query parameter to raise rate limits. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | Required. |
 | `maxResults` | Max results | Use 1 to 40. |
 | `volumeId` | Volume ID | Required. |
@@ -6028,6 +6137,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Google Books node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6047,7 +6157,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | NewsAPI key | Create a free key at newsapi.org. It is sent in the X-Api-Key header. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search query | |
 | `category` | Category | Pick one category, or leave blank when you use a search query or country. |
 | `country` | Country code | Two-letter country code such as us, gb, or de. |
@@ -6063,6 +6173,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the NewsAPI node from the palette and pick an operation in the node settings.
 - Get your newsapi key from your NewsAPI account and paste it as the X-Api-Key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6083,7 +6194,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | OpenWeatherMap API key | Create a free key at openweathermap.org. It is sent as the appid query parameter. |
 | `units` | Units | Metric uses Celsius, imperial uses Fahrenheit, standard uses Kelvin. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `city` | City | Required. City name, optionally with a country code. |
 | `count` | Three-hour steps | Use 1 to 40 steps. Each step covers three hours. |
 | `latitude` | Latitude | Required. |
@@ -6096,6 +6207,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the OpenWeatherMap node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6115,7 +6227,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | OpenAI API key | Create a key at platform.openai.com/api-keys. Stored in the workflow config; exports strip secrets. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `model` | Model | Required. |
 | `messages` | Messages (JSON) | Required. A JSON array of chat messages with role and content. |
 | `temperature` | Temperature | |
@@ -6129,6 +6241,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the OpenAI API node from the palette and pick an operation in the node settings.
 - Get your openai api key from your OpenAI API account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6148,7 +6261,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Anthropic API key | Create a key in the Claude Console. Stored in the workflow config; exports strip secrets. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `model` | Model | Required. |
 | `maxTokens` | Max tokens | |
 | `system` | System prompt | Optional role and rules sent before the messages. |
@@ -6162,6 +6275,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Anthropic Claude node from the palette and pick an operation in the node settings.
 - Get your anthropic api key from your Anthropic Claude account and paste it as the x-api-key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6181,7 +6295,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Gemini API key | Required. Create a key in Google AI Studio. Sent as the key query parameter and kept in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `model` | Model | Required. |
 | `prompt` | Prompt | Required. |
 | `temperature` | Temperature | |
@@ -6195,6 +6309,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Google Gemini node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6214,7 +6329,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Mistral API key | Create a key in the Mistral console. Stored in the workflow config; exports strip secrets. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `model` | Model | Required. |
 | `messages` | Messages (JSON) | Required. |
 | `temperature` | Temperature | |
@@ -6228,6 +6343,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Mistral AI node from the palette and pick an operation in the node settings.
 - Get your mistral api key from your Mistral AI account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6247,7 +6363,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Cohere API key | Create a key in the Cohere dashboard. Stored in the workflow config; exports strip secrets. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `model` | Model | Required. |
 | `messages` | Messages (JSON) | Required. |
 | `maxTokens` | Max tokens | |
@@ -6263,6 +6379,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Cohere node from the palette and pick an operation in the node settings.
 - Get your cohere api key from your Cohere account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6282,7 +6399,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Groq API key | Create a key in the Groq console. Stored in the workflow config; exports strip secrets. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `model` | Model | Required. |
 | `messages` | Messages (JSON) | Required. |
 | `temperature` | Temperature | |
@@ -6294,6 +6411,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Groq node from the palette and pick an operation in the node settings.
 - Get your groq api key from your Groq account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6313,7 +6431,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Perplexity API key | Create a key in the Perplexity API portal. Stored in the workflow config; exports strip secrets. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `model` | Model | Required. |
 | `messages` | Messages (JSON) | Required. |
 | `temperature` | Temperature | |
@@ -6325,6 +6443,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Perplexity node from the palette and pick an operation in the node settings.
 - Get your perplexity api key from your Perplexity account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6344,7 +6463,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | OpenRouter API key | Create a key at openrouter.ai/keys. Stored in the workflow config; exports strip secrets. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `model` | Model | Required. Use a model id from openrouter.ai/models, such as openrouter/free. |
 | `messages` | Messages (JSON) | Required. |
 | `temperature` | Temperature | |
@@ -6356,6 +6475,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the OpenRouter node from the palette and pick an operation in the node settings.
 - Get your openrouter api key from your OpenRouter account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6375,7 +6495,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Replicate API token | Create a token at replicate.com/account/api-tokens. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `version` | Model version | Required. Version ID from the model page, or owner/name if the model accepts it. |
 | `input` | Input (JSON) | Model inputs as a JSON object. Each model has its own input fields. |
 | `predictionId` | Prediction ID | Required. |
@@ -6387,6 +6507,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Replicate node from the palette and pick an operation in the node settings.
 - Get your replicate api token from your Replicate account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6405,7 +6526,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search | |
 | `limit` | Max results | |
 
@@ -6416,6 +6537,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Hugging Face Hub node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6435,7 +6557,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | ElevenLabs API key | Create an API key in your ElevenLabs profile settings. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `voiceId` | Voice ID | Required. Pick a voice ID from List voices. The default is the Rachel voice. |
 | `text` | Text to speak | Required. Use {{ $json.field }} to speak values from earlier steps. |
 | `modelId` | Model ID | Model used for speech generation, for example eleven_multilingual_v2 or eleven_turbo_v2_5. |
@@ -6447,6 +6569,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the ElevenLabs node from the palette and pick an operation in the node settings.
 - Get your elevenlabs api key from your ElevenLabs account and paste it as the xi-api-key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6466,7 +6589,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Deepgram API key | Create an API key in the Deepgram console under API Keys. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `projectId` | Project ID | Required. |
 | `url` | Audio URL | Required. A public link to an audio file Deepgram can download. |
 | `model` | Model | Deepgram speech model name, for example nova-2 or nova-3. |
@@ -6478,6 +6601,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Deepgram node from the palette and pick an operation in the node settings.
 - Get your deepgram api key from your Deepgram account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6498,7 +6622,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `apiUrl` | API URL | Free keys use https://api-free.deepl.com/v2. DeepL API Pro keys use https://api.deepl.com/v2. |
 | `token` | DeepL API key | Find your authentication key in your DeepL account. Free keys end with :fx. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `text` | Text to translate | Required. |
 | `targetLang` | Target language | Language code such as EN, ES, DE, FR, or JA. See List languages for codes. |
 | `sourceLang` | Source language (optional) | Leave blank to let DeepL detect the source language. |
@@ -6511,6 +6635,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the DeepL node from the palette and pick an operation in the node settings.
 - Get your deepl api key from your DeepL account and paste it as the DeepL-Auth-Key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6530,7 +6655,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Together AI API key | Create an API key in your Together AI account settings. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `model` | Model | Use a chat model from the Together AI model list. |
 | `messages` | Messages (JSON) | Required. |
 | `maxTokens` | Max tokens | |
@@ -6544,6 +6669,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Together AI node from the palette and pick an operation in the node settings.
 - Get your together ai api key from your Together AI account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6563,7 +6689,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Fireworks API key | Create an API key at fireworks.ai/account/settings/api-keys. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `model` | Model | Model path from the Fireworks model library, for example accounts/fireworks/models/… |
 | `messages` | Messages (JSON) | Required. |
 | `maxTokens` | Max tokens | |
@@ -6575,6 +6701,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Fireworks AI node from the palette and pick an operation in the node settings.
 - Get your fireworks api key from your Fireworks AI account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6594,7 +6721,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | DeepInfra API token | Create an API token in the DeepInfra dashboard. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `model` | Model | Model name from the DeepInfra model catalog. |
 | `messages` | Messages (JSON) | Required. |
 | `maxTokens` | Max tokens | |
@@ -6606,6 +6733,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the DeepInfra node from the palette and pick an operation in the node settings.
 - Get your deepinfra api token from your DeepInfra account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6625,7 +6753,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Google Maps API key | Required. Create an API key in Google Cloud Console and enable the Geocoding, Directions, and Elevation APIs. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `address` | Address | Required. Street address or place name to look up. Use {{ $json.field }} to use item data. |
 | `origin` | Start | Required. Address or latitude,longitude of the start point. |
 | `destination` | End | Required. Address or latitude,longitude of the end point. |
@@ -6638,6 +6766,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Google Maps node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6657,7 +6786,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Mapbox access token | Copy an access token from account.mapbox.com. A public token with geocoding and directions scopes is enough for most operations. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `searchText` | Search text | Required. |
 | `limit` | Max results | |
 | `longitude` | Longitude | Required. |
@@ -6674,6 +6803,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Mapbox node from the palette and pick an operation in the node settings.
 - Get your mapbox access token from your Mapbox account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6692,7 +6822,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | Required. |
 | `limit` | Max results | |
 | `latitude` | Latitude | Required. |
@@ -6706,6 +6836,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the OpenStreetMap Nominatim node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6725,7 +6856,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | IPinfo token | Copy your token from ipinfo.io/dashboard/token. The free plan includes a monthly lookup limit. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `ip` | IP address | Required. |
 | `ips` | IP list (JSON array) | Required. A JSON array of IP addresses. The legacy /batch endpoint accepts up to 1,000 entries per request. |
 
@@ -6736,6 +6867,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the IPinfo node from the palette and pick an operation in the node settings.
 - Get your ipinfo token from your IPinfo account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6755,7 +6887,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Geoapify API key | Required. Create a free API key at myprojects.geoapify.com. Add the Geocoding, Places, and Routing APIs to the project. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Address or place | Required. |
 | `limit` | Max results | |
 | `categories` | Categories | Required. Comma-separated Geoapify categories, for example catering.restaurant, accommodation.hotel. |
@@ -6770,6 +6902,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Geoapify node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6788,7 +6921,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `fields` | Fields | Comma-separated field names. Leave blank for every field. |
 | `name` | Country name | Required. |
 | `code` | Country code | Required. Two or three letter country code, for example FR or FRA. |
@@ -6800,6 +6933,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the REST Countries node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6819,7 +6953,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | OpenRouteService API key | The key goes in the Authorization header as-is, with no "Bearer" prefix. Create a free key at openrouteservice.org. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `profile` | Profile | |
 | `coordinates` | Coordinates (JSON array) | Required. List of [longitude, latitude] pairs, in travel order. |
 | `query` | Search text | Required. |
@@ -6834,6 +6968,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the OpenRouteService node from the palette and pick an operation in the node settings.
 - Get your openrouteservice api key from your OpenRouteService account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6852,7 +6987,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `latitude` | Latitude | Required. |
 | `longitude` | Longitude | Required. |
 | `date` | Date | Date in YYYY-MM-DD form. Leave blank for today (UTC). |
@@ -6865,6 +7000,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Sunrise Sunset node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6884,7 +7020,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | API key | Required. Create a free key in the WeatherAPI.com dashboard. The key is sent as the key query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `location` | Location | Required. City, coordinates, or ZIP code. |
 | `days` | Days | Use 1 to 10 days on most plans. |
 | `query` | Search text | Required. |
@@ -6896,6 +7032,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the WeatherAPI node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6915,7 +7052,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | API key | Required. Create a free key in the Visual Crossing account page. The key is sent as the key query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `location` | Location | Required. City, address, or latitude,longitude. |
 | `unitGroup` | Units | metric, us, uk, or base. |
 | `include` | Include | Optional extra data, such as current or hours. |
@@ -6929,6 +7066,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Visual Crossing Weather node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6948,7 +7086,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | API key | Required. Create a free AirNow API key at docs.airnowapi.org. It is sent as the API_KEY query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `zipCode` | ZIP code | Required. |
 | `distance` | Radius in miles | |
 | `latitude` | Latitude | Required. |
@@ -6961,6 +7099,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the AirNow node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -6980,7 +7119,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | NASA API key | Required. Use DEMO_KEY for quick tests, or get a free key at api.nasa.gov. The key is sent as api_key. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `date` | Date | Optional YYYY-MM-DD. Leave blank for today. |
 | `rover` | Rover | Required. curiosity, opportunity, spirit, or perseverance. |
 | `sol` | Sol (Mars day) | Use 1000 for the latest available photos on most rovers. |
@@ -6995,6 +7134,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the NASA Open APIs node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7013,7 +7153,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `startTime` | Start time | Optional ISO date or date and time. |
 | `endTime` | End time | Optional ISO date or date and time. |
 | `minMagnitude` | Minimum magnitude | |
@@ -7026,6 +7166,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the USGS Earthquakes node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7044,7 +7185,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `from` | From time | Required. Use an ISO time ending in Z. |
 
 **Output.** main: the UK Carbon Intensity API response as one item, or one item per record for list operations, with _http.statusCode.
@@ -7054,6 +7195,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the UK Carbon Intensity node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7073,7 +7215,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | API key | Required. Create a free API key in the IQAir AirVisual dashboard. It is sent as the key query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `city` | City | Optional city name. Leave blank to use the IP location. |
 | `state` | State | Optional state name. |
 | `country` | Country | Optional country name. |
@@ -7085,6 +7227,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the IQAir node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7104,7 +7247,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | API key | Required. Create an API key in the Tomorrow.io developer console. It is sent as the apikey query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `location` | Location | Required. Use latitude,longitude or a place name. |
 | `units` | Units | metric or imperial. |
 | `timesteps` | Timesteps | hourly: 1h, 1d, or a comma-separated list. |
@@ -7116,6 +7259,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Tomorrow.io node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7134,7 +7278,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `searchTerm` | Search term | Words to find in titles and abstracts. Leave blank to list the latest documents. |
 | `perPage` | Results per page | Use 1 to 100. |
 | `page` | Page | Page number, starting at 1. |
@@ -7146,6 +7290,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Federal Register node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7165,7 +7310,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | API key | Required. Get a free api.data.gov key at open.gsa.gov/api/regulationsgov. DEMO_KEY works for quick tests with low limits. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `searchTerm` | Search term | Words to search for in documents. |
 | `agencyId` | Agency code | Optional agency acronym. |
 | `pageSize` | Results per page | Use 5 to 250. |
@@ -7178,6 +7323,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Regulations.gov node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7196,7 +7342,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `country` | Country code | ISO 3166-1 alpha-3 code, for example USA or KEN. |
 | `indicator` | Indicator code | For example NY.GDP.MKTP.CD for GDP in current US dollars. |
 | `date` | Date range | Year or range, for example 2020 or 2015:2023. |
@@ -7209,6 +7355,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the World Bank node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7227,7 +7374,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `lat` | Latitude | Latitude of the point to search around. |
 | `lng` | Longitude | Longitude of the point to search around. |
 | `date` | Month | Optional year and month in YYYY-MM form. Leave blank for the latest data. |
@@ -7240,6 +7387,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the UK Police Data node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7259,7 +7407,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | API key | Optional for small use. Get a free key at api.census.gov/data/key_signup.html for higher limits. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `acsGet` | Variables | Comma-separated variable names, for example NAME,B01003_001E for total population. |
 | `acsFor` | For geography | Census geography filter, for example state:* or county:*. |
 | `decGet` | Variables | Comma-separated variable names, for example NAME,P1_001N for total population. |
@@ -7272,6 +7420,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the US Census node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7291,7 +7440,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | API key | Required. Get a free key at api.congress.gov. DEMO_KEY works for quick tests with low limits. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Results per page | Use 1 to 250. |
 | `offset` | Offset | Number of records to skip for pagination. |
 | `congress` | Congress | Congress number, for example 118. |
@@ -7305,6 +7454,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Congress.gov node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7324,7 +7474,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | API key | DEMO_KEY works for quick tests with low limits. Get a free key at api.data.gov for regular use. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `name` | Candidate name | Optional name to search for. |
 | `perPage` | Results per page | |
 | `committeeId` | Committee ID | Optional FEC committee id to filter filings. |
@@ -7336,6 +7486,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the OpenFEC node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7354,7 +7505,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search query | Keywords, quoted phrases, or GDELT operators such as theme: or domain:. |
 | `maxRecords` | Max records | Use 1 to 250. |
 | `timespan` | Time span | Relative window, for example 24h, 7d, or 3m. |
@@ -7367,6 +7518,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the GDELT node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7386,7 +7538,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Twelve Data API key | Required. Create a free API key in the Twelve Data dashboard. The key is sent as the apikey query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `symbol` | Symbol | Required. Ticker symbol, for example AAPL or EUR/USD. |
 | `interval` | Interval | Use 1min, 5min, 1h, 1day, 1week, or 1month. |
 | `outputSize` | Bars to return | Use 1 to 5000. |
@@ -7399,6 +7551,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Twelve Data node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7418,7 +7571,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Marketstack access key | Required. Create an access key in the Marketstack dashboard. The key is sent as the access_key query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `symbols` | Symbols | Comma-separated ticker symbols. |
 | `limit` | Max results | Use 1 to 1000. |
 | `search` | Search | Optional name or symbol filter. |
@@ -7431,6 +7584,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Marketstack node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7450,7 +7604,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Polygon API key | Required. Create an API key in the Polygon.io dashboard. The key is sent as the apiKey query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `ticker` | Ticker | Required. |
 | `adjusted` | Adjusted | Set to false for unadjusted prices. |
 | `limit` | Max articles | Use 1 to 1000. |
@@ -7463,6 +7617,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Polygon.io node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7482,7 +7637,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | ExchangeRate-API key | Required. Create a free API key at exchangerate-api.com. The key is part of the request path. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `base` | Base currency | Required. Three-letter currency code. |
 | `from` | From currency | Required. |
 | `to` | To currency | Required. |
@@ -7498,6 +7653,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the ExchangeRate-API node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7517,7 +7673,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | CurrencyAPI key | Required. Create a free API key in the CurrencyAPI dashboard. The key is sent as the apikey query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `baseCurrency` | Base currency | Three-letter code. Leave blank to use USD. |
 | `date` | Date | Required. Use YYYY-MM-DD. |
 
@@ -7528,6 +7684,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the CurrencyAPI node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7547,7 +7704,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Open Exchange Rates app ID | Required. Create a free app ID at openexchangerates.org. The app ID is sent as the app_id query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `base` | Base currency | Free plans only support USD as the base. |
 | `symbols` | Symbols | Optional comma-separated currency codes. |
 | `date` | Date | Required. Use YYYY-MM-DD. |
@@ -7559,6 +7716,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Open Exchange Rates node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7578,7 +7736,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | FRED API key | Required. Create a free API key at fred.stlouisfed.org. The key is sent as the api_key query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `seriesId` | Series ID | Required. For example GDP, CPIAUCSL, or UNRATE. |
 | `limit` | Max observations | Use 1 to 100000. |
 | `sortOrder` | Sort order | Use asc or desc. |
@@ -7591,6 +7749,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the FRED node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7609,7 +7768,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `year` | Year | Required. |
 | `countryCode` | Country code | Required. Two-letter ISO country code, for example US or DE. |
 
@@ -7620,6 +7779,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Nager.Date node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7638,7 +7798,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `boardToken` | Board token | Required. The board token is the last part of the Greenhouse job board URL, for example acme in boards.greenhouse.io/acme. |
 | `content` | Include job descriptions | Adds each job description, departments, and offices to the list. |
 | `jobId` | Job ID | Required. |
@@ -7650,6 +7810,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Greenhouse node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7668,7 +7829,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `company` | Company site name | Required. The site name is the first part of the Lever job board URL, for example acme in jobs.lever.co/acme. EU accounts use the same path on api.eu.lever.co. |
 | `limit` | Limit | |
 | `skip` | Skip | |
@@ -7681,6 +7842,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Lever node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7701,7 +7863,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Workable access token | Create an API access token in Workable under Settings → Integrations → API and paste it here. The token needs the jobs read scope. Stored in the workflow config; exports strip secrets. |
 | `subdomain` | Account subdomain | Required. The part before .workable.com in your Workable address, for example acme for acme.workable.com. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `state` | Job state | Filter by job state: draft, published, closed, or archived. Leave blank to return all states. |
 | `limit` | Limit | Use 1 to 100. |
 | `shortcode` | Job shortcode | Required. |
@@ -7714,6 +7876,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Workable node from the palette and pick an operation in the node settings.
 - Get your workable access token from your Workable account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7733,7 +7896,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Recruitee API token | Create a personal API token in Recruitee under Company settings → API tokens and paste it here. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `companyId` | Company ID or subdomain | Required. Your Recruitee company ID or the company subdomain from your Recruitee address. |
 | `offerId` | Offer ID | Required. |
 | `limit` | Limit | |
@@ -7746,6 +7909,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Recruitee node from the palette and pick an operation in the node settings.
 - Get your recruitee api token from your Recruitee account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7767,7 +7931,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `companyUrl` | Company URL | Your BambooHR company URL, for example https://acme.bamboohr.com. |
 | `username` | API key | BambooHR uses HTTP Basic auth with an API key as the username and any password, usually x. Create a key in BambooHR under Account → API Keys. |
 | `password` | Password | Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `employeeId` | Employee ID | Required. |
 | `start` | Start date | Required. Format YYYY-MM-DD. Requests whose end date falls on or after this day are returned. |
 | `end` | End date | Required. Format YYYY-MM-DD. Requests whose start date falls on or before this day are returned. |
@@ -7779,6 +7943,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the BambooHR node from the palette and pick an operation in the node settings.
 - Enter your api key and password from your BambooHR account, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7798,7 +7963,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Personio access token | Request a token from POST https://api.personio.de/v1/auth with your client_id and client_secret, or from the v2 token endpoint. Tokens last 24 hours; paste a current token here or use a saved HTTP connection. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Limit | Use 1 to 200. |
 | `offset` | Offset | |
 | `startDate` | Start date | Required. Format YYYY-MM-DD. |
@@ -7811,6 +7976,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Personio node from the palette and pick an operation in the node settings.
 - Get your personio access token from your Personio account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7831,7 +7997,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `apiBase` | API base URL | Includes the Factorial API version date in the path, for example https://api.factorialhr.com/api/2026-10-01. Update it when Factorial retires the version. |
 | `token` | Factorial API key | Create an API key in Factorial under Settings → Integrations and paste it here. For OAuth2, pick a saved HTTP connection with Authorization: Bearer <token> instead. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Limit | |
 | `page` | Page | |
 | `onlyActive` | Only active employees | |
@@ -7844,6 +8010,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Factorial node from the palette and pick an operation in the node settings.
 - Get your factorial api key from your Factorial account and paste it as the x-api-key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7862,7 +8029,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `companyIdentifier` | Company identifier | Required. The company identifier from the careers URL, for example acme in jobs.smartrecruiters.com/acme. |
 | `query` | Search text (optional) | |
 | `limit` | Limit | Use 1 to 100. |
@@ -7878,6 +8045,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the SmartRecruiters node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7898,7 +8066,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `baseUrl` | DocuSign API base URL | Use https://demo.docusign.net/restapi for the developer sandbox, or your production account base URL such as https://na4.docusign.net/restapi. |
 | `token` | DocuSign access token | Get an OAuth access token with the eSignature scopes (signature, envelope_read) from your DocuSign app and copy it here. Tokens expire after about 8 hours. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `accountId` | Account ID | Required. Find it in DocuSign Admin under Account → API and Keys. |
 | `status` | Status | |
 | `fromDate` | From date | Optional ISO 8601 start date. |
@@ -7914,6 +8082,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the DocuSign node from the palette and pick an operation in the node settings.
 - Get your docusign access token from your DocuSign account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7933,7 +8102,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Dropbox Sign access token | Create an API key in Dropbox Sign under Settings → API, or get an OAuth access token. This node sends the value as a Bearer token, so use an OAuth access token or add the API key through a saved HTTP connection (Basic API_KEY: format). Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `page` | Page | |
 | `pageSize` | Page size | |
 | `signatureRequestId` | Signature request ID | Required. |
@@ -7945,6 +8114,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Dropbox Sign node from the palette and pick an operation in the node settings.
 - Get your dropbox sign access token from your Dropbox Sign account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7964,7 +8134,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | PandaDoc API key | Create an API key in PandaDoc under Settings → API & Integrations. Enter "API-Key " (with the space) then your key. OAuth users can enter "Bearer <access_token>" instead. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `status` | Status | |
 | `query` | Search text | |
 | `count` | Max results | |
@@ -7977,6 +8147,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the PandaDoc node from the palette and pick an operation in the node settings.
 - Get your pandadoc api key from your PandaDoc account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -7996,7 +8167,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | SignNow access token or API key | Copy an API key or an OAuth access token from your SignNow API dashboard and paste it here. The node sends it as a Bearer token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Max documents | |
 | `offset` | Offset | |
 | `documentId` | Document ID | Required. |
@@ -8012,6 +8183,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the SignNow node from the palette and pick an operation in the node settings.
 - Get your signnow access token or api key from your SignNow account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8031,7 +8203,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Box access token | Create a Box app in the Box Developer Console and get an OAuth access token or a developer token. Paste the token here; the node sends it as a Bearer token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `folderId` | Folder ID | Use 0 for the root folder, or copy a folder ID from its Box URL. |
 | `limit` | Max items | |
 | `fileId` | File ID | Required. |
@@ -8044,6 +8216,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Box node from the palette and pick an operation in the node settings.
 - Get your box access token from your Box account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8064,7 +8237,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `egnyteUrl` | Egnyte domain URL | Your Egnyte domain URL, for example https://acme.egnyte.com. |
 | `token` | Egnyte access token | Create an app in the Egnyte Developer Portal and get an OAuth access token with the file and user scopes you need. Token lifetime can be up to 30 days. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | Required. |
 | `offset` | Offset | |
 | `count` | Max results | |
@@ -8076,6 +8249,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Egnyte node from the palette and pick an operation in the node settings.
 - Get your egnyte access token from your Egnyte account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8095,7 +8269,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | PDFMonkey API secret key | Copy the secret API key from the API Key page in your PDFMonkey dashboard. The node sends it as a Bearer token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `page` | Page | |
 | `documentId` | Document ID | Required. The document card UUID from List documents. |
 
@@ -8106,6 +8280,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the PDFMonkey node from the palette and pick an operation in the node settings.
 - Get your pdfmonkey api secret key from your PDFMonkey account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8126,7 +8301,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `serverUrl` | DocuSeal API URL | Use https://api.docuseal.com (global), https://api.docuseal.eu (EU), or your self-hosted DocuSeal URL. |
 | `token` | DocuSeal API key | Copy the API key from the DocuSeal Console → API page. The node sends it in the X-Auth-Token header. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | |
 | `status` | Status | |
 | `templateId` | Template ID | Required. The numeric template ID from List templates. |
@@ -8140,6 +8315,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the DocuSeal node from the palette and pick an operation in the node settings.
 - Get your docuseal api key from your DocuSeal account and paste it as the X-Auth-Token value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8160,7 +8336,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `canvasUrl` | Canvas URL | Your Canvas address, for example https://school.instructure.com. Leave blank to use the placeholder (requests fail until it matches your school). |
 | `token` | Canvas access token | Create an access token in Canvas under Account → Settings → New Access Token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `perPage` | Courses per page | |
 | `courseId` | Course ID | Required. |
 
@@ -8171,6 +8347,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Canvas LMS node from the palette and pick an operation in the node settings.
 - Get your canvas access token from your Canvas LMS account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8190,7 +8367,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Google access token | Get an OAuth access token with the Classroom scopes (classroom.courses.readonly, classroom.rosters.readonly, classroom.coursework.me.readonly). Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `pageSize` | Courses per page | |
 | `courseStates` | Course state | |
 | `courseId` | Course ID | Required. |
@@ -8202,6 +8379,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Google Classroom node from the palette and pick an operation in the node settings.
 - Get your google access token from your Google Classroom account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8222,7 +8400,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `moodleUrl` | Moodle URL | Your Moodle site address, for example https://learn.example.com. Leave blank to use the placeholder. |
 | `token` | Moodle web service token | Required. Create a token in Moodle under Site administration → Plugins → Web services → Manage tokens. Enable the REST protocol and the functions you use. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `courseId` | Course ID | Required. |
 
 **Output.** main: the Moodle API response as one item, or one item per record for list operations, with _http.statusCode.
@@ -8232,6 +8410,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Moodle node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8250,7 +8429,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `amount` | Number of questions | |
 | `difficulty` | Difficulty | |
 | `type` | Question type | |
@@ -8262,6 +8441,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Open Trivia DB node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8280,7 +8460,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `language` | Language code | Required. |
 | `word` | Word | Required. |
 
@@ -8291,6 +8471,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Free Dictionary node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8309,7 +8490,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `tags` | Tag (optional) | |
 | `author` | Author (optional) | |
 | `limit` | Number of quotes | |
@@ -8321,6 +8502,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Quotable node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8339,7 +8521,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 
 **Output.** main: the ZenQuotes API response as one item, or one item per record for list operations, with _http.statusCode.
 
@@ -8348,6 +8530,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the ZenQuotes node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8366,7 +8549,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `author` | Author | Required. |
 | `title` | Title | Required. |
 
@@ -8377,6 +8560,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the PoetryDB node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8396,7 +8580,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | VirusTotal API key | Create a free API key in your VirusTotal profile under API key. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `hash` | File hash | Required. MD5, SHA-1, or SHA-256 hash of the file. |
 | `urlId` | URL identifier | Required. The URL-safe base64 encoding of the URL, without padding. |
 | `domain` | Domain | Required. |
@@ -8408,6 +8592,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the VirusTotal node from the palette and pick an operation in the node settings.
 - Get your virustotal api key from your VirusTotal account and paste it as the x-apikey value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8427,7 +8612,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | AbuseIPDB API key | Create an API key under Account → API on abuseipdb.com. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `ipAddress` | IP address | Required. |
 | `maxAgeInDays` | Lookback days | Use 1 to 365. |
 | `confidenceMinimum` | Minimum confidence | Subscriber feature. Free accounts receive the standard list. |
@@ -8442,6 +8627,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the AbuseIPDB node from the palette and pick an operation in the node settings.
 - Get your abuseipdb api key from your AbuseIPDB account and paste it as the Key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8461,7 +8647,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Shodan API key | Required. Find your API key in your Shodan account overview. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `ip` | IP address | Required. |
 | `query` | Search query | Required. Shodan search syntax, for example product:nginx or org:"Example Inc". |
 | `hostnames` | Hostnames | Required. Comma-separated hostnames. |
@@ -8473,6 +8659,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Shodan node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8492,7 +8679,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | HIBP API key | Get an API key from haveibeenpwned.com/API/Key. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `account` | Email address or username | Required. |
 | `truncateResponse` | Trim breach details | |
 | `domain` | Filter by domain | Optional. Leave blank for every breach. |
@@ -8504,6 +8691,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Have I Been Pwned node from the palette and pick an operation in the node settings.
 - Get your hibp api key from your Have I Been Pwned account and paste it as the hibp-api-key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8523,7 +8711,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | urlscan.io API key | Find your API key in your urlscan.io account settings. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search query | Required. Use urlscan search syntax, for example domain:example.com or task.url:"login". |
 | `scanId` | Scan UUID | Required. |
 | `url` | URL to scan | Required. |
@@ -8536,6 +8724,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the urlscan.io node from the palette and pick an operation in the node settings.
 - Get your urlscan.io api key from your urlscan.io account and paste it as the API-Key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8555,7 +8744,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | GreyNoise API key | Create an API key in your GreyNoise account. The Community endpoint also works without a key for a small daily limit. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `ip` | IP address | Required. |
 | `quick` | Quick lookup | Return only the classification and trust fields. |
 
@@ -8566,6 +8755,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the GreyNoise node from the palette and pick an operation in the node settings.
 - Get your greynoise api key from your GreyNoise account and paste it as the key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8584,7 +8774,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `cveId` | CVE ID | Optional. Example: CVE-2024-3400. |
 | `keyword` | Keyword | Optional. Search words in CVE descriptions. |
 | `resultsPerPage` | Max results | |
@@ -8599,6 +8789,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the NVD CVE Database node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8618,7 +8809,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | OTX API key | Find your OTX API key on your otx.alienvault.com account settings page. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Max results | |
 | `page` | Page | |
 | `pulseId` | Pulse ID | Required. |
@@ -8630,6 +8821,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the AlienVault OTX node from the palette and pick an operation in the node settings.
 - Get your otx api key from your AlienVault OTX account and paste it as the X-OTX-API-KEY value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8649,7 +8841,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Koyeb API token | Create an API token in the Koyeb control panel under Account → API. The full token is shown once. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Limit | Use 1 to 100. |
 | `offset` | Offset | Number of items to skip. |
 
@@ -8660,6 +8852,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Koyeb node from the palette and pick an operation in the node settings.
 - Get your koyeb api token from your Koyeb account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8679,7 +8872,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Heroku API key | Create an API key in the Heroku dashboard under Account Settings → API Key, or run heroku authorizations:create. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `appId` | App name or ID | Required. The Heroku app name or app ID. |
 
 **Output.** main: the Heroku API response as one item, or one item per record for list operations, with _http.statusCode.
@@ -8689,6 +8882,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Heroku node from the palette and pick an operation in the node settings.
 - Get your heroku api key from your Heroku account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8709,7 +8903,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Scaleway secret key | Create an API key in the Scaleway console under IAM → API keys, then copy the secret key. The access key is not needed for the X-Auth-Token header. Stored in the workflow config; exports strip secrets. |
 | `zone` | Availability zone | Zone such as fr-par-1, nl-ams-1, or pl-waw-1. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `page` | Page | Use 1 or more. |
 | `perPage` | Items per page | Use 1 to 100. |
 | `serverId` | Server ID | Required. Instance ID from List Instances. |
@@ -8721,6 +8915,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Scaleway node from the palette and pick an operation in the node settings.
 - Get your scaleway secret key from your Scaleway account and paste it as the X-Auth-Token value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8740,7 +8935,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Linode personal access token | Create a Personal Access Token in the Linode Cloud Manager under Profile → API Tokens with read access to Linodes, Domains, and Images. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `page` | Page | Use 1 or more. |
 | `pageSize` | Page size | Use 1 to 500. |
 
@@ -8751,6 +8946,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Linode node from the palette and pick an operation in the node settings.
 - Get your linode personal access token from your Linode account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8770,7 +8966,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Vultr API key | Create an API key in the Vultr customer portal under Account → API. Enable API access if the page asks. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `perPage` | Items per page | Use 1 to 100. |
 | `cursor` | Cursor | Optional cursor from a previous response. |
 
@@ -8781,6 +8977,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Vultr node from the palette and pick an operation in the node settings.
 - Get your vultr api key from your Vultr account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8800,7 +8997,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Hetzner Cloud API token | Create an API token in the Hetzner Cloud console: open your project, then Security → API tokens. Read-only access is enough for list operations. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `page` | Page | Use 1 or more. |
 | `perPage` | Items per page | Use 1 to 50. |
 
@@ -8811,6 +9008,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Hetzner Cloud node from the palette and pick an operation in the node settings.
 - Get your hetzner cloud api token from your Hetzner Cloud account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8830,7 +9028,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | UpCloud API token | Create an API token in the UpCloud control panel. UpCloud now documents Bearer token auth; Basic auth with an API user also works in UpCloud, but this node sends a Bearer token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `label` | Label filter | Optional label key or key=value pair. Leave blank to list every server. |
 | `serverId` | Server UUID | Required. UUID from List servers. |
 
@@ -8841,6 +9039,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the UpCloud node from the palette and pick an operation in the node settings.
 - Get your upcloud api token from your UpCloud account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8860,7 +9059,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Northflank API token | Create an API token in Northflank account settings. Team and organization tokens work; organization tokens need a team ID in the route if your account requires it. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `perPage` | Items per page | Use 1 to 100. |
 | `page` | Page | Use 1 or more. |
 | `projectId` | Project ID | Required. Project ID from List projects. |
@@ -8872,6 +9071,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Northflank node from the palette and pick an operation in the node settings.
 - Get your northflank api token from your Northflank account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8891,7 +9091,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Better Stack API token | Create an API token in Better Stack under Settings → API tokens. A team-scoped Uptime token reads that team; a global token reads every team. Monitors and on-call schedules use the v2 API and incidents use the v3 API. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `perPage` | Monitors per page | Use 1 to 250. |
 
 **Output.** main: the Better Stack API response as one item, or one item per record for list operations, with _http.statusCode.
@@ -8901,6 +9101,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Better Stack node from the palette and pick an operation in the node settings.
 - Get your better stack api token from your Better Stack account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8920,7 +9121,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | UptimeRobot API key | Required. Copy a read-only or main API key from UptimeRobot under Integrations & API → API. The key is sent in the request body as api_key. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Monitors per page | Use 1 to 50. Use offset in the API for more pages. |
 
 **Output.** main: the UptimeRobot API response as one item, or one item per record for list operations, with _http.statusCode.
@@ -8930,6 +9131,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the UptimeRobot node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8949,7 +9151,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Statuspage Authorization header | Create an API key in Statuspage under Manage → API info. The API uses the legacy OAuth prefix, so enter 'OAuth <your-api-key>' here. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `pageId` | Page ID | Required. Find it in the page URL on manage.statuspage.io or from List pages. |
 | `q` | Search text | Optional. Matches incident names, status updates, and postmortems. |
 | `name` | Incident name | Required. |
@@ -8964,6 +9166,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Statuspage node from the palette and pick an operation in the node settings.
 - Get your statuspage authorization header from your Statuspage account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -8983,7 +9186,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Healthchecks.io API key | Open a project in Healthchecks.io and copy its API key from Settings → API Access. Send the full read-write key; read-only keys are rejected by API v3. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `checkId` | Check UUID | Required. Use a check UUID or unique key from List checks. |
 
 **Output.** main: the Healthchecks.io API response as one item, or one item per record for list operations, with _http.statusCode.
@@ -8993,6 +9196,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Healthchecks.io node from the palette and pick an operation in the node settings.
 - Get your healthchecks.io api key from your Healthchecks.io account and paste it as the X-Api-Key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9012,7 +9216,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Cronitor Authorization header | Cronitor uses HTTP Basic auth with the API key as the username and an empty password. Enter 'Basic ' followed by base64 of '<API key>:' (for example from a base64 encoder). Create keys under Settings → API with monitor:read and issue:read scopes. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `page` | Page | Starts at 1. |
 | `pageSize` | Items per page | Use 1 to 1000. |
 | `monitorKey` | Monitor key | Required. The monitor key from List monitors. |
@@ -9026,6 +9230,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Cronitor node from the palette and pick an operation in the node settings.
 - Get your cronitor authorization header from your Cronitor account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9045,7 +9250,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Rollbar access token | Create a project or account access token with read scope in Rollbar under Settings → Project Access Tokens or Account Access Tokens. Account tokens can read every project; project tokens read one project. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `status` | Status | |
 | `level` | Level | |
 | `environment` | Environment | Optional. Filter by environment name. |
@@ -9058,6 +9263,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Rollbar node from the palette and pick an operation in the node settings.
 - Get your rollbar access token from your Rollbar account and paste it as the X-Rollbar-Access-Token value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9077,7 +9283,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Bugsnag Authorization header | Create a personal auth token in Bugsnag under My account → Personal auth tokens. Enter it here as 'token <your-auth-token>'. SmartBear-hosted accounts can use a saved HTTP connection for a different host. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `perPage` | Organizations per page | Use 1 to 100. |
 | `organizationId` | Organization ID | Required. From List organizations. |
 | `projectId` | Project ID | Required. From List projects. |
@@ -9090,6 +9296,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Bugsnag node from the palette and pick an operation in the node settings.
 - Get your bugsnag authorization header from your Bugsnag account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9109,7 +9316,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | updown.io API key | Copy your API key from updown.io under Settings. A read-only key works for the read operations here. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `checkToken` | Check token | Required. The short token from List checks, not your API key. |
 | `metrics` | Include metrics | Adds last-hour performance metrics. |
 | `results` | Include results | Adds detailed results for the last 5 requests. |
@@ -9122,6 +9329,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the updown.io node from the palette and pick an operation in the node settings.
 - Get your updown.io api key from your updown.io account and paste it as the X-API-Key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9141,7 +9349,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Imgur access token | Create an application at api.imgur.com/oauth2/addclient and use an OAuth access token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | Required. |
 | `imageId` | Image ID | Required. |
 
@@ -9152,6 +9360,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Imgur node from the palette and pick an operation in the node settings.
 - Get your imgur access token from your Imgur account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9171,7 +9380,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Vimeo access token | Create an app at developer.vimeo.com and generate an access token with the scopes you need. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | Required. |
 | `perPage` | Max results | |
 | `videoId` | Video ID | Required. |
@@ -9183,6 +9392,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Vimeo node from the palette and pick an operation in the node settings.
 - Get your vimeo access token from your Vimeo account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9201,7 +9411,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | Required. |
 | `limit` | Max results | |
 | `videoId` | Video ID | Required. |
@@ -9213,6 +9423,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Dailymotion node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9232,7 +9443,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Giphy API key | Required. Create a free API key at developers.giphy.com. It is sent as the api_key query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | Required. |
 | `limit` | Max results | |
 | `tag` | Tag (optional) | |
@@ -9244,6 +9455,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Giphy node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9263,7 +9475,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Unsplash authorization value | Use 'Client-ID YOUR_ACCESS_KEY' for an API key, or 'Bearer YOUR_TOKEN' for an OAuth token. Create keys at unsplash.com/developers. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | Required. |
 | `perPage` | Max results | |
 | `page` | Page | |
@@ -9276,6 +9488,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Unsplash node from the palette and pick an operation in the node settings.
 - Get your unsplash authorization value from your Unsplash account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9295,7 +9508,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Pexels API key | Create a free API key at pexels.com/api. Send the key by itself in the Authorization header. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | Required. |
 | `perPage` | Max results | |
 | `page` | Page | |
@@ -9308,6 +9521,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Pexels node from the palette and pick an operation in the node settings.
 - Get your pexels api key from your Pexels account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9327,7 +9541,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Pixabay API key | Required. Create a free API key at pixabay.com/api/docs. It is sent as the key query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | Required. |
 | `perPage` | Max results | |
 | `page` | Page | |
@@ -9339,6 +9553,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Pixabay node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9357,7 +9572,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `page` | Page | |
 | `limit` | Max results | |
 | `photoId` | Photo ID | Required. |
@@ -9369,6 +9584,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Lorem Picsum Photos node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9388,7 +9604,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Canva access token | Create an integration in the Canva Developer Portal and connect the account with OAuth. Access tokens expire; refresh them in your OAuth flow. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `continuation` | Continuation token | Leave blank for the first page, or pass the token from a prior response. |
 | `designId` | Design ID | Required. |
 | `folderId` | Folder ID | Required. |
@@ -9400,6 +9616,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Canva node from the palette and pick an operation in the node settings.
 - Get your canva access token from your Canva account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9419,7 +9636,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Typeform personal access token | Create a personal access token in Typeform account settings under Personal tokens. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `pageSize` | Page size | Use 1 to 200. |
 | `search` | Search text | Optional filter on form title. |
 | `workspaceId` | Workspace ID | Optional workspace filter. |
@@ -9434,6 +9651,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Typeform node from the palette and pick an operation in the node settings.
 - Get your typeform personal access token from your Typeform account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9453,7 +9671,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Jotform API key | Create an API key under Account settings → API in Jotform. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Limit | |
 | `offset` | Offset | |
 | `formId` | Form ID | Required. |
@@ -9465,6 +9683,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Jotform node from the palette and pick an operation in the node settings.
 - Get your jotform api key from your Jotform account and paste it as the APIKEY value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9484,7 +9703,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Tally API key | Create an API key in Tally under Settings → API keys. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `page` | Page | |
 | `limit` | Limit | |
 | `formId` | Form ID | Required. |
@@ -9497,6 +9716,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Tally node from the palette and pick an operation in the node settings.
 - Get your tally api key from your Tally account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9516,7 +9736,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Formspree API key | Enable HTTP API in the form settings, then copy the form API key. Form submissions API needs a Professional or Business plan. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `formId` | Form hash ID | Required. The 8-character form hash ID from the form endpoint URL. |
 | `limit` | Limit | Up to 200. |
 | `offset` | Offset | |
@@ -9529,6 +9749,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Formspree node from the palette and pick an operation in the node settings.
 - Get your formspree api key from your Formspree account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9548,7 +9769,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Webflow API token | Create a site API token in Webflow under Site settings → Apps and integrations → API access. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `siteId` | Site ID | Required. |
 | `collectionId` | Collection ID | Required. |
 | `limit` | Limit | Use 1 to 100. |
@@ -9561,6 +9782,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Webflow node from the palette and pick an operation in the node settings.
 - Get your webflow api token from your Webflow account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9580,7 +9802,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Postman API key | Create an API key in Postman under Account settings → API keys. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 
 **Output.** main: the Postman API response as one item, or one item per record for list operations, with _http.statusCode.
 
@@ -9589,6 +9811,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Postman node from the palette and pick an operation in the node settings.
 - Get your postman api key from your Postman account and paste it as the X-Api-Key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9609,7 +9832,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `appUrl` | App URL | Your Bubble app URL, for example https://myapp.bubbleapps.io. Use the /version-test prefix for the test database when needed. |
 | `token` | Bubble API token | Generate an API token in Bubble under Settings → API. Enable the Data API and per-type API access, or requests return 404 or 401. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `typename` | Data type name | Required. The data type name in lowercase with spaces removed. |
 | `limit` | Limit | Bubble returns at most 100 things per call. |
 | `cursor` | Cursor | Start from this item number. |
@@ -9623,6 +9846,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Bubble node from the palette and pick an operation in the node settings.
 - Get your bubble api token from your Bubble account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9643,7 +9867,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `username` | Auth ID | Find your Auth ID and Auth token on the Plivo console dashboard under Overview. |
 | `password` | Auth token | Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `src` | From number | Required. A Plivo phone number you own or an approved sender ID. |
 | `dst` | To number | Required. Recipient phone number in international format. Separate several numbers with < to send a bulk message. |
 | `text` | Message | Required. The SMS text to send. |
@@ -9658,6 +9882,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Plivo node from the palette and pick an operation in the node settings.
 - Enter your auth id and auth token from your Plivo account, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9677,7 +9902,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | MessageBird access key | Create an access key in the MessageBird or Bird dashboard under Developers → Access keys. Enter it here as 'AccessKey <your-key>' including the AccessKey prefix. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `originator` | From number or sender ID | Required. A phone number or an approved alphanumeric sender ID. |
 | `recipients` | To numbers | Required. One or more phone numbers in international format, separated by commas. |
 | `body` | Message | Required. The SMS text to send. |
@@ -9693,6 +9918,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the MessageBird node from the palette and pick an operation in the node settings.
 - Get your messagebird access key from your MessageBird account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9714,7 +9940,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `sinchUrl` | Sinch API base URL | Use https://us.sms.api.sinch.com/xms/v1, or replace us with eu, au, br, or ca for your region. |
 | `token` | Sinch API token | Find the API token and Service Plan ID in the Sinch dashboard under SMS → APIs → REST configuration. The standalone SMS API is end-of-sale for new accounts; new projects should use the Sinch Conversation API. Stored in the workflow config; exports strip secrets. |
 | `servicePlanId` | Service Plan ID | Required. The service plan ID shown with your API token in the Sinch dashboard. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `from` | From number | Required. A Sinch virtual number on your account. |
 | `to` | To numbers (JSON array) | Required. JSON array of recipient phone numbers in international format. |
 | `text` | Message | Required. The SMS text to send. |
@@ -9729,6 +9955,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Sinch node from the palette and pick an operation in the node settings.
 - Get your sinch api token from your Sinch account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9748,7 +9975,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Clickatell API key | Create an SMS integration in the Clickatell portal and copy its API key. Send the key as-is; the REST API does not use a Bearer prefix. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `to` | To numbers (JSON array) | Required. JSON array of recipient phone numbers in international format, without a + sign. |
 | `content` | Message | Required. The SMS text to send. |
 | `from` | From number | Optional sender number or short code for two-way integrations. |
@@ -9761,6 +9988,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Clickatell node from the palette and pick an operation in the node settings.
 - Get your clickatell api key from your Clickatell account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9780,7 +10008,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Telnyx API key | Create an API key in the Telnyx Mission Control portal under Auth → API Keys. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `from` | From number | Required. A Telnyx phone number assigned to a messaging profile. |
 | `to` | To number | Required. Recipient phone number in international format. |
 | `text` | Message | Required. The SMS text to send. |
@@ -9795,6 +10023,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Telnyx node from the palette and pick an operation in the node settings.
 - Get your telnyx api key from your Telnyx account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9815,7 +10044,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Pushover application token | Required. Register an application in Pushover under Apps & API Keys to get an application API token. |
 | `user` | Pushover user key | Required. Find your user key or a group key on the Pushover dashboard after you sign in. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `message` | Message | Required. Notification text, up to 1024 characters. |
 | `title` | Title | Optional title shown in bold on the notification. |
 | `priority` | Priority | Use -2 silent, -1 quiet, 0 normal, 1 high, or 2 emergency. Emergency messages return a receipt to check later. |
@@ -9828,6 +10057,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Pushover node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9847,7 +10077,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Pushbullet access token | Create an access token in Pushbullet under Settings → Account → Access Tokens. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `title` | Title | Required. The note title shown on your devices. |
 | `body` | Message | Required. The note text to send. |
 | `limit` | Pushes to return | Use 1 to 500. |
@@ -9859,6 +10089,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Pushbullet node from the palette and pick an operation in the node settings.
 - Get your pushbullet access token from your Pushbullet account and paste it as the Access-Token value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9879,7 +10110,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | OneSignal app API key | Create an App API key in the OneSignal dashboard under Settings → Keys & IDs. Enter it here with the Key prefix, for example 'Key os_v2_app_…'. Stored in the workflow config; exports strip secrets. |
 | `appId` | OneSignal App ID | Required. Find the App ID in the OneSignal dashboard under Settings → Keys & IDs. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `message` | Message | Required. The notification text sent to subscribers. |
 | `segment` | Segment | Required. Target segment name, for example Subscribed Users or a custom segment from your OneSignal dashboard. |
 | `notificationId` | Notification ID | Required. The id returned when you send a notification. |
@@ -9893,6 +10124,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the OneSignal node from the palette and pick an operation in the node settings.
 - Get your onesignal app api key from your OneSignal account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9912,7 +10144,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Bitly access token | Create a Generic Access Token in Bitly under Settings → Developer settings → API. Paste the token here. The node sends it as a Bearer token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `longUrl` | Long URL | Required. The full web address to shorten. Use {{ $json.field }} to shorten a link from an earlier step. |
 | `bitlink` | Bitlink | Required. The short link without https://, for example bit.ly/example. Get it from the Shorten a link output. |
 | `unit` | Time unit | Count clicks per day, week, or month. |
@@ -9925,6 +10157,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Bitly node from the palette and pick an operation in the node settings.
 - Get your bitly access token from your Bitly account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9944,7 +10177,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Rebrandly API key | Create an API key in Rebrandly under Account settings → API keys. Paste the key here. The node sends it in the apikey header. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Limit | How many links to return, from 1 to 100. |
 | `orderBy` | Order by | Which field to sort the links by. |
 | `destination` | Destination URL | Required. The full web address the short link should open. |
@@ -9958,6 +10191,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Rebrandly node from the palette and pick an operation in the node settings.
 - Get your rebrandly api key from your Rebrandly account and paste it as the apikey value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -9977,7 +10211,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Short.io API key | Create a secret API key in Short.io under Integrations & API → API. Paste the raw key here. The node sends it as the Authorization header with no Bearer prefix. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `originalUrl` | Long URL | Required. The full web address to shorten. |
 | `domain` | Short domain | Required. One of your verified Short.io domains, for example example.short.gy. Copy it from the Domains page. |
 | `path` | Custom path | Optional ending for the short link, for example spring-sale. Leave blank to generate one. |
@@ -9991,6 +10225,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Short.io node from the palette and pick an operation in the node settings.
 - Get your short.io api key from your Short.io account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10009,7 +10244,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `ip` | IP address | Required. The IPv4 or IPv6 address to locate, for example 8.8.8.8. Use {{ $json.ip }} to read it from a form or log. |
 
 **Output.** main: the ipapi.co API response as one item, or one item per record for list operations, with _http.statusCode.
@@ -10019,6 +10254,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the ipapi.co node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10037,7 +10273,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `timeZone` | Time zone | Required. Use an IANA time zone name, for example America/New_York or Europe/London. |
 | `ipAddress` | IP address | Required. The IPv4 address used to find the timezone. |
 | `fromTimeZone` | From time zone | Required. IANA name of the starting timezone, for example Europe/London. |
@@ -10051,6 +10287,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the TimeAPI.io node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10069,7 +10306,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `country` | Country code | Required. Two-letter ISO country code, for example us, gb, ca, or de. |
 | `postalCode` | Postal code | Required. The ZIP or postal code to look up, for example 90210. |
 | `state` | State or province | Required. Two-letter state or province abbreviation, for example ma. |
@@ -10082,6 +10319,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Zippopotam.us node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10101,7 +10339,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | CloudConvert API key | Create an API key in CloudConvert under Dashboard → API keys. Give it the task.read and task.write scopes. The node sends it as a Bearer token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Limit | How many jobs to return. |
 | `jobId` | Job ID | Required. The job ID returned by Create job or shown on the CloudConvert Jobs page. |
 | `tasks` | Tasks (JSON) | The CloudConvert tasks object. Use import/url with your file URL, convert with the output format, and export/url to get a download link. Build and test payloads with the CloudConvert Job Builder. |
@@ -10113,6 +10351,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the CloudConvert node from the palette and pick an operation in the node settings.
 - Get your cloudconvert api key from your CloudConvert account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10134,7 +10373,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `username` | API key | Open the Cloudinary Console → Dashboard → API keys. Use the API key as the username and the API secret as the password. The cloud name goes in the Cloud name setting. |
 | `password` | API secret | Stored in the workflow config; exports strip secrets. |
 | `cloudName` | Cloud name | Required. Your Cloudinary cloud name from the Console Dashboard, for example demo. It is part of the API address. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `resourceType` | Resource type | Pick image, video, or raw for other file types. |
 | `type` | Delivery type | Usually upload. Pick another type only if you stored assets that way. |
 | `maxResults` | Max results | How many assets to return, from 1 to 500. |
@@ -10148,6 +10387,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Cloudinary node from the palette and pick an operation in the node settings.
 - Enter your api key and api secret from your Cloudinary account, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10167,7 +10407,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Trustpilot API key | Find it in Trustpilot Business under Integrations → API → Applications. The public API sends it in the apikey header. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `name` | Domain name | Required. The base domain of the business, without https:// or a page path. |
 | `businessUnitId` | Business unit ID | Required. Copy the id from the Find business unit step. |
 | `page` | Page | Page of reviews to return. Start at 1. |
@@ -10181,6 +10421,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Trustpilot node from the palette and pick an operation in the node settings.
 - Get your trustpilot api key from your Trustpilot account and paste it as the apikey value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10200,7 +10441,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Yelp API key | Create an app at yelp.com/developers and copy the API Key. Yelp sends it as a Bearer token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `term` | Search term | What to search for, such as coffee or plumber. |
 | `location` | Location | Required. City, address, or postal code to search near. |
 | `limit` | Results to return | Use 1 to 50. |
@@ -10213,6 +10454,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Yelp node from the palette and pick an operation in the node settings.
 - Get your yelp api key from your Yelp account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10232,7 +10474,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Foursquare service key | Create a service key in the Foursquare Developer Console. The current Places API sends it as a Bearer token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | What kind of place to look for. |
 | `near` | Near | Required. City, address, or postal code to search near. |
 | `limit` | Results to return | Use 1 to 50. |
@@ -10245,6 +10487,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Foursquare Places node from the palette and pick an operation in the node settings.
 - Get your foursquare service key from your Foursquare Places account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10263,7 +10506,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `city` | City | Optional city filter, for example Portland. |
 | `state` | State or region | Optional state or region filter. |
 | `perPage` | Results to return | Use 1 to 200. |
@@ -10276,6 +10519,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Open Brewery DB node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10296,7 +10540,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | BestTime private key | Create a key set in BestTime account settings. The private key creates new forecasts and is sent as the api_key_private query parameter. |
 | `publicToken` | BestTime public key | Used to read forecasts that already exist, sent as api_key_public. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `venueName` | Venue name | Required. Name of the place to forecast. |
 | `venueAddress` | Venue address | Required. Full street address so BestTime can find the right venue. |
 | `venueId` | Venue ID | Required. The venue_id returned by Create venue forecast. |
@@ -10309,6 +10553,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the BestTime node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10328,7 +10573,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | SeatGeek client ID | Create an app at seatgeek.com/account/develop and copy the client ID. It is sent as the client_id query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search text | Event, artist, team, or venue text to look for. |
 | `perPage` | Results to return | Use 1 to 100. |
 
@@ -10339,6 +10584,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the SeatGeek node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10358,7 +10604,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Ticketmaster API key | Register at developer.ticketmaster.com and copy the Consumer Key from your default app. It is sent as the apikey query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `keyword` | Keyword | Words to match in the event name. |
 | `city` | City | Optional city to narrow the search. |
 | `size` | Results per page | Use 1 to 200. |
@@ -10371,6 +10617,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Ticketmaster node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10390,7 +10637,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Bandsintown app ID | Get an app ID from Bandsintown for Artists under Settings → General → API Key, or through their partner program. It is sent as the app_id query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `artistName` | Artist name | Required. Artist name as it appears on Bandsintown. |
 | `date` | Which events | Choose upcoming, past, or all events. |
 
@@ -10401,6 +10648,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Bandsintown node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10421,7 +10669,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Etherscan API key | Required. Create a free key at etherscan.io/myapikey. The key is sent as the apikey query parameter. |
 | `chainid` | Chain ID | Chain ID to query. Use 1 for Ethereum, 137 for Polygon, 42161 for Arbitrum, or 10 for Optimism. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `address` | Wallet address | Required. The public wallet address to check. The result is the balance in wei. |
 | `tag` | Block tag | Which block to read the balance at. latest is the current balance. |
 | `page` | Page | Page number to read. Start at 1. |
@@ -10435,6 +10683,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Etherscan node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10454,7 +10703,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Blockfrost project ID | Create a project in the Blockfrost dashboard and copy its project ID. Mainnet IDs start with mainnet. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `address` | Cardano address | Required. The public Cardano address to look up. |
 | `poolId` | Pool ID | Required. The stake pool ID, starting with pool. |
 
@@ -10465,6 +10714,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Blockfrost node from the palette and pick an operation in the node settings.
 - Get your blockfrost project id from your Blockfrost account and paste it as the project_id value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10484,7 +10734,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | BlockCypher token (optional) | Leave blank for the free public limits. Add a token from blockcypher.com to raise rate limits. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `address` | Bitcoin address | Required. The public Bitcoin address to check. The result is in satoshis. |
 | `limit` | Transactions to include | How many recent transactions to include. |
 
@@ -10495,6 +10745,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the BlockCypher node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10513,7 +10764,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `address` | Bitcoin address | Required. The public Bitcoin address to read. |
 | `limit` | Transactions to include | How many recent transactions to include. |
 
@@ -10524,6 +10775,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Blockchain.com node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10542,7 +10794,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `address` | Bitcoin address | Required. The public Bitcoin address to look up. |
 
 **Output.** main: the mempool.space API response as one item, or one item per record for list operations, with _http.statusCode.
@@ -10552,6 +10804,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the mempool.space node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10570,7 +10823,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `fsym` | Coin symbol | Required. The coin to price, for example BTC or ETH. |
 | `tsyms` | Currency symbols | Required. One or more target currencies separated by commas. |
 | `tsym` | Currency symbol | Required. The target currency, for example USD. |
@@ -10583,6 +10836,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the CryptoCompare node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10601,7 +10855,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `pair` | Trading pair | Required. The Kraken pair name, for example XBTUSD or ETHUSD. |
 | `asset` | Asset filter (optional) | Leave blank for all pairs, or enter an asset such as XBT to filter. |
 | `count` | Number of trades | How many recent trades to return. |
@@ -10613,6 +10867,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Kraken node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10632,7 +10887,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | OpenSea API key | Create an API key at docs.opensea.io/reference/api-keys. It is sent in the X-API-KEY header. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `chain` | Chain | The blockchain to list collections from. |
 | `limit` | Collections to return | How many collections to return, up to 100. |
 | `collectionSlug` | Collection slug | Required. The last part of the collection URL on OpenSea, for example doodles-official. |
@@ -10645,6 +10900,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the OpenSea node from the palette and pick an operation in the node settings.
 - Get your opensea api key from your OpenSea account and paste it as the X-API-KEY value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10666,7 +10922,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `token` | API access key | Required. Create a free key at aviationstack.com and paste the access key here. |
 | `limit` | Max results | How many records to return. The free plan allows small limits. |
 | `offset` | Offset | How many records to skip. Use 0 for the first page. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `flightIata` | Flight IATA (optional) | Filter by flight number, for example AA100. Leave blank to list many flights. |
 | `depIata` | Departure airport (optional) | Three-letter departure airport code, for example JFK. |
 | `arrIata` | Arrival airport (optional) | Three-letter arrival airport code, for example LAX. |
@@ -10679,6 +10935,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the AviationStack node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10697,7 +10954,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `lamin` | South latitude (optional) | Southern edge of the map area. Fill all four bounds or leave all four blank. |
 | `lamax` | North latitude (optional) | Northern edge of the map area. |
 | `lomin` | West longitude (optional) | Western edge of the map area. |
@@ -10714,6 +10971,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the OpenSky Network node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10732,7 +10990,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `ids` | Station IDs | Required. ICAO station codes separated by commas, for example KMCI,KORD. |
 | `hours` | Hours back | How many hours of reports to return. |
 
@@ -10743,6 +11001,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Aviation Weather node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10761,7 +11020,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | Key | Label | Notes |
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `aircraft` | Registration or Mode-S hex | Required. Aircraft registration (for example G-EUUU) or Mode-S hex code (for example 4009F4). |
 | `withCallsign` | Callsign to include (optional) | Add a callsign to also get the current flight route in the response. |
 | `callsign` | Callsign (ICAO or IATA) | Required. Flight callsign, for example BAW123 or BA123. |
@@ -10773,6 +11032,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the ADSBDB node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10792,7 +11052,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | TomTom API key | Required. Create a key in the TomTom developer portal at developer.tomtom.com and paste it here. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Address or place | Required. The street address, city, or place name to find. |
 | `limit` | Max results | How many matching places to return. |
 | `countrySet` | Country filter (optional) | Comma-separated country codes such as US,CA. Leave blank to search all countries. |
@@ -10807,6 +11067,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the TomTom Maps node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10826,7 +11087,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | what3words API key | Required. Get a free key at accounts.what3words.com. The free plan covers autosuggest; paid plans unlock conversions. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `words` | Three-word address | Required. Enter three words with dots, for example filled.count.soap. The /// prefix is optional. |
 | `coordinates` | Latitude,longitude | Required. Latitude and longitude separated by a comma. |
 | `language` | Language code | Two-letter language code for the returned words, for example en. |
@@ -10840,6 +11101,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the what3words node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10859,7 +11121,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Open Charge Map API key | Required. Create a free API key at openchargemap.org and paste it here. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `latitude` | Latitude (optional) | Center latitude for a nearby search, for example 51.5074. |
 | `longitude` | Longitude (optional) | Center longitude for a nearby search, for example -0.1278. |
 | `distance` | Radius in km | Search radius around the latitude and longitude, in kilometers. |
@@ -10872,6 +11134,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Open Charge Map node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10891,7 +11154,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Transitland API key | Create an API key at transit.land. It is sent in the apikey header on each request. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `spec` | Feed type (optional) | gtfs, gtfs-rt, gbfs, or mds. Leave blank to list all feed types. |
 | `search` | Search text (optional) | Part of a feed name or location. Leave blank to list feeds. |
 | `latitude` | Latitude (optional) | Latitude for a nearby stop search. Fill latitude, longitude, and radius together. |
@@ -10906,6 +11169,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Transitland node from the palette and pick an operation in the node settings.
 - Get your transitland api key from your Transitland account and paste it as the apikey value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10925,7 +11189,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | ShipEngine API key | Copy an API key from the ShipEngine dashboard under API Keys. Test keys work without buying labels. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `page` | Page | Page number to read, starting at 1. |
 | `pageSize` | Page size | How many shipments each page returns, up to 100. |
 | `labelStatus` | Label status | Optional: processing, completed, error, or voided. Leave blank for all labels. |
@@ -10939,6 +11203,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the ShipEngine node from the palette and pick an operation in the node settings.
 - Get your shipengine api key from your ShipEngine account and paste it as the API-Key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10958,7 +11223,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Shippo API token | Enter ShippoToken followed by your token, for example: ShippoToken shippo_test_abc123. Test tokens are free. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `page` | Page | Page number to read, starting at 1. |
 | `shipmentId` | Shipment ID | Required. The shipment object ID from a list or create step. |
 | `addressFrom` | From address (JSON) | Sender address as JSON. Use {{ $json.field }} to fill values from earlier steps. |
@@ -10972,6 +11237,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Shippo node from the palette and pick an operation in the node settings.
 - Get your shippo api token from your Shippo account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -10991,7 +11257,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | AfterShip API key | Create an API key under AfterShip Settings → API keys and paste it here. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Limit | How many trackings to return (1 to 200). |
 | `keyword` | Search keyword | Optional tracking number, order ID, or title text to filter by. |
 | `trackingNumber` | Tracking number | Required. The tracking number the carrier gave you. |
@@ -11005,6 +11271,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the AfterShip node from the palette and pick an operation in the node settings.
 - Get your aftership api key from your AfterShip account and paste it as the as-api-key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11024,7 +11291,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | 17TRACK API key | Copy your API key from the 17TRACK API admin page under Settings → Security. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `trackingNumber` | Tracking number | Required. The tracking number to register. 17TRACK then tracks it in the background. |
 | `carrier` | Carrier code | Optional numeric 17TRACK carrier code. Leave blank to detect the carrier automatically. |
 | `tag` | Tag | Optional label to help find this shipment later, for example your order number. |
@@ -11038,6 +11305,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the 17TRACK node from the palette and pick an operation in the node settings.
 - Get your 17track api key from your 17TRACK account and paste it as the 17token value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11057,7 +11325,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Ship24 API key | Copy an API key from the Ship24 dashboard under Integrations → API keys. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `trackingNumber` | Tracking number | Required. The tracking number to track. Ship24 detects the courier when it can. |
 | `trackerId` | Tracker ID | Required. The trackerId returned by Create tracker or Track a shipment now. |
 
@@ -11068,6 +11336,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Ship24 node from the palette and pick an operation in the node settings.
 - Get your ship24 api key from your Ship24 account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11087,7 +11356,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | TrackingMore API key | Create an API key in the TrackingMore admin portal under Developer → API Key. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `trackingNumber` | Tracking number | Required. The tracking number from the carrier. |
 | `courierCode` | Courier code | Required. Carrier code from the TrackingMore courier list, for example usps, fedex, or dhl. |
 | `trackingNumbers` | Tracking numbers | Required. One or more tracking numbers separated by commas. |
@@ -11099,6 +11368,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the TrackingMore node from the palette and pick an operation in the node settings.
 - Get your trackingmore api key from your TrackingMore account and paste it as the Tracking-Api-Key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11118,7 +11388,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Delhivery API token | Enter Token followed by your token, for example: Token abc123. Copy the token from Delhivery One under Settings → API Setup. Use staging-express.delhivery.com for a staging token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `waybill` | Waybill number | Required. The Delhivery waybill (AWB) number from the shipping label. |
 | `refIds` | Order reference ID | Required. Your own order reference ID from the store. |
 | `pincode` | Pincode | Required. Six-digit Indian pincode to check for pickup and delivery. |
@@ -11130,6 +11400,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Delhivery node from the palette and pick an operation in the node settings.
 - Get your delhivery api token from your Delhivery account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11149,7 +11420,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Shiprocket API token | Create an API user under Shiprocket Settings → API → API Users. Get a token from POST https://apiv2.shiprocket.in/v1/external/auth/login with the API user email and password, then paste the token here. Tokens last about 10 days. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `page` | Page | Page number to read, starting at 1. |
 | `search` | Search | Optional order number, customer name, or phone text to filter by. |
 | `id` | Order ID | Required. The Shiprocket order ID from a list or order step. |
@@ -11162,6 +11433,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Shiprocket node from the palette and pick an operation in the node settings.
 - Get your shiprocket api token from your Shiprocket account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11182,7 +11454,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | QuickBooks access token | Connect your Intuit app with OAuth 2.0 and paste the access token here. Tokens expire after about one hour; refresh them in your OAuth flow. Sandbox tokens work with sandbox company IDs only. Stored in the workflow config; exports strip secrets. |
 | `realmId` | Company ID (Realm ID) | Required. The numeric company ID from your QuickBooks Online company or the Intuit developer dashboard. Every request needs it. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Query | Required. A QuickBooks query. Examples: select * from Customer, or select * from Invoice where Balance > '0'. |
 | `invoiceId` | Invoice ID | Required. The QuickBooks invoice ID. Find it in the query result Id field. |
 | `customerId` | Customer ID | Required. The QuickBooks customer ID from a query result. |
@@ -11194,6 +11466,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the QuickBooks Online node from the palette and pick an operation in the node settings.
 - Get your quickbooks access token from your QuickBooks Online account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11214,7 +11487,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | FreshBooks access token | Create an app at FreshBooks Developers and complete the OAuth 2.0 flow. Paste the access token here; it expires, so refresh it in your OAuth flow. Stored in the workflow config; exports strip secrets. |
 | `accountId` | Account ID | Required. Your FreshBooks account ID. Open Account & Settings or call /auth/api/v1/users/me to find the account id. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `perPage` | Items per page | How many invoices to return for each page. |
 
 **Output.** main: the FreshBooks API response as one item, or one item per record for list operations, with _http.statusCode.
@@ -11224,6 +11497,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the FreshBooks node from the palette and pick an operation in the node settings.
 - Get your freshbooks access token from your FreshBooks account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11245,7 +11519,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `apiUrl` | API base URL | Use the base URL for your Zoho data center: https://zohoapis.com/books/v3 (US), https://zohoapis.eu/books/v3 (EU), https://zohoapis.in/books/v3 (India), https://zohoapis.com.au/books/v3 (Australia), or the matching regional domain. |
 | `token` | Authorization value | Paste the full value: Zoho-oauthtoken followed by a space and your OAuth access token. Create the token in the Zoho API Console. Stored in the workflow config; exports strip secrets. |
 | `organizationId` | Organization ID | Required. The numeric Zoho Books organization ID. Open Settings → Organizations, or call List organizations with no ID to find it. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `perPage` | Items per page | How many invoices to return for each page. |
 
 **Output.** main: the Zoho Books API response as one item, or one item per record for list operations, with _http.statusCode.
@@ -11255,6 +11529,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Zoho Books node from the palette and pick an operation in the node settings.
 - Get your authorization value from your Zoho Books account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11275,7 +11550,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `serverUrl` | Server URL | Keep https://invoicing.co for the hosted service, or enter your own HTTPS address for a self-hosted Invoice Ninja v5 install. |
 | `token` | API token | In Invoice Ninja open Settings → Account Management → Integrations → API Tokens and create a token. Paste it here. The node adds the required X-Requested-With header for you. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `perPage` | Items per page | How many invoices to return for each page. |
 
 **Output.** main: the Invoice Ninja API response as one item, or one item per record for list operations, with _http.statusCode.
@@ -11285,6 +11560,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Invoice Ninja node from the palette and pick an operation in the node settings.
 - Get your api token from your Invoice Ninja account and paste it as the X-API-TOKEN value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11304,7 +11580,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | FreeAgent access token | Register an app at FreeAgent Developers and complete the OAuth 2.0 flow. Paste the access token here. The node sends a User-Agent header, which FreeAgent requires. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `perPage` | Items per page | How many invoices to return for each page. |
 
 **Output.** main: the FreeAgent API response as one item, or one item per record for list operations, with _http.statusCode.
@@ -11314,6 +11590,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the FreeAgent node from the palette and pick an operation in the node settings.
 - Get your freeagent access token from your FreeAgent account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11333,7 +11610,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | API token | In sevDesk open the user menu → Extensions (Erweiterungen) → Integrations and reveal your API token. Paste the raw token with no Bearer prefix; sevDesk expects it as the whole Authorization header value. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Items to return | How many invoices to return. sevDesk allows 1 to 1000 per request. |
 | `invoiceId` | Invoice ID | Required. The numeric invoice ID from the List invoices result. |
 
@@ -11344,6 +11621,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the sevDesk node from the palette and pick an operation in the node settings.
 - Get your api token from your sevDesk account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11363,7 +11641,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Holded API key | In Holded go to Settings → Developers or Settings → API and create an API token. Copy it once; it is sent as a Bearer token and needs the sales:invoices.read and contacts:contacts.read scopes. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Items per page | How many invoices to return. Holded allows up to 200 per page. |
 | `cursor` | Cursor (next page) | Leave blank for the first page. Paste the cursor value from the previous response to get the next page. |
 | `invoiceId` | Invoice ID | Required. The invoice id from the List invoices result. |
@@ -11375,6 +11653,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Holded node from the palette and pick an operation in the node settings.
 - Get your holded api key from your Holded account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11395,7 +11674,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `regionUrl` | API base URL (region) | Use the base URL for your Clio account region: https://app.clio.com/api/v4 (US), https://eu.app.clio.com/api/v4 (EU), https://ca.app.clio.com/api/v4 (Canada), or https://au.app.clio.com/api/v4 (Australia). |
 | `token` | Clio access token | Create an app at Clio Developers and complete the OAuth 2.0 flow. Paste the access token here. A token for one region does not work with another region URL. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Items to return | How many records to ask for. Most services return fewer on small plans. |
 
 **Output.** main: the Clio API response as one item, or one item per record for list operations, with _http.statusCode.
@@ -11405,6 +11684,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Clio node from the palette and pick an operation in the node settings.
 - Get your clio access token from your Clio account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11424,7 +11704,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Printful private token | Create a private token in the Printful Developer Portal and assign the scopes you need, such as products/read, orders/read, and shipping/read. Account-level tokens may also need an X-PF-Store-Id header; add that through a saved HTTP connection. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `categoryId` | Category ID filter | Optional. Only return products in this Printful catalog category. |
 | `status` | Status filter | Optional. For example draft, pending, inprocess, fulfilled, or canceled. Leave blank for all orders. |
 | `recipientCountryCode` | Recipient country code | Required. Two-letter country code, for example US, GB, or DE. |
@@ -11438,6 +11718,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Printful node from the palette and pick an operation in the node settings.
 - Get your printful private token from your Printful account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11457,7 +11738,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Printify personal access token | In Printify, open My Profile → Connections → API tokens and generate a token with the shop, product, and order scopes you need. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `shopId` | Shop ID | Required. Copy the shop ID from the List shops result. |
 | `limit` | Results per page | How many products to return, up to 50. |
 | `page` | Page | Page number to read, starting at 1. |
@@ -11470,6 +11751,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Printify node from the palette and pick an operation in the node settings.
 - Get your printify personal access token from your Printify account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11489,7 +11771,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Recharge API token | In Recharge, open Apps and integrations → API tokens (or the store API settings) and create a token with read_subscriptions, read_customers, and read_orders scopes. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Results per page | How many subscriptions to return, from 1 to 250. |
 | `cursor` | Cursor | Optional. Paste next_cursor from a past response to get the next page. |
 | `status` | Status filter | Optional. Only return subscriptions with this status. |
@@ -11502,6 +11784,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Recharge node from the palette and pick an operation in the node settings.
 - Get your recharge api token from your Recharge account and paste it as the X-Recharge-Access-Token value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11522,7 +11805,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `medusaUrl` | Medusa site URL | The URL of your Medusa server, for example https://shop.example.com. Do not add a slash at the end. |
 | `token` | Medusa authorization value | Paste the full Authorization value: 'Basic <secret API key>' or 'Bearer <admin JWT>'. Create a secret API key in Medusa Admin under Settings → API Keys, or get a JWT by signing in as an admin user. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Results per page | How many products to return. |
 | `offset` | Offset | How many records to skip before returning results. |
 
@@ -11533,6 +11816,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Medusa node from the palette and pick an operation in the node settings.
 - Get your medusa authorization value from your Medusa account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11553,7 +11837,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `username` | ShipStation API key | In ShipStation, open Settings → Account → API Settings to see your API key and secret. This node uses the legacy v1 API. |
 | `password` | ShipStation API secret | Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `orderStatus` | Order status | Optional. Pick a status to narrow the list. |
 | `customerName` | Customer name | Optional. Only return orders that match this customer name. |
 | `page` | Page | Page number to read, starting at 1. |
@@ -11568,6 +11852,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the ShipStation node from the palette and pick an operation in the node settings.
 - Enter your shipstation api key and shipstation api secret from your ShipStation account, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11587,7 +11872,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Channable API token | In Channable, open Company settings → Channable API and generate a token. Only company owners can create tokens. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `companyId` | Company ID | Required. Your Channable company ID. Find it in the Channable app URL or company settings. |
 | `projectId` | Project ID | Required. Copy the project ID from List company projects. |
 | `status` | Status filter | Optional. For example shipped, not_shipped, waiting, or cancelled. |
@@ -11602,6 +11887,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Channable node from the palette and pick an operation in the node settings.
 - Get your channable api token from your Channable account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11621,7 +11907,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Faire brand access token | In the Faire Brand Portal, open Developer/API settings and copy your access token. OAuth apps need an extra X-FAIRE-APP-CREDENTIALS header; add it through a saved HTTP connection. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Results per page | How many orders to return, up to 50. |
 | `page` | Page | Page number to read, starting at 1. |
 | `cursor` | Cursor | Optional. Paste the cursor from a past response to get the next page. |
@@ -11636,6 +11922,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Faire node from the palette and pick an operation in the node settings.
 - Get your faire brand access token from your Faire account and paste it as the X-FAIRE-ACCESS-TOKEN value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11657,7 +11944,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `zohoUrl` | API base URL | Use https://zohoapis.com/inventory/v1 for US accounts, or zohoapis.eu, zohoapis.in, zohoapis.com.au, and other Zoho data center domains. |
 | `token` | Zoho OAuth access token | Paste the full header value 'Zoho-oauthtoken <access_token>'. Create a Server-based or Self Client app in the Zoho API Console with the ZohoInventory.items.READ, ZohoInventory.salesorders.READ, and ZohoInventory.contacts.READ scopes. Stored in the workflow config; exports strip secrets. |
 | `organizationId` | Organization ID | Required. Find this in Zoho Inventory under Settings → Organizations. Every request needs it. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `page` | Page | Page number to read, starting at 1. |
 | `perPage` | Results per page | How many items to return, up to 200. |
 | `searchText` | Search text | Optional. Search item names and SKUs. |
@@ -11671,6 +11958,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Zoho Inventory node from the palette and pick an operation in the node settings.
 - Get your zoho oauth access token from your Zoho Inventory account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11690,7 +11978,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Plausible Stats API key | In Plausible, open Settings → API keys, create a Stats API key, and copy it. For self-hosted Plausible, use your own instance address in a saved connection or change the base URL in a custom API node. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `siteId` | Site domain | Required. The domain exactly as shown in Plausible, for example example.com. |
 | `period` | Period | The date range to total. Pick custom to use the custom date range field. |
 | `metrics` | Metrics | Required. Comma-separated metrics: visitors, pageviews, bounce_rate, visit_duration. |
@@ -11704,6 +11992,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Plausible Analytics node from the palette and pick an operation in the node settings.
 - Get your plausible stats api key from your Plausible Analytics account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11723,7 +12012,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Fathom API token | In Fathom, open Settings → API, create a token with read access to your sites, and copy it. The token is shown once. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `entity` | Report on | Use pageview for traffic and event for a named conversion event. |
 | `siteId` | Site ID | The short site ID from Fathom. Required for pageview reports; leave blank for event reports. |
 | `aggregates` | Aggregates | Required. Pageview values: visits, uniques, pageviews, avg_duration, bounce_rate. Event values: conversions, unique_conversions, value. |
@@ -11742,6 +12031,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Fathom Analytics node from the palette and pick an operation in the node settings.
 - Get your fathom api token from your Fathom Analytics account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11762,7 +12052,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `matomoUrl` | Matomo URL | Your Matomo address, for example https://analytics.example.com. Leave blank to use the placeholder; requests fail until a real URL is set. |
 | `token` | Matomo token_auth | Required. In Matomo, open Administration → Personal → Security → Auth tokens, create a token, and paste it here. Matomo receives it as the token_auth query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `siteId` | Site ID | Required. The numeric Matomo site ID, for example 1. |
 | `period` | Period | Use range with a start date and end date. |
 | `date` | Date | Required. Use today, yesterday, YYYY-MM-DD, or YYYY-MM-DD,YYYY-MM-DD for period range. |
@@ -11775,6 +12065,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Matomo Analytics node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11795,7 +12086,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `apiBase` | API base URL | Leave blank for PostHog US Cloud (https://us.posthog.com/api). Enter https://eu.posthog.com/api for EU Cloud or your self-hosted address followed by /api. |
 | `token` | PostHog personal API key | In PostHog, open Settings → Personal API keys, create a key with read access to projects, insights, dashboards, and query, then copy it. The key starts with phx_. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Projects per page | Use 1 to 100. |
 | `offset` | Start offset | Use 0 for the first page. |
 | `projectId` | Project ID | Required. The numeric PostHog project ID. |
@@ -11808,6 +12099,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the PostHog node from the palette and pick an operation in the node settings.
 - Get your posthog personal api key from your PostHog account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11828,7 +12120,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `username` | Amplitude API key | In Amplitude, open Settings → Projects, select your project, and copy the API key and secret key from the General tab. Enter the API key as the username and the secret key as the password. |
 | `password` | Amplitude secret key | Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `event` | Event filter JSON | Required. JSON with event_type and optional filters, for example {"event_type":"Sign Up"}. |
 | `start` | Start date | Required. Use YYYYMMDD. |
 | `end` | End date | Required. Use YYYYMMDD. |
@@ -11842,6 +12134,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Amplitude node from the palette and pick an operation in the node settings.
 - Enter your amplitude api key and amplitude secret key from your Amplitude account, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11862,7 +12155,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `apiBase` | API base URL | Leave blank for US projects (https://api.iterable.com/api). Enter https://api.eu.iterable.com/api for EU data center projects. |
 | `token` | Iterable API key | In Iterable, open Settings → API keys, create a server-side API key, and copy it. The key is sent in the Api-Key header and works only with the data center where it was created. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `email` | User email | Required. The email address on the Iterable user profile. |
 | `userId` | User ID | Optional Iterable user ID, for example an account number. |
 | `eventName` | Event name | Required. The event name sent to Iterable. |
@@ -11875,6 +12168,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Iterable node from the palette and pick an operation in the node settings.
 - Get your iterable api key from your Iterable account and paste it as the Api-Key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11895,7 +12189,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `username` | Service account username | In Mixpanel, open Settings → Service Accounts, create an account with access to your project, and copy its username and secret. Enter username as the username and secret as the password. Include the project ID in every query. |
 | `password` | Service account secret | Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `projectId` | Project ID | Required. The numeric Mixpanel project ID from project settings. |
 | `event` | Event name | Required. The exact event name, for example Sign Up. |
 | `fromDate` | From date | Required. Use YYYY-MM-DD; the start date is included. |
@@ -11911,6 +12205,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Mixpanel node from the palette and pick an operation in the node settings.
 - Enter your service account username and service account secret from your Mixpanel account, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11930,7 +12225,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Google OAuth access token | Create an OAuth 2.0 access token with the analytics.readonly scope, for example with the OAuth 2.0 Playground. Access tokens expire after about an hour, so refresh them in your own flow. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `propertyId` | Property ID | Required. The numeric GA4 property ID, not the G-XXXX measurement ID. |
 | `dateRanges` | Date ranges (JSON) | Required. JSON array of date ranges. Use 7daysAgo, yesterday, today, or YYYY-MM-DD dates. |
 | `dimensions` | Dimensions (JSON) | Optional JSON array of dimensions, for example [{"name":"country"}]. Leave blank for no breakdown. |
@@ -11943,6 +12238,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Google Analytics 4 node from the palette and pick an operation in the node settings.
 - Get your google oauth access token from your Google Analytics 4 account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11962,7 +12258,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | APILayer access key | Required. Create a free key for Numverify at apilayer.com, then paste the access key here. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `number` | Phone number | Required. Phone number to check. Use the full international number with the country prefix, or add a country code below. |
 | `countryCode` | Country code (optional) | Two-letter country code. Needed only when the number is written in local format. |
 
@@ -11973,6 +12269,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Numverify node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -11992,7 +12289,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | APILayer access key | Required. Create a free key for Mailboxlayer at apilayer.com, then paste the access key here. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `email` | Email address | Required. The address to check. Use {{ $json.email }} to read it from an earlier step. |
 | `smtp` | Mailbox check | Set to 1 to ask the mail server if the mailbox exists. Set to 0 for a faster syntax and domain check. |
 | `catchAll` | Catch-all check | Set to 1 to find domains that accept every address. This takes longer. |
@@ -12005,6 +12302,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Mailboxlayer node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12024,7 +12322,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | ZeroBounce API key | Required. Find your API key in the ZeroBounce account dashboard and paste it here. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `email` | Email address | Required. The address to validate. Use {{ $json.email }} to read it from an earlier step. |
 | `ipAddress` | Signup IP address (optional) | The IP address where the email signed up. Leave blank if you do not know it. |
 
@@ -12035,6 +12333,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the ZeroBounce node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12054,7 +12353,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | NeverBounce API key | Required. Copy the API key from your NeverBounce account settings and paste it here. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `email` | Email address | Required. The address to verify. Each check uses one credit. |
 | `addressInfo` | Include address details | Set to 1 to return parsed details about the address. |
 | `creditsInfo` | Include credit details | Set to 1 to add your remaining credit count to the response. |
@@ -12066,6 +12365,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the NeverBounce node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12085,7 +12385,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Kickbox API key | Required. Copy the API key from the Kickbox dashboard and paste it here. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `email` | Email address | Required. The address to verify. Each check uses one credit. |
 | `timeout` | Timeout in milliseconds | How long to wait for the mail server. Use 6000 for most checks; the maximum is 30000. |
 
@@ -12096,6 +12396,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Kickbox node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12115,7 +12416,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | IPQS API key | Required. Create or copy an API key from the IPQualityScore dashboard and paste it here. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `email` | Email address | Required. The address to score. The response includes valid, disposable, and fraud_score fields. |
 | `fast` | Fast check | Set to true to skip the mail server check and answer faster. |
 | `timeout` | Timeout in seconds | How long to wait for the mail server. Use 7 for most checks. |
@@ -12131,6 +12432,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the IPQualityScore node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12150,7 +12452,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | EmailRep API key | Request a free API key at emailrep.io/key. Paste the key here; it goes in the Key header. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `email` | Email address | Required. The address to look up. The response shows reputation, suspicious, and risky detail fields. |
 | `summary` | Return a short summary | Set to true to add a plain-language summary to the response. |
 | `tags` | Tags (JSON list) | Required. A JSON list of short tags, for example ["phishing"] or ["malicious", "bec"]. |
@@ -12163,6 +12465,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the EmailRep node from the palette and pick an operation in the node settings.
 - Get your emailrep api key from your EmailRep account and paste it as the Key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12182,7 +12485,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Hunter API key | Required. Copy the API key from hunter.io/api-keys and paste it here. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `email` | Email address | Required. The address to verify. The result shows status, score, and deliverability details. |
 | `domain` | Domain | Required. The website domain to search for public email addresses. |
 | `limit` | Max results | How many email addresses to return. Use 1 to 100; your plan may cap the list. |
@@ -12194,6 +12497,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Hunter node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12213,7 +12517,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Exa API key | Create an API key in the Exa dashboard. Stored in the workflow config; exports strip secrets. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search query | Required. What to search for. Use a full question or a few clear words. Expressions like {{ $json.topic }} work. |
 | `numResults` | Number of results | How many results to return, from 1 to 100. Smaller numbers cost less. |
 | `urls` | Page URLs (JSON array) | Required. A JSON array of page addresses to read, for example ["https://example.com/page"]. |
@@ -12226,6 +12530,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Exa node from the palette and pick an operation in the node settings.
 - Get your exa api key from your Exa account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12245,7 +12550,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Serper API key | Copy a key from serper.dev/api-keys. Stored in the workflow config; exports strip secrets. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search query | Required. What to search for on Google. |
 | `gl` | Country code | Two-letter country code for results, for example us or gb. |
 | `hl` | Language code | Two-letter language code for results, for example en or es. |
@@ -12258,6 +12563,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Serper node from the palette and pick an operation in the node settings.
 - Get your serper api key from your Serper account and paste it as the X-API-KEY value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12277,7 +12583,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | SerpApi API key | Required. Copy your private key from serpapi.com/manage-api-key. Sent as the api_key query parameter; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search query | Required. What to search for on Google. |
 | `location` | Location | Optional place to search from, for example Austin, Texas. Leave blank for default. |
 | `num` | Number of results | How many results to ask for. |
@@ -12291,6 +12597,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the SerpApi node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12310,7 +12617,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Brave Search API key | Create a key at api.search.brave.com/app/keys. Stored in the workflow config; exports strip secrets. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Search query | Required. What to search for on the web. |
 | `count` | Number of results | How many results to return. |
 | `country` | Country code | Two-letter country code, for example US or GB. |
@@ -12323,6 +12630,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Brave Search node from the palette and pick an operation in the node settings.
 - Get your brave search api key from your Brave Search account and paste it as the X-Subscription-Token value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12342,7 +12650,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Firecrawl API key | Create a key at firecrawl.dev/app/api-keys. Stored in the workflow config; exports strip secrets. The v2 API needs a key for crawl jobs. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `url` | Page URL | Required. The page to read, for example {{ $json.url }}. |
 | `formats` | Formats (JSON array) | What to return, for example ["markdown"] or ["markdown","links"]. Leave blank for the default. |
 | `query` | Search query | Required. What to search for. Firecrawl returns titles, links, and snippets. |
@@ -12358,6 +12666,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Firecrawl node from the palette and pick an operation in the node settings.
 - Get your firecrawl api key from your Firecrawl account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12377,7 +12686,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Apify API token | Copy a token from Apify Console under Settings → API & Integrations. Stored in the workflow config; exports strip secrets. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `limit` | Number of Actors | How many Actors to list. |
 | `search` | Search text | Optional words to find in Actor names. Leave blank to list popular Actors. |
 | `actorId` | Actor ID | Required. The Actor name like username~actor-name or its ID from Apify Console. |
@@ -12393,6 +12702,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Apify node from the palette and pick an operation in the node settings.
 - Get your apify api token from your Apify account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12412,7 +12722,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | AssemblyAI API key | Copy the key from assemblyai.com/app/api-keys and paste it as-is. AssemblyAI wants the raw key with no Bearer prefix. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `audioUrl` | Audio or video URL | Required. A public link to an MP3, WAV, MP4, or other media file. The job runs in the background. |
 | `languageCode` | Language code | Optional language code like en_us. Leave blank to let AssemblyAI detect the language. |
 | `transcriptId` | Transcript ID | Required. The ID returned by Transcribe audio. Poll this step until status is completed, then read text. |
@@ -12426,6 +12736,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the AssemblyAI node from the palette and pick an operation in the node settings.
 - Get your assemblyai api key from your AssemblyAI account and paste it as the Authorization value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12445,7 +12756,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Voyage AI API key | Create a model API key at dashboard.voyageai.com/organization/api-keys. Stored in the workflow config; exports strip secrets. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `input` | Input text | Required. The text to turn into an embedding vector. |
 | `model` | Embedding model | Required. The model name from Voyage docs, for example voyage-4-large or voyage-3.5-lite. |
 | `query` | Query | Required. The search question or phrase to rank documents against. |
@@ -12459,6 +12770,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Voyage AI node from the palette and pick an operation in the node settings.
 - Get your voyage ai api key from your Voyage AI account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12478,7 +12790,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | OpenCorporates API token | Copy the API token from your OpenCorporates account page. Free accounts have monthly and daily request limits. The token is sent in the X-API-TOKEN header. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `query` | Company name | Required. Name or keywords to search for. All words must appear in the company name. |
 | `jurisdiction` | Jurisdiction code | Optional two-letter country code (for example gb) or country and state code (for example us_ca). |
 | `page` | Page | Page number to read, starting at 1. |
@@ -12494,6 +12806,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the OpenCorporates node from the palette and pick an operation in the node settings.
 - Get your opencorporates api token from your OpenCorporates account and paste it as the X-API-TOKEN value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12513,7 +12826,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | People Data Labs API key | Create an API key in the People Data Labs dashboard under API Keys. The key is sent in the X-Api-Key header. Each enrichment or search result uses credits. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `email` | Email | Work or personal email address. Optional if you enter another identifier. |
 | `phone` | Phone | Phone number in international format. |
 | `profile` | LinkedIn profile URL | Profile URL or username. |
@@ -12531,6 +12844,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the People Data Labs node from the palette and pick an operation in the node settings.
 - Get your people data labs api key from your People Data Labs account and paste it as the X-Api-Key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12550,7 +12864,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | FullContact API key | Create an API key in the FullContact platform under Developers → API keys. The key is sent as a Bearer token. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `email` | Email | Enter at least one of email, phone, Twitter, or full name. |
 | `phone` | Phone | Phone number in international format. |
 | `twitter` | Twitter handle | Twitter or X handle. |
@@ -12564,6 +12878,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the FullContact node from the palette and pick an operation in the node settings.
 - Get your fullcontact api key from your FullContact account and paste it in the node settings, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12583,7 +12898,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | GNews API key | Sign up at gnews.io, verify your email, and copy the API key from the dashboard. The key is sent in the X-Api-Key header. Free plans allow a limited number of requests a day. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `q` | Search query | Required. Words to search for. Use quotes for an exact phrase, or AND, OR, and NOT. |
 | `lang` | Language | Two-letter language code, for example en, es, or fr. |
 | `country` | Country | Two-letter country code. Leave blank for all countries. |
@@ -12598,6 +12913,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the GNews node from the palette and pick an operation in the node settings.
 - Get your gnews api key from your GNews account and paste it as the X-Api-Key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12617,7 +12933,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Mediastack API access key | Required. Sign up at mediastack.com and copy the access key from your dashboard. The key is sent as the access_key query parameter. Free plans allow 500 requests a month. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `keywords` | Keywords | Words to find in articles. Use commas for OR, or put a minus sign before a word to exclude it. |
 | `countries` | Countries | Comma-separated country codes, for example us,gb,de. |
 | `languages` | Languages | Comma-separated language codes, for example en,de. |
@@ -12634,6 +12950,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Mediastack node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12653,7 +12970,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Marketaux API token | Required. Create a free account at marketaux.com and copy the API token from the dashboard. The token is sent as the api_token query parameter. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `symbols` | Stock symbols | Comma-separated tickers to match. Optional; leave blank for all news. |
 | `search` | Search text | Words to find in article titles, descriptions, or text. |
 | `language` | Language | Two-letter language code. |
@@ -12669,6 +12986,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Marketaux node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12688,7 +13006,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Diffbot API token | Required. Register at diffbot.com and copy the token from the Diffbot dashboard home page. The token is sent as the token query parameter. Each request uses credits. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `url` | Web page URL | Required. Full URL of the article or blog post to read. |
 
 **Output.** main: the Diffbot API response as one item, or one item per record for list operations, with _http.statusCode.
@@ -12698,6 +13016,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Diffbot node from the palette and pick an operation in the node settings.
 - Fill any account, site, or token field the operation needs. Some operations need no key at all.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
 
@@ -12717,7 +13036,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 | --- | --- | --- |
 | `operation` | Operation | Pick what this step does. The settings below change with the operation. |
 | `token` | Apollo API key | Create an API key in Apollo under Settings → Integrations → API. The key is sent in the x-api-key header. A scoped key is safer than a master key. Some features need a paid plan. Stored in the workflow config; exports strip secrets. |
-| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `credentialId` | Saved connection (optional) | Optional. Send headers from a saved HTTP header connection instead of the token field. Works in both editions: the browser uses a local connection, and the server uses an encrypted connection. |
 | `keywords` | Keywords | Words to match in names, job titles, or company names. |
 | `titles` | Job titles (JSON array) | Optional JSON array, for example ["CTO","Head of Sales"]. |
 | `page` | Page | Page number to read, starting at 1. |
@@ -12732,5 +13051,6 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 - Add the Apollo.io node from the palette and pick an operation in the node settings.
 - Get your apollo api key from your Apollo.io account and paste it as the x-api-key value, or pick a saved HTTP connection.
 - Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.
+- Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.
 - Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.

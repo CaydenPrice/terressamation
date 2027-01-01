@@ -20,6 +20,17 @@ function nodeTypeDef(node: WorkflowNode): NodeTypeDef | undefined {
   return node.customDef ? customNodeTypeDef(node.customDef) : getNodeType(node.type);
 }
 
+/** Field keys the catalog marks as secret for this node, such as tokens and basic-auth usernames. */
+function secretFieldKeys(node: WorkflowNode): Set<string> | undefined {
+  const keys = new Set((nodeTypeDef(node)?.fields ?? []).filter((field) => field.secret).map((field) => field.key));
+  return keys.size > 0 ? keys : undefined;
+}
+
+/** True when a config value is an expression, so it holds no literal secret. */
+function isExpressionValue(value: string): boolean {
+  return /\{\{[\s\S]*\}\}/.test(value);
+}
+
 /* ------------------------------- Public types ------------------------------ */
 
 export type WorkflowFileFormat = 'terressamation' | 'n8n';
@@ -311,32 +322,32 @@ function sanitizeBodyString(text: string): string {
   return sanitizeString(text);
 }
 
-function sanitizeValue(value: unknown, depth: number): unknown {
+function sanitizeValue(value: unknown, depth: number, extraSecretKeys?: Set<string>): unknown {
   if (depth > 24) return '[truncated]';
-  if (Array.isArray(value)) return value.map((entry) => sanitizeValue(entry, depth + 1));
+  if (Array.isArray(value)) return value.map((entry) => sanitizeValue(entry, depth + 1, extraSecretKeys));
   if (typeof value === 'string') return sanitizeString(value);
   if (isRecord(value)) {
     const out: Dict = {};
     for (const [key, entry] of Object.entries(value)) {
-      if (DANGEROUS_KEYS.has(key) || isSecretKeyName(key)) continue;
+      if (DANGEROUS_KEYS.has(key) || isSecretKeyName(key) || extraSecretKeys?.has(key)) continue;
       let next = entry;
       if (/^headers$/i.test(key)) next = sanitizeHeaderEntry(entry);
       else if (/^query$/i.test(key)) next = sanitizeQueryEntry(entry);
       else if (/^(body|payload)$/i.test(key) && typeof entry === 'string') next = sanitizeBodyString(entry);
-      safeSet(out, key, sanitizeValue(next, depth + 1));
+      safeSet(out, key, sanitizeValue(next, depth + 1, extraSecretKeys));
     }
     return out;
   }
   return value;
 }
 
-function sanitizeConfig(value: unknown): unknown {
-  return sanitizeValue(value, 0);
+function sanitizeConfig(value: unknown, extraSecretKeys?: Set<string>): unknown {
+  return sanitizeValue(value, 0, extraSecretKeys);
 }
 
 /** Round-trip config keeps behavior but drops secrets and workspace-local connection ids. */
-function roundTripConfig(value: unknown): unknown {
-  return sanitizeValue(value, 0);
+function roundTripConfig(value: unknown, extraSecretKeys?: Set<string>): unknown {
+  return sanitizeValue(value, 0, extraSecretKeys);
 }
 
 /** Scrub a JSON template string used by a custom API node (headers, query, or body). */
@@ -1308,10 +1319,18 @@ function exportNodeSpec(node: WorkflowNode): ExportSpec {
         const op = integration.operations.find((entry) => entry.id === String(c.operation ?? '')) ?? integration.operations[0];
         const url = `${integration.baseUrl}${op.path === '/' ? '' : op.path}`.replace(/\{(\w+)\}/g, (_, key: string) => `={{ $json.${key} }}`);
         const parameters: Record<string, unknown> = { method: op.method, url, options: {} };
-        const queryEntries = Object.entries(op.query ?? {}).map(([param, field]) => ({
-          name: param,
-          value: toN8nExpr(str(c[field])),
-        }));
+        const secretKeys = secretFieldKeys(node);
+        const queryEntries = Object.entries(op.query ?? {})
+          .filter(([, field]) => {
+            const raw = str(c[field]);
+            const isSecretField = secretKeys?.has(field) || isSecretKeyName(field);
+            // Never write a literal credential into n8n query parameters. Expressions are safe to keep.
+            return !isSecretField || isExpressionValue(raw);
+          })
+          .map(([param, field]) => ({
+            name: param,
+            value: toN8nExpr(str(c[field])),
+          }));
         if (queryEntries.length) {
           parameters.sendQuery = true;
           parameters.queryParameters = { parameters: queryEntries };
@@ -1375,7 +1394,7 @@ export function toN8nWorkflow(workflow: Workflow): N8nWorkflowJson {
     if (cleanPinned !== undefined) pinData[name] = cleanPinned;
     roundTripNodes[exportId] = {
       type: node.type,
-      config: roundTripConfig(node.config ?? {}) as Record<string, unknown>,
+      config: roundTripConfig(node.config ?? {}, secretFieldKeys(node)) as Record<string, unknown>,
       ...(node.notes?.trim() ? { notes: sanitizeString(node.notes.trim()) } : {}),
       ...(node.disabled ? { disabled: true } : {}),
       ...(node.settings && Object.keys(node.settings).length > 0
@@ -1461,7 +1480,7 @@ export function exportTerressamationJson(workflow: Workflow): string {
           type: node.type,
           name: node.name,
           position: { x: num(node.position?.x, 0), y: num(node.position?.y, 0) },
-          config: sanitizeConfig(node.config ?? {}),
+          config: sanitizeConfig(node.config ?? {}, secretFieldKeys(node)),
           ...(node.notes ? { notes: sanitizeString(node.notes) } : {}),
           ...(node.disabled ? { disabled: true } : {}),
           ...(pinned !== undefined ? { pinnedData: sanitizeValue(pinned, 0) } : {}),

@@ -18,6 +18,20 @@ export interface IntegrationField {
   rows?: number;
   required?: boolean;
   credentialKind?: 'ai' | 'http';
+  /** Mask the value on screen and remove it from exports. */
+  secret?: boolean;
+}
+
+/** True for field names that hold credentials, such as token, apiKey, or password. */
+export function isSecretIntegrationKey(key: string): boolean {
+  const compact = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!compact) return false;
+  // Connection ids are workspace-local references, not secret values. They are dropped from exports by name.
+  if (compact === 'credentialid') return false;
+  if (/secret|password|passwd|credential|apikey|privatekey|accesskey/.test(compact)) return true;
+  if (compact === 'token' || compact === 'pwd' || compact.endsWith('pwd')) return true;
+  if (compact.endsWith('token') && !compact.endsWith('tokens')) return true;
+  return /^(authorization|proxyauthorization|cookie|setcookie|bearer)$/.test(compact);
 }
 
 export interface BodyLeaf {

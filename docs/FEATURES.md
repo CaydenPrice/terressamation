@@ -27,7 +27,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | JSON import with validation and preview | S | Every import shows a summary preview before anything is created: source format, file name, workflow name, step/connection/trigger counts, warnings, and skipped items. Code steps keep explicit trust confirmation. Summary only, not a field-level diff |
 | Import / export Terressamation JSON | S | Full graph, positions, configs, tags, settings |
 | Import / export n8n JSON | P | Core-node mapping, branch/merge mapping, round-trip metadata; not tested against a live n8n |
-| Export secret sanitization | S | Strips secret-named keys, credential ids, webhook auth token, and sensitive header/query rows |
+| Export secret sanitization | S | Strips secret-named keys, every field the node catalog marks as secret (integration tokens, passwords, basic-auth usernames, API-key fields), credential ids, webhook auth tokens, and sensitive header/query rows. n8n HTTP Request exports omit literal secret query values and keep expressions only |
 | Workflow templates in the editor | S | **Templates** drawer in the builder: search, step preview, and **Insert template** adds the template's steps and connections to the current workflow with one undo step; nothing is replaced |
 | Workflow version history and restore | S | Local snapshots per workflow, restorable from the builder. **Compare** can restore single details, fields, step properties, or whole steps as well as replacing the full version |
 | Git-based environments / source control | N | Planned; JSON export is Git-friendly today |
@@ -38,12 +38,12 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 
 | Capability | Terressamation | Status | Notes |
 | --- | --- | --- | --- |
-| Prebuilt app integrations | P | Slack and Discord incoming webhooks; everything else via HTTP Request |
+| Prebuilt app integrations | S | 352 app integration nodes with operation pickers across messaging, email, CRM, commerce, finance, developer tools, data, AI, maps, weather, shipping, and business data; Slack and Discord incoming webhooks; HTTP Request for the long tail |
 | Service setup guide | S | Step-by-step API key, OAuth scope, and app-specific password setup for all 352 app nodes, Slack, Discord, and custom APIs in [CONNECTIONS.md](CONNECTIONS.md) |
 | Custom API nodes | S | Build your own node for any HTTP API: method, URL/headers/query/body templates, auth, custom fields, embedded definition in workflows |
 | Node reference and Documentation tab | S | In-app **Documentation** tab at `#/documentation` with a searchable reference for every node, how each works in code, local demo steps, and privacy; same reference in [NODES.md](NODES.md) |
 | Privacy statement | S | [PRIVACY.md](PRIVACY.md) and in-app notices: work data and keys stay in your browser in the browser edition and are never sent to GitHub or any Terressamation server; no cookies for work data |
-| 400+ integration catalog | N | Not a goal to copy all; add high-use integrations over time |
+| Large integration catalog | S | 412 node types in total (60 built-in and 352 app integrations). The goal is not to copy every n8n node; high-use integrations are added over time |
 | Generic HTTP Request | S | Methods, headers, query, JSON/form/text bodies, timeout, encrypted header auth |
 | Pagination, batching, response-format options | N | Planned |
 | HTTP retry / error branching | P | Node-level retry on fail; no separate error output yet |
@@ -134,7 +134,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Connection test | S | AI connections send a test prompt; HTTP header connections confirm saved. Works in the browser local demo (provider CORS and mixed-content limits apply) and on the server |
 | AI connections | S | Ollama, OpenAI-compatible; server edition also supports AI Horde provider |
 | HTTP header auth | S | Header map attached to HTTP Request; encrypted on the server, local in the browser demo |
-| App-specific credential types | P | No OAuth1/OAuth2, JWT, Basic, AWS, Google, or Azure auth types |
+| App-specific credential types | P | Each app node has token, API key, or basic-auth fields, masked in the Inspector and stripped from exports, plus optional saved HTTP header connections. No OAuth1/OAuth2 redirect flow, JWT, AWS, Google, or Azure connection types yet |
 | External secret managers | N | Planned; use env-backed connections for now |
 | Credential sharing / roles | N | Single-user app |
 | Credential export / import commands | N | Exports intentionally omit credentials |

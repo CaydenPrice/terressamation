@@ -132,6 +132,7 @@ function fallbackIntegrationText(def: NodeTypeDef): NodeDocText | undefined {
       `Add the ${def.label} node from the palette and pick an operation in the node settings.`,
       setupStep,
       'Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.',
+      'Token, password, and other credential fields are masked in the Inspector. Click the eye icon to show a value. Exports remove these credentials.',
       'Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.',
       'The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.',
     ],

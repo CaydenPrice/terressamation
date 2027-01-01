@@ -681,7 +681,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search the web and get short results that AI steps can read.
 
-**How to use.** 1. Add the Tavily Web Search node from the palette. 2. Pick an operation. 3. Get your tavily api key from your Tavily Web Search account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Tavily Web Search node from the palette. 2. Pick an operation. 3. Get your tavily api key from your Tavily Web Search account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Tavily API key** (sent as Bearer token). Create a free API key at tavily.com. The free plan includes 1,000 searches a month.
 
@@ -700,7 +700,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send Slack messages, list channels, and look up users with a Slack bot token.
 
-**How to use.** 1. Add the Slack Bot node from the palette. 2. Pick an operation. 3. Get your slack bot token from your Slack Bot account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Slack Bot node from the palette. 2. Pick an operation. 3. Get your slack bot token from your Slack Bot account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Slack bot token** (sent as Bearer token). Install a Slack app in your workspace and copy its Bot User OAuth Token from OAuth & Permissions. Add the chat:write, channels:read, and users:read.email scopes.
 
@@ -716,7 +716,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Discord servers and channels, read the bot user, and send channel messages.
 
-**How to use.** 1. Add the Discord Bot node from the palette. 2. Pick an operation. 3. Get your authorization header value and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Discord Bot node from the palette. 2. Pick an operation. 3. Get your authorization header value and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Authorization header value** in the `Authorization` header. Enter "Bot " (with the space) then your bot token from the Discord Developer Portal Bot page. Discord expects the word Bot before the token.
 
@@ -733,7 +733,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Post messages and list channels and users on your Mattermost team chat server.
 
-**How to use.** 1. Add the Mattermost node from the palette. 2. Pick an operation. 3. Get your mattermost access token from your Mattermost account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Mattermost node from the palette. 2. Pick an operation. 3. Get your mattermost access token from your Mattermost account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Mattermost access token** (sent as Bearer token). Use a personal access token from Profile → Security → Personal access tokens, or a bot access token. Base URL setting: **Mattermost URL**. Your Mattermost site URL, for example https://chat.example.com. Requests fail until you set it.
 
@@ -750,7 +750,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send Zulip channel messages and list users and channels with a bot email and API key.
 
-**How to use.** 1. Add the Zulip node from the palette. 2. Pick an operation. 3. Enter your bot email and api key, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Zulip node from the palette. 2. Pick an operation. 3. Enter your bot email and api key, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Bot email** and **API key**. Use a bot email address and its API key from Personal settings → Bots → Manage bot, or a user email and API key from Account & privacy. Base URL setting: **Zulip site URL**. Your Zulip organization URL, for example https://acme.zulipchat.com. Requests fail until you set it.
 
@@ -762,7 +762,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Post messages and list channels and users in a Rocket.Chat workspace.
 
-**How to use.** 1. Add the Rocket.Chat node from the palette. 2. Pick an operation. 3. Get your rocket.chat oauth2 access token from your Rocket.Chat account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Rocket.Chat node from the palette. 2. Pick an operation. 3. Get your rocket.chat oauth2 access token from your Rocket.Chat account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Rocket.Chat OAuth2 access token** (sent as Bearer token). Use an OAuth2 access token from a Rocket.Chat OAuth app (sent as Authorization: Bearer). Personal access tokens that send X-Auth-Token and X-User-Id headers are not supported by the one-token auth field yet; use the HTTP Request node for those. Base URL setting: **Rocket.Chat URL**. Your workspace URL, for example https://chat.example.com. Requests fail until you set it.
 
@@ -774,7 +774,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Basecamp projects and to-do lists, and create to-dos in a project.
 
-**How to use.** 1. Add the Basecamp node from the palette. 2. Pick an operation. 3. Get your basecamp access token from your Basecamp account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Basecamp node from the palette. 2. Pick an operation. 3. Get your basecamp access token from your Basecamp account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Basecamp access token** (sent as Bearer token). Create a Launchpad OAuth app at launchpad.37signals.com/integrations, finish the OAuth flow, and paste the access token here.
 
@@ -792,7 +792,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Wrike folders and tasks, and create a task inside a folder.
 
-**How to use.** 1. Add the Wrike node from the palette. 2. Pick an operation. 3. Get your wrike permanent access token from your Wrike account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Wrike node from the palette. 2. Pick an operation. 3. Get your wrike permanent access token from your Wrike account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Wrike permanent access token** (sent as Bearer token). Create a permanent access token in Wrike → Apps & Integrations → API, or use an OAuth2 access token. Base URL setting: **API URL**. Use https://www.wrike.com/api/v4, https://app-eu.wrike.com/api/v4, or https://app-us2.wrike.com/api/v4 for your region.
 
@@ -808,7 +808,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Smartsheet sheets and rows, and add a row with cells to a sheet.
 
-**How to use.** 1. Add the Smartsheet node from the palette. 2. Pick an operation. 3. Get your smartsheet api token from your Smartsheet account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Smartsheet node from the palette. 2. Pick an operation. 3. Get your smartsheet api token from your Smartsheet account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Smartsheet API token** (sent as Bearer token). Generate an API access token in Smartsheet → Personal Settings → API Access, then paste it here.
 
@@ -825,7 +825,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List docs, tables, and rows in Coda and insert a new row into a table.
 
-**How to use.** 1. Add the Coda node from the palette. 2. Pick an operation. 3. Get your coda api token from your Coda account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Coda node from the palette. 2. Pick an operation. 3. Get your coda api token from your Coda account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Coda API token** (sent as Bearer token). Create an API token in Coda under Account settings → API settings.
 
@@ -841,7 +841,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List projects and tasks in Todoist, create a task, and close it when done.
 
-**How to use.** 1. Add the Todoist node from the palette. 2. Pick an operation. 3. Get your todoist api token from your Todoist account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Todoist node from the palette. 2. Pick an operation. 3. Get your todoist api token from your Todoist account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Todoist API token** (sent as Bearer token). Find your personal API token in Todoist under Settings → Integrations → Developer.
 
@@ -857,7 +857,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List boards, read a board, create a board, and add a sticky note in Miro.
 
-**How to use.** 1. Add the Miro node from the palette. 2. Pick an operation. 3. Get your miro access token from your Miro account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Miro node from the palette. 2. Pick an operation. 3. Get your miro access token from your Miro account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Miro access token** (sent as Bearer token). Create an access token in Miro under Settings → Integrations → API tokens, or use an OAuth token.
 
@@ -869,7 +869,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read Figma files, list comments on a file, and post a new comment.
 
-**How to use.** 1. Add the Figma node from the palette. 2. Pick an operation. 3. Get your figma personal access token and paste it as the X-Figma-Token value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Figma node from the palette. 2. Pick an operation. 3. Get your figma personal access token and paste it as the X-Figma-Token value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Figma personal access token** in the `X-Figma-Token` header. Create a personal access token in Figma under Settings → Security → Personal access tokens. Grant file content and comment scopes.
 
@@ -885,7 +885,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List event types and bookings, create a booking, and cancel a booking in Cal.com.
 
-**How to use.** 1. Add the Cal.com node from the palette. 2. Pick an operation. 3. Get your cal.com api key from your Cal.com account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Cal.com node from the palette. 2. Pick an operation. 3. Get your cal.com api key from your Cal.com account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Cal.com API key** (sent as Bearer token). Create an API key in Cal.com under Settings → Developer → API keys. Keys usually start with cal_.
 
@@ -897,7 +897,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List events and attendees, read one event, and create a new Eventbrite event.
 
-**How to use.** 1. Add the Eventbrite node from the palette. 2. Pick an operation. 3. Get your eventbrite private token from your Eventbrite account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Eventbrite node from the palette. 2. Pick an operation. 3. Get your eventbrite private token from your Eventbrite account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Eventbrite private token** (sent as Bearer token). Create a private token in Eventbrite under Account settings → Developer → API keys.
 
@@ -909,7 +909,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Manage Habitica tasks and scores. Add a saved HTTP header connection with x-api-user, x-api-key, and x-client headers.
 
-**How to use.** 1. Add the Habitica node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Habitica node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -921,7 +921,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List workspaces and time entries, start a time entry, and stop a running timer in Toggl.
 
-**How to use.** 1. Add the Toggl node from the palette. 2. Pick an operation. 3. Enter your api token and password, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Toggl node from the palette. 2. Pick an operation. 3. Enter your api token and password, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **API token** and **Password**. Use your Toggl API token as the username and the literal text api_token as the password. Find your token at track.toggl.com under Profile → API token.
 
@@ -933,7 +933,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send transactional email, list templates, and list sender identities with SendGrid.
 
-**How to use.** 1. Add the SendGrid node from the palette. 2. Pick an operation. 3. Get your sendgrid api key from your SendGrid account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the SendGrid node from the palette. 2. Pick an operation. 3. Get your sendgrid api key from your SendGrid account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **SendGrid API key** (sent as Bearer token). Create an API key in SendGrid Settings > API Keys with Mail Send and Template Read access.
 
@@ -945,7 +945,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send email and read delivery events through the Mailgun REST API.
 
-**How to use.** 1. Add the Mailgun node from the palette. 2. Pick an operation. 3. Enter your username and mailgun api key, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Mailgun node from the palette. 2. Pick an operation. 3. Enter your username and mailgun api key, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Username** and **Mailgun API key**. The username is "api" and the password is your private Mailgun API key. Base URL setting: **Domain URL**. Use your sending domain, for example https://api.mailgun.net/v3/mg.example.com for the US region, or https://api.eu.mailgun.net/v3/mg.example.com for the EU region.
 
@@ -957,7 +957,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send transactional email and read templates and outbound messages with Postmark.
 
-**How to use.** 1. Add the Postmark node from the palette. 2. Pick an operation. 3. Get your postmark server token and paste it as the X-Postmark-Server-Token value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Postmark node from the palette. 2. Pick an operation. 3. Get your postmark server token and paste it as the X-Postmark-Server-Token value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Postmark server token** in the `X-Postmark-Server-Token` header. Copy the Server API token from a server in your Postmark account.
 
@@ -969,7 +969,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send email and list domains and sent emails with Resend.
 
-**How to use.** 1. Add the Resend node from the palette. 2. Pick an operation. 3. Get your resend api key from your Resend account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Resend node from the palette. 2. Pick an operation. 3. Get your resend api key from your Resend account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Resend API key** (sent as Bearer token). Create an API key in Resend Dashboard > API Keys. Sending needs a verified domain or the onboarding sender.
 
@@ -981,7 +981,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send transactional email and manage contacts with Brevo (formerly Sendinblue).
 
-**How to use.** 1. Add the Brevo node from the palette. 2. Pick an operation. 3. Get your brevo api key and paste it as the api-key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Brevo node from the palette. 2. Pick an operation. 3. Get your brevo api key and paste it as the api-key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Brevo API key** in the `api-key` header. Create an API key in Brevo SMTP & API > API Keys.
 
@@ -997,7 +997,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List audiences and campaigns and add subscribers with Mailchimp.
 
-**How to use.** 1. Add the Mailchimp node from the palette. 2. Pick an operation. 3. Enter your username and mailchimp api key, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Mailchimp node from the palette. 2. Pick an operation. 3. Enter your username and mailchimp api key, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Username** and **Mailchimp API key**. Mailchimp accepts any username, usually "anystring", with your API key as the password. Base URL setting: **API base URL**. Use your data center, for example https://us1.api.mailchimp.com/3.0. The data center is the part after the dash in your API key.
 
@@ -1013,7 +1013,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List subscribers and forms and add subscribers with ConvertKit.
 
-**How to use.** 1. Add the ConvertKit node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the ConvertKit node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -1029,7 +1029,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read profiles and lists and create profiles with the Klaviyo API.
 
-**How to use.** 1. Add the Klaviyo node from the palette. 2. Pick an operation. 3. Get your authorization value and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Klaviyo node from the palette. 2. Pick an operation. 3. Get your authorization value and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Authorization value** in the `Authorization` header. Type Klaviyo-API-Key, one space, then your private API key. Requests use API revision 2024-10-15.
 
@@ -1041,7 +1041,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Identify customers, track events, and read profiles in Customer.io.
 
-**How to use.** 1. Add the Customer.io node from the palette. 2. Pick an operation. 3. Get your customer.io app api key from your Customer.io account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Customer.io node from the palette. 2. Pick an operation. 3. Get your customer.io app api key from your Customer.io account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Customer.io App API key** (sent as Bearer token). Create an App API key in Customer.io under Settings → Account Settings → API Credentials. Use the Track API region for your account.
 
@@ -1057,7 +1057,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Manage contacts and read tags in ActiveCampaign.
 
-**How to use.** 1. Add the ActiveCampaign node from the palette. 2. Pick an operation. 3. Get your activecampaign api token and paste it as the Api-Token value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the ActiveCampaign node from the palette. 2. Pick an operation. 3. Get your activecampaign api token and paste it as the Api-Token value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **ActiveCampaign API token** in the `Api-Token` header. Find the API token in ActiveCampaign under Settings → Developer. Base URL setting: **Account API URL**. Find your API URL in ActiveCampaign under Settings → Developer. It looks like https://youraccount.api-us1.com.
 
@@ -1069,7 +1069,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read subscribers, add subscribers, and send newsletters with Buttondown.
 
-**How to use.** 1. Add the Buttondown node from the palette. 2. Pick an operation. 3. Get your buttondown authorization value and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Buttondown node from the palette. 2. Pick an operation. 3. Get your buttondown authorization value and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Buttondown authorization value** in the `Authorization` header. Find the key in Buttondown under Settings → Programming. Enter the whole header value, starting with 'Token ', for example Token abc123.
 
@@ -1086,7 +1086,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List subscribers, add subscribers, and read groups in MailerLite.
 
-**How to use.** 1. Add the MailerLite node from the palette. 2. Pick an operation. 3. Get your mailerlite api token from your MailerLite account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the MailerLite node from the palette. 2. Pick an operation. 3. Get your mailerlite api token from your MailerLite account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **MailerLite API token** (sent as Bearer token). Create an API token in MailerLite under Integrations → API.
 
@@ -1102,7 +1102,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send transactional email and list contacts with Mailjet.
 
-**How to use.** 1. Add the Mailjet node from the palette. 2. Pick an operation. 3. Enter your api key and api secret, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Mailjet node from the palette. 2. Pick an operation. 3. Enter your api key and api secret, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **API key** and **API secret**. Find the API key and secret in Mailjet under Account → API Key Management.
 
@@ -1114,7 +1114,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send email and list templates through the SparkPost API.
 
-**How to use.** 1. Add the SparkPost node from the palette. 2. Pick an operation. 3. Get your sparkpost api key and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the SparkPost node from the palette. 2. Pick an operation. 3. Get your sparkpost api key and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **SparkPost API key** in the `Authorization` header. Create an API key in SparkPost under Account → API Keys.
 
@@ -1126,7 +1126,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send email and list contacts with Elastic Email.
 
-**How to use.** 1. Add the Elastic Email node from the palette. 2. Pick an operation. 3. Get your elastic email api key and paste it as the X-ElasticEmail-ApiKey value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Elastic Email node from the palette. 2. Pick an operation. 3. Get your elastic email api key and paste it as the X-ElasticEmail-ApiKey value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Elastic Email API key** in the `X-ElasticEmail-ApiKey` header. Create an API key in Elastic Email under Settings → API Settings.
 
@@ -1138,7 +1138,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Create and find contacts and list mailing lists with Loops.
 
-**How to use.** 1. Add the Loops node from the palette. 2. Pick an operation. 3. Get your loops api key from your Loops account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Loops node from the palette. 2. Pick an operation. 3. Get your loops api key from your Loops account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Loops API key** (sent as Bearer token). Create an API key in Loops under Settings → API.
 
@@ -1150,7 +1150,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List and create deals, and list people in your Pipedrive CRM.
 
-**How to use.** 1. Add the Pipedrive node from the palette. 2. Pick an operation. 3. Get your pipedrive api token and paste it as the x-api-token value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Pipedrive node from the palette. 2. Pick an operation. 3. Get your pipedrive api token and paste it as the x-api-token value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Pipedrive API token** in the `x-api-token` header. Find your API token in Pipedrive under Company settings → Personal preferences → API.
 
@@ -1167,7 +1167,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List and create leads and contacts in Zoho CRM.
 
-**How to use.** 1. Add the Zoho CRM node from the palette. 2. Pick an operation. 3. Get your zoho authorization value and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Zoho CRM node from the palette. 2. Pick an operation. 3. Get your zoho authorization value and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Zoho authorization value** in the `Authorization` header. Paste the full Authorization header value from your Zoho OAuth flow, for example Zoho-oauthtoken 1000.abc. Access tokens expire after about an hour. For accounts in the EU, India, or China, change the base URL in a saved HTTP connection or use an expression.
 
@@ -1183,7 +1183,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List and create contacts, accounts, and opportunities in Salesflare.
 
-**How to use.** 1. Add the Salesflare node from the palette. 2. Pick an operation. 3. Get your salesflare api key from your Salesflare account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Salesflare node from the palette. 2. Pick an operation. 3. Get your salesflare api key from your Salesflare account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Salesflare API key** (sent as Bearer token). Create an API key in Salesflare under Settings → API keys. Send it as a Bearer token.
 
@@ -1195,7 +1195,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Query and create records for people, companies, or custom objects in Attio.
 
-**How to use.** 1. Add the Attio node from the palette. 2. Pick an operation. 3. Get your attio api key from your Attio account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Attio node from the palette. 2. Pick an operation. 3. Get your attio api key from your Attio account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Attio API key** (sent as Bearer token). Generate a workspace access token in Attio under Developers → New access token.
 
@@ -1212,7 +1212,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search and create people and companies in Copper CRM.
 
-**How to use.** 1. Add the Copper node from the palette. 2. Pick an operation. 3. Get your copper api key and paste it as the X-PW-AccessToken value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Copper node from the palette. 2. Pick an operation. 3. Get your copper api key and paste it as the X-PW-AccessToken value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Copper API key** in the `X-PW-AccessToken` header. Generate an API key in Copper under System settings → API Keys. Copper also requires X-PW-UserEmail (the token owner email). To send it, add a saved HTTP connection with an X-PW-UserEmail header, or test the token with email optional.
 
@@ -1224,7 +1224,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read and create contacts in Freshsales (Freshworks CRM).
 
-**How to use.** 1. Add the Freshsales node from the palette. 2. Pick an operation. 3. Get your freshsales authorization value and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Freshsales node from the palette. 2. Pick an operation. 3. Get your freshsales authorization value and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Freshsales authorization value** in the `Authorization` header. Paste the full Authorization header value: Token token=<your API key>. Find the key under Profile Settings → API Settings. Older accounts may use the classic freshsales.io base URL. Base URL setting: **Bundle URL**. Your Freshsales API base URL, for example https://acme.myfreshworks.com/crm/sales/api (classic: https://acme.freshsales.io/api).
 
@@ -1240,7 +1240,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List contacts, companies, and deals in Teamleader Focus.
 
-**How to use.** 1. Add the Teamleader node from the palette. 2. Pick an operation. 3. Get your teamleader access token from your Teamleader account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Teamleader node from the palette. 2. Pick an operation. 3. Get your teamleader access token from your Teamleader account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Teamleader access token** (sent as Bearer token). Create an OAuth 2.0 token in the Teamleader Focus developer portal with contacts, companies, and deals scopes. Tokens expire after about an hour.
 
@@ -1252,7 +1252,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List, search, and create parties and opportunities in Capsule CRM.
 
-**How to use.** 1. Add the Capsule CRM node from the palette. 2. Pick an operation. 3. Get your capsule api token from your Capsule CRM account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Capsule CRM node from the palette. 2. Pick an operation. 3. Get your capsule api token from your Capsule CRM account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Capsule API token** (sent as Bearer token). Create a personal API token in Capsule under My Preferences → API Authentication Tokens, or use an OAuth 2.0 access token.
 
@@ -1271,7 +1271,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List and create contacts, list conversations, and reply to customers in Intercom.
 
-**How to use.** 1. Add the Intercom node from the palette. 2. Pick an operation. 3. Get your intercom access token from your Intercom account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Intercom node from the palette. 2. Pick an operation. 3. Get your intercom access token from your Intercom account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Intercom access token** (sent as Bearer token). Create a private app or OAuth access token in the Intercom Developer Hub with contacts and conversations scopes.
 
@@ -1287,7 +1287,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read and create conversations and list customers in Help Scout inboxes.
 
-**How to use.** 1. Add the Help Scout node from the palette. 2. Pick an operation. 3. Get your help scout oauth token from your Help Scout account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Help Scout node from the palette. 2. Pick an operation. 3. Get your help scout oauth token from your Help Scout account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Help Scout OAuth token** (sent as Bearer token). Create an OAuth 2 app under Your Profile → My apps in Help Scout and exchange its client ID and secret for a bearer token valid for two days.
 
@@ -1303,7 +1303,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List and create support tickets and list contacts in Freshdesk.
 
-**How to use.** 1. Add the Freshdesk node from the palette. 2. Pick an operation. 3. Enter your api key and dummy password, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Freshdesk node from the palette. 2. Pick an operation. 3. Enter your api key and dummy password, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **API key** and **Dummy password**. Use your personal Freshdesk API key as the username and any non-empty value such as X as the password. Base URL setting: **Freshdesk URL**. Your Freshdesk portal URL, for example https://acme.freshdesk.com. Use the address shown in your browser when you are signed in.
 
@@ -1320,7 +1320,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List and create support tickets and list customers in Gorgias.
 
-**How to use.** 1. Add the Gorgias node from the palette. 2. Pick an operation. 3. Enter your account email and api key, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Gorgias node from the palette. 2. Pick an operation. 3. Enter your account email and api key, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Account email** and **API key**. Use the email address on your Gorgias account and an API key from Settings → REST API. Base URL setting: **Gorgias URL**. Your Gorgias helpdesk URL, for example https://acme.gorgias.com. You can copy the base API URL from Settings → REST API.
 
@@ -1332,7 +1332,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Crisp website conversations and send messages in a conversation.
 
-**How to use.** 1. Add the Crisp node from the palette. 2. Pick an operation. 3. Enter your token identifier and token key, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Crisp node from the palette. 2. Pick an operation. 3. Enter your token identifier and token key, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Token identifier** and **Token key**. Use a Website Token identifier and key from Crisp Settings → Workspace → Advanced configuration → REST API tokens.
 
@@ -1350,7 +1350,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List and create support tickets and list contacts in Zoho Desk.
 
-**How to use.** 1. Add the Zoho Desk node from the palette. 2. Pick an operation. 3. Get your zoho desk oauth token from your Zoho Desk account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Zoho Desk node from the palette. 2. Pick an operation. 3. Get your zoho desk oauth token from your Zoho Desk account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Zoho Desk OAuth token** (sent as Bearer token). Create an OAuth app or Self Client in the Zoho API Console with Desk.tickets.READ, Desk.tickets.CREATE, Desk.contacts.READ, and Desk.basic.READ scopes. Base URL setting: **API base URL**. Use your Zoho Desk data-centre URL when your account is outside the US, for example https://desk.zoho.eu/api/v1.
 
@@ -1366,7 +1366,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Front conversations and contacts and send messages from a Front channel.
 
-**How to use.** 1. Add the Front node from the palette. 2. Pick an operation. 3. Get your front api token from your Front account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Front node from the palette. 2. Pick an operation. 3. Get your front api token from your Front account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Front API token** (sent as Bearer token). Create an API token in Front under Settings → Developers → API tokens, or use an OAuth access token.
 
@@ -1383,7 +1383,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List conversations and contacts, and send messages in Chatwoot inboxes.
 
-**How to use.** 1. Add the Chatwoot node from the palette. 2. Pick an operation. 3. Get your api access token and paste it as the api_access_token value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Chatwoot node from the palette. 2. Pick an operation. 3. Get your api access token and paste it as the api_access_token value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **API access token** in the `api_access_token` header. Find your API access token in Chatwoot under Profile Settings. Base URL setting: **Chatwoot URL**. Use https://app.chatwoot.com for the cloud service, or your own Chatwoot server URL for a self-hosted install.
 
@@ -1400,7 +1400,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List transactions, create orders, and capture approved payments with PayPal.
 
-**How to use.** 1. Add the PayPal node from the palette. 2. Pick an operation. 3. Get your paypal access token from your PayPal account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the PayPal node from the palette. 2. Pick an operation. 3. Get your paypal access token from your PayPal account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **PayPal access token** (sent as Bearer token). Get an OAuth 2.0 access token from your PayPal app (client credentials grant) and paste it here. Use a sandbox token with the sandbox base URL while testing.
 
@@ -1417,7 +1417,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List and create payments and list customers through the Square API.
 
-**How to use.** 1. Add the Square node from the palette. 2. Pick an operation. 3. Get your square access token from your Square account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Square node from the palette. 2. Pick an operation. 3. Get your square access token from your Square account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Square access token** (sent as Bearer token). Create an access token in the Square Developer dashboard for your application. Use a sandbox token with https://connect.squareupsandbox.com to test.
 
@@ -1436,7 +1436,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read orders and create products in a WooCommerce store through the REST API.
 
-**How to use.** 1. Add the WooCommerce node from the palette. 2. Pick an operation. 3. Enter your consumer key and consumer secret, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the WooCommerce node from the palette. 2. Pick an operation. 3. Enter your consumer key and consumer secret, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Consumer key** and **Consumer secret**. Create a read/write API key in WooCommerce: Settings → Advanced → REST API. The store must use HTTPS. Base URL setting: **Store URL**. Your WordPress site address, for example https://shop.example.com (no trailing slash). Leave blank to use the placeholder; requests fail until it is set.
 
@@ -1448,7 +1448,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List orders and products, and create products in a BigCommerce store.
 
-**How to use.** 1. Add the BigCommerce node from the palette. 2. Pick an operation. 3. Get your bigcommerce api token and paste it as the X-Auth-Token value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the BigCommerce node from the palette. 2. Pick an operation. 3. Get your bigcommerce api token and paste it as the X-Auth-Token value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **BigCommerce API token** in the `X-Auth-Token` header. Create an API account in BigCommerce: Settings → Advanced settings → API accounts, then copy the OAuth access token.
 
@@ -1464,7 +1464,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List transactions, customers, and subscriptions with the Paddle billing API.
 
-**How to use.** 1. Add the Paddle node from the palette. 2. Pick an operation. 3. Get your paddle api key from your Paddle account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Paddle node from the palette. 2. Pick an operation. 3. Get your paddle api key from your Paddle account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Paddle API key** (sent as Bearer token). Create an API key in Paddle: Developer tools → Authentication → API keys. Use a sandbox key with https://sandbox-api.paddle.com to test.
 
@@ -1476,7 +1476,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List orders and subscriptions, and read one subscription, in Lemon Squeezy.
 
-**How to use.** 1. Add the Lemon Squeezy node from the palette. 2. Pick an operation. 3. Get your lemon squeezy api key from your Lemon Squeezy account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Lemon Squeezy node from the palette. 2. Pick an operation. 3. Get your lemon squeezy api key from your Lemon Squeezy account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Lemon Squeezy API key** (sent as Bearer token). Create an API key in Lemon Squeezy: Settings → API, then paste it here.
 
@@ -1488,7 +1488,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List sales and products, and read one sale, through the Gumroad API.
 
-**How to use.** 1. Add the Gumroad node from the palette. 2. Pick an operation. 3. Get your gumroad access token from your Gumroad account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Gumroad node from the palette. 2. Pick an operation. 3. Get your gumroad access token from your Gumroad account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Gumroad access token** (sent as Bearer token). Create a token in Gumroad: Settings → Advanced → Applications → Create application, then use the access token.
 
@@ -1505,7 +1505,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List payments and orders, and create payment links, through the Razorpay API.
 
-**How to use.** 1. Add the Razorpay node from the palette. 2. Pick an operation. 3. Enter your key id and key secret, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Razorpay node from the palette. 2. Pick an operation. 3. Enter your key id and key secret, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Key ID** and **Key secret**. Create API keys in the Razorpay dashboard: Account & Settings → API keys. Use test keys while you build.
 
@@ -1521,7 +1521,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Create and list payments and customers with the Mollie payments API.
 
-**How to use.** 1. Add the Mollie node from the palette. 2. Pick an operation. 3. Get your mollie api key from your Mollie account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Mollie node from the palette. 2. Pick an operation. 3. Get your mollie api key from your Mollie account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Mollie API key** (sent as Bearer token). Create an API key in the Mollie dashboard. Test keys start with test_; live keys start with live_.
 
@@ -1541,7 +1541,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read crypto prices and market data from CoinGecko. No API key needed.
 
-**How to use.** 1. Add the CoinGecko node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the CoinGecko node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -1559,7 +1559,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Get crypto quotes and market listings from the CoinMarketCap API.
 
-**How to use.** 1. Add the CoinMarketCap node from the palette. 2. Pick an operation. 3. Get your coinmarketcap api key and paste it as the X-CMC_PRO_API_KEY value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the CoinMarketCap node from the palette. 2. Pick an operation. 3. Get your coinmarketcap api key and paste it as the X-CMC_PRO_API_KEY value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **CoinMarketCap API key** in the `X-CMC_PRO_API_KEY` header. Create an API key in your CoinMarketCap developer portal.
 
@@ -1576,7 +1576,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read public Binance prices, tickers, and candles. No API key needed.
 
-**How to use.** 1. Add the Binance Market Data node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Binance Market Data node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -1593,7 +1593,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read stock quotes, daily series, and company facts from Alpha Vantage.
 
-**How to use.** 1. Add the Alpha Vantage node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Alpha Vantage node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -1610,7 +1610,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Get stock quotes, company profiles, and symbol search from Finnhub.
 
-**How to use.** 1. Add the Finnhub node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Finnhub node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -1626,7 +1626,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Convert currencies and read exchange rates from Frankfurter. No API key needed.
 
-**How to use.** 1. Add the Frankfurter Rates node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Frankfurter Rates node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -1643,7 +1643,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read Coinbase exchange rates, currencies, and spot prices. No API key needed.
 
-**How to use.** 1. Add the Coinbase Rates node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Coinbase Rates node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -1659,7 +1659,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read Sentry issues, projects, and error events for your apps.
 
-**How to use.** 1. Add the Sentry node from the palette. 2. Pick an operation. 3. Get your sentry auth token from your Sentry account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Sentry node from the palette. 2. Pick an operation. 3. Get your sentry auth token from your Sentry account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Sentry auth token** (sent as Bearer token). Create an auth token in Sentry under Settings → Auth Tokens. Use an organization or project token with issue and project read access. Base URL setting: **Sentry URL**. Leave blank for https://sentry.io. For self-hosted Sentry, enter your base URL such as https://sentry.example.com.
 
@@ -1678,7 +1678,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List and create PagerDuty incidents and read your services.
 
-**How to use.** 1. Add the PagerDuty node from the palette. 2. Pick an operation. 3. Get your pagerduty api key and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the PagerDuty node from the palette. 2. Pick an operation. 3. Get your pagerduty api key and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **PagerDuty API key** in the `Authorization` header. Create an API key in PagerDuty under Integrations → API Access Keys. Enter it here as 'Token token=<key>' so the Authorization header is valid.
 
@@ -1695,7 +1695,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List and create Opsgenie alerts and read one alert by ID.
 
-**How to use.** 1. Add the Opsgenie node from the palette. 2. Pick an operation. 3. Get your opsgenie api key and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Opsgenie node from the palette. 2. Pick an operation. 3. Get your opsgenie api key and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Opsgenie API key** in the `Authorization` header. Create an API integration key in Opsgenie. Enter it here as 'GenieKey <key>' so the Authorization header is valid. Base URL setting: **Opsgenie URL**. Leave blank for the US API (https://api.opsgenie.com/v2). For EU accounts enter https://api.eu.opsgenie.com/v2.
 
@@ -1714,7 +1714,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Vercel deployments and projects, and read one deployment.
 
-**How to use.** 1. Add the Vercel node from the palette. 2. Pick an operation. 3. Get your vercel access token from your Vercel account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Vercel node from the palette. 2. Pick an operation. 3. Get your vercel access token from your Vercel account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Vercel access token** (sent as Bearer token). Create an access token in Vercel under Account Settings → Tokens.
 
@@ -1731,7 +1731,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Netlify sites and deploys and start a new site build.
 
-**How to use.** 1. Add the Netlify node from the palette. 2. Pick an operation. 3. Get your netlify personal access token from your Netlify account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Netlify node from the palette. 2. Pick an operation. 3. Get your netlify personal access token from your Netlify account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Netlify personal access token** (sent as Bearer token). Create a personal access token in Netlify under User settings → Applications → Personal access tokens.
 
@@ -1747,7 +1747,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Cloudflare zones and DNS records and purge cached files.
 
-**How to use.** 1. Add the Cloudflare node from the palette. 2. Pick an operation. 3. Get your cloudflare api token from your Cloudflare account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Cloudflare node from the palette. 2. Pick an operation. 3. Get your cloudflare api token from your Cloudflare account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Cloudflare API token** (sent as Bearer token). Create an API token in Cloudflare under My Profile → API Tokens with Zone Read and Cache Purge permissions.
 
@@ -1767,7 +1767,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Render services and deploys and trigger a new deploy.
 
-**How to use.** 1. Add the Render node from the palette. 2. Pick an operation. 3. Get your render api key from your Render account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Render node from the palette. 2. Pick an operation. 3. Get your render api key from your Render account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Render API key** (sent as Bearer token). Create an API key in the Render Dashboard under Account Settings → API Keys.
 
@@ -1784,7 +1784,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List DigitalOcean droplets, App Platform apps, and domains.
 
-**How to use.** 1. Add the DigitalOcean node from the palette. 2. Pick an operation. 3. Get your digitalocean api token from your DigitalOcean account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the DigitalOcean node from the palette. 2. Pick an operation. 3. Get your digitalocean api token from your DigitalOcean account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **DigitalOcean API token** (sent as Bearer token). Create a personal access token in DigitalOcean under API → Tokens.
 
@@ -1801,7 +1801,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List repositories, pull requests, and issues in a Bitbucket workspace.
 
-**How to use.** 1. Add the Bitbucket node from the palette. 2. Pick an operation. 3. Enter your bitbucket username and app password, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Bitbucket node from the palette. 2. Pick an operation. 3. Enter your bitbucket username and app password, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Bitbucket username** and **App password**. Create an app password in Bitbucket personal settings with repository and issue read access.
 
@@ -1818,7 +1818,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List repositories and tags, and read repository details from Docker Hub.
 
-**How to use.** 1. Add the Docker Hub node from the palette. 2. Pick an operation. 3. Get your docker hub access token from your Docker Hub account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Docker Hub node from the palette. 2. Pick an operation. 3. Get your docker hub access token from your Docker Hub account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Docker Hub access token** (sent as Bearer token). Create a personal access token in Docker Hub account settings. Public repositories work with a token or a saved connection.
 
@@ -1834,7 +1834,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search public npm packages and read package metadata and version details.
 
-**How to use.** 1. Add the npm Registry node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the npm Registry node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -1851,7 +1851,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List project pipelines, read pipeline workflows, and trigger new CircleCI builds.
 
-**How to use.** 1. Add the CircleCI node from the palette. 2. Pick an operation. 3. Get your circleci api token and paste it as the Circle-Token value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the CircleCI node from the palette. 2. Pick an operation. 3. Get your circleci api token and paste it as the Circle-Token value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **CircleCI API token** in the `Circle-Token` header. Create a personal API token in CircleCI user settings. Project tokens are not supported by API v2.
 
@@ -1867,7 +1867,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Buildkite pipelines and builds, and create a new build for a pipeline.
 
-**How to use.** 1. Add the Buildkite node from the palette. 2. Pick an operation. 3. Get your buildkite api token from your Buildkite account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Buildkite node from the palette. 2. Pick an operation. 3. Get your buildkite api token from your Buildkite account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Buildkite API token** (sent as Bearer token). Create an API access token in Buildkite personal settings with read and build permissions.
 
@@ -1883,7 +1883,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search dashboards, read dashboard details, and list data sources in Grafana.
 
-**How to use.** 1. Add the Grafana node from the palette. 2. Pick an operation. 3. Get your grafana service account token from your Grafana account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Grafana node from the palette. 2. Pick an operation. 3. Get your grafana service account token from your Grafana account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Grafana service account token** (sent as Bearer token). Create a service account token in Grafana administration with dashboard and data source read access. Base URL setting: **Grafana URL**. Your Grafana base URL, for example https://acme.grafana.net or https://grafana.example.com.
 
@@ -1895,7 +1895,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Datadog monitors, query events, and list hosts with the Datadog API.
 
-**How to use.** 1. Add the Datadog node from the palette. 2. Pick an operation. 3. Get your datadog api key and paste it as the DD-API-KEY value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Datadog node from the palette. 2. Pick an operation. 3. Get your datadog api key and paste it as the DD-API-KEY value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Datadog API key** in the `DD-API-KEY` header. Datadog also needs an application key. Add DD-APPLICATION-KEY as a header in a saved HTTP connection and pick that connection here. Base URL setting: **Datadog API URL**. Use https://api.datadoghq.eu for the EU region.
 
@@ -1913,7 +1913,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search SonarCloud projects, read code measures and issues, and check the quality gate.
 
-**How to use.** 1. Add the SonarCloud node from the palette. 2. Pick an operation. 3. Get your sonarcloud token from your SonarCloud account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the SonarCloud node from the palette. 2. Pick an operation. 3. Get your sonarcloud token from your SonarCloud account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **SonarCloud token** (sent as Bearer token). Generate a personal access token in SonarCloud account security settings.
 
@@ -1929,7 +1929,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read, add, and delete rows in Supabase tables through the REST API.
 
-**How to use.** 1. Add the Supabase node from the palette. 2. Pick an operation. 3. Get your supabase anon or service role key and paste it as the apikey value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Supabase node from the palette. 2. Pick an operation. 3. Get your supabase anon or service role key and paste it as the apikey value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Supabase anon or service role key** in the `apikey` header. Find the anon or service_role key under Project Settings → API. The key is sent in the apikey header. For user-scoped access, also add an Authorization: Bearer header through a saved HTTP connection. Base URL setting: **Project URL**. Your Supabase project URL, for example https://acme.supabase.co. Find it under Project Settings → Data API. The request adds /rest/v1 after this address.
 
@@ -1950,7 +1950,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List, read, or query documents in a Google Cloud Firestore database.
 
-**How to use.** 1. Add the Firebase Firestore node from the palette. 2. Pick an operation. 3. Get your google oauth access token from your Firebase Firestore account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Firebase Firestore node from the palette. 2. Pick an operation. 3. Get your google oauth access token from your Firebase Firestore account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Google OAuth access token** (sent as Bearer token). Create an access token for a service account or OAuth flow with the Firebase/Firestore scope https://www.googleapis.com/auth/datastore. Tokens expire after about one hour.
 
@@ -1970,7 +1970,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Get, set, delete, and pipeline keys in an Upstash Redis database over REST.
 
-**How to use.** 1. Add the Upstash Redis node from the palette. 2. Pick an operation. 3. Get your upstash rest token from your Upstash Redis account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Upstash Redis node from the palette. 2. Pick an operation. 3. Get your upstash rest token from your Upstash Redis account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Upstash REST token** (sent as Bearer token). Copy the REST token from the database details page in the Upstash console. Base URL setting: **Database REST URL**. The REST URL from the Upstash console, for example https://us1-merry-cat-12345.upstash.io. Do not include a trailing slash.
 
@@ -1987,7 +1987,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Query, upsert, and fetch vectors in a Pinecone vector index.
 
-**How to use.** 1. Add the Pinecone node from the palette. 2. Pick an operation. 3. Get your pinecone api key and paste it as the Api-Key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Pinecone node from the palette. 2. Pick an operation. 3. Get your pinecone api key and paste it as the Api-Key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Pinecone API key** in the `Api-Key` header. Create an API key under API Keys in the Pinecone console. Base URL setting: **Index host URL**. The index host from the Pinecone console, for example https://acme-index-abc123.svc.us-east1-gcp.pinecone.io. Use the index host, not the control plane API.
 
@@ -2007,7 +2007,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List collections, upsert points, and search vectors in a Qdrant cluster.
 
-**How to use.** 1. Add the Qdrant node from the palette. 2. Pick an operation. 3. Get your qdrant api key and paste it as the api-key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Qdrant node from the palette. 2. Pick an operation. 3. Get your qdrant api key and paste it as the api-key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Qdrant API key** in the `api-key` header. Create an API key in the Qdrant Cloud console. Local instances without auth can add a dummy key. Base URL setting: **Qdrant URL**. Your Qdrant cluster URL, for example https://xyz.cloud.qdrant.io:6333 or http://localhost:6333. Leave blank to use http://localhost:6333.
 
@@ -2025,7 +2025,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Inspect collections and create, read, or delete objects in Weaviate.
 
-**How to use.** 1. Add the Weaviate node from the palette. 2. Pick an operation. 3. Get your weaviate api key from your Weaviate account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Weaviate node from the palette. 2. Pick an operation. 3. Get your weaviate api key from your Weaviate account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Weaviate API key** (sent as Bearer token). Use the API key from Weaviate Cloud, or any saved HTTP connection with an Authorization header for secured clusters. Base URL setting: **Weaviate URL (with /v1)**. Your Weaviate instance URL including /v1, for example https://xyz.weaviate.cloud/v1. For a local instance with no auth, leave this default and add any placeholder token.
 
@@ -2041,7 +2041,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Call Convex queries, mutations, and actions on your backend deployment.
 
-**How to use.** 1. Add the Convex node from the palette. 2. Pick an operation. 3. Get your convex authorization value and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Convex node from the palette. 2. Pick an operation. 3. Get your convex authorization value and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Convex Authorization value** in the `Authorization` header. Paste "Convex <deploy-key>" with a deploy key from Settings → URL & Deploy Key, or "Bearer <token>" with a user token from your auth provider. Base URL setting: **Deployment URL**. Your development or production deployment URL from the Convex dashboard, for example https://acoustic-panther-728.convex.cloud. Do not include /api.
 
@@ -2058,7 +2058,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search, list, index, and delete documents in a Typesense collection.
 
-**How to use.** 1. Add the Typesense node from the palette. 2. Pick an operation. 3. Get your typesense api key and paste it as the X-TYPESENSE-API-KEY value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Typesense node from the palette. 2. Pick an operation. 3. Get your typesense api key and paste it as the X-TYPESENSE-API-KEY value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Typesense API key** in the `X-TYPESENSE-API-KEY` header. Use the admin API key or a search-only key from the Typesense cluster. Base URL setting: **Typesense URL**. Your Typesense node URL, for example http://localhost:8108 or https://xyz.a1.typesense.net. Leave blank to use http://localhost:8108.
 
@@ -2078,7 +2078,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search, list, add, and delete documents in Meilisearch indexes.
 
-**How to use.** 1. Add the Meilisearch node from the palette. 2. Pick an operation. 3. Get your meilisearch api key from your Meilisearch account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Meilisearch node from the palette. 2. Pick an operation. 3. Get your meilisearch api key from your Meilisearch account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Meilisearch API key** (sent as Bearer token). Use the master key or a search or write API key from Meilisearch. Base URL setting: **Server URL**. Your Meilisearch URL, for example https://search.example.com. Leave blank for http://localhost:7700.
 
@@ -2094,7 +2094,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Run SQL queries and commands on a ClickHouse HTTP endpoint.
 
-**How to use.** 1. Add the ClickHouse node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the ClickHouse node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings. Base URL setting: **Server URL**. Your ClickHouse HTTP URL, for example https://abc.clickhouse.cloud:8443. Leave blank for http://localhost:8123.
 
@@ -2110,7 +2110,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read and write items in Directus collections through the REST API.
 
-**How to use.** 1. Add the Directus node from the palette. 2. Pick an operation. 3. Get your directus static token from your Directus account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Directus node from the palette. 2. Pick an operation. 3. Get your directus static token from your Directus account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Directus static token** (sent as Bearer token). Create a static token for a Directus user or role with access to the collection. Base URL setting: **Directus URL**. Your Directus server URL, for example https://cms.example.com. Leave blank for http://localhost:8055.
 
@@ -2122,7 +2122,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search, index, and fetch documents on an Elasticsearch cluster.
 
-**How to use.** 1. Add the Elasticsearch node from the palette. 2. Pick an operation. 3. Enter your username and password, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Elasticsearch node from the palette. 2. Pick an operation. 3. Enter your username and password, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Username** and **Password**. Use your Elasticsearch username and password, or the API key as the password. Base URL setting: **Elasticsearch URL**. Your Elasticsearch or Elastic Cloud URL, for example https://abc.es.us-east-1.aws.found.io:9243. Leave blank for http://localhost:9200.
 
@@ -2134,7 +2134,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List, create, and delete rows in a Baserow database table.
 
-**How to use.** 1. Add the Baserow node from the palette. 2. Pick an operation. 3. Get your baserow token header and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Baserow node from the palette. 2. Pick an operation. 3. Get your baserow token header and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Baserow token header** in the `Authorization` header. Baserow database tokens use the header value "Token YOUR_TOKEN". Paste the whole value, including Token. Base URL setting: **Baserow URL**. Use https://api.baserow.io for Baserow Cloud, or your own server URL. Leave blank for https://api.baserow.io.
 
@@ -2146,7 +2146,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List, create, update, and delete records in NocoDB tables.
 
-**How to use.** 1. Add the NocoDB node from the palette. 2. Pick an operation. 3. Get your nocodb api token and paste it as the xc-token value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the NocoDB node from the palette. 2. Pick an operation. 3. Get your nocodb api token and paste it as the xc-token value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **NocoDB API token** in the `xc-token` header. Create an API token in NocoDB account settings. The v2 REST API is used here. Base URL setting: **NocoDB URL**. Use https://app.nocodb.com for NocoDB Cloud, or your self-hosted URL. Leave blank for https://app.nocodb.com.
 
@@ -2158,7 +2158,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List databases, read documents, and save documents in CouchDB.
 
-**How to use.** 1. Add the CouchDB node from the palette. 2. Pick an operation. 3. Enter your username and password, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the CouchDB node from the palette. 2. Pick an operation. 3. Enter your username and password, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Username** and **Password**. Use a CouchDB admin or database user and password. Base URL setting: **CouchDB URL**. Your CouchDB URL, for example https://db.example.com. Leave blank for http://localhost:5984.
 
@@ -2174,7 +2174,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Run SQL queries and list datasets or tables in Google BigQuery.
 
-**How to use.** 1. Add the Google BigQuery node from the palette. 2. Pick an operation. 3. Get your google oauth access token from your Google BigQuery account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Google BigQuery node from the palette. 2. Pick an operation. 3. Get your google oauth access token from your Google BigQuery account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Google OAuth access token** (sent as Bearer token). Use a Google OAuth 2.0 access token with the BigQuery scope.
 
@@ -2190,7 +2190,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read profiles and timelines, and publish posts on Bluesky.
 
-**How to use.** 1. Add the Bluesky node from the palette. 2. Pick an operation. 3. Get your bluesky access token from your Bluesky account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Bluesky node from the palette. 2. Pick an operation. 3. Get your bluesky access token from your Bluesky account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Bluesky access token** (sent as Bearer token). Create an app password in Bluesky settings and exchange it for an access token with com.atproto.server.createSession, or paste a session access JWT here.
 
@@ -2207,7 +2207,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Post statuses, read your home timeline, and search Mastodon.
 
-**How to use.** 1. Add the Mastodon node from the palette. 2. Pick an operation. 3. Get your mastodon access token from your Mastodon account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Mastodon node from the palette. 2. Pick an operation. 3. Get your mastodon access token from your Mastodon account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Mastodon access token** (sent as Bearer token). Create an application in Preferences → Development on your Mastodon instance and use its access token. Base URL setting: **Instance URL**. Your Mastodon server URL, for example https://mastodon.social. Leave blank to use mastodon.social.
 
@@ -2223,7 +2223,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read posts from subreddits and search Reddit with an OAuth token.
 
-**How to use.** 1. Add the Reddit node from the palette. 2. Pick an operation. 3. Get your reddit oauth access token from your Reddit account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Reddit node from the palette. 2. Pick an operation. 3. Get your reddit oauth access token from your Reddit account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Reddit OAuth access token** (sent as Bearer token). Create a Reddit app at reddit.com/prefs/apps and get an OAuth access token with the read scope through the authorization code flow.
 
@@ -2240,7 +2240,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Look up users, search recent posts, and publish posts on X.
 
-**How to use.** 1. Add the X (Twitter) node from the palette. 2. Pick an operation. 3. Get your x api token from your X (Twitter) account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the X (Twitter) node from the palette. 2. Pick an operation. 3. Get your x api token from your X (Twitter) account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **X API token** (sent as Bearer token). Create an app in the X developer portal. Read operations accept an app-only bearer token; posting needs a user-context OAuth 2.0 token.
 
@@ -2257,7 +2257,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search videos, read video details, and look up channels on YouTube.
 
-**How to use.** 1. Add the YouTube node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the YouTube node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2276,7 +2276,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read live streams, user profiles, and top games from Twitch.
 
-**How to use.** 1. Add the Twitch node from the palette. 2. Pick an operation. 3. Get your client id and paste it as the Client-Id value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Twitch node from the palette. 2. Pick an operation. 3. Get your client id and paste it as the Client-Id value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Client ID** in the `Client-Id` header. Twitch also needs an Authorization: Bearer <app access token> header. Save both headers in a Connections HTTP header connection and pick it here, or put the Authorization header in that connection.
 
@@ -2294,7 +2294,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search Spotify, read playlists, and list recently played tracks.
 
-**How to use.** 1. Add the Spotify node from the palette. 2. Pick an operation. 3. Get your spotify access token from your Spotify account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Spotify node from the palette. 2. Pick an operation. 3. Get your spotify access token from your Spotify account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Spotify access token** (sent as Bearer token). Create an app in the Spotify Developer Dashboard and get a user access token with the needed scopes through the authorization code flow.
 
@@ -2310,7 +2310,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read and publish DEV Community articles with your API key.
 
-**How to use.** 1. Add the DEV Community node from the palette. 2. Pick an operation. 3. Get your dev api key and paste it as the api-key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the DEV Community node from the palette. 2. Pick an operation. 3. Get your dev api key and paste it as the api-key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **DEV API key** in the `api-key` header. Create an API key in dev.to Settings → Extensions → DEV Community API Keys.
 
@@ -2328,7 +2328,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search movies, read film details, and list weekly trends from The Movie Database.
 
-**How to use.** 1. Add the TMDB node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the TMDB node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2345,7 +2345,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Look up movie and series details by title or IMDb ID from the OMDb API.
 
-**How to use.** 1. Add the OMDb node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the OMDb node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2363,7 +2363,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search books and read work and author details from the free Open Library API.
 
-**How to use.** 1. Add the Open Library node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Open Library node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2379,7 +2379,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read page summaries, search articles, and pull plain-text extracts from Wikipedia.
 
-**How to use.** 1. Add the Wikipedia node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Wikipedia node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2396,7 +2396,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search Stack Overflow and other Stack Exchange sites for questions and answers.
 
-**How to use.** 1. Add the Stack Exchange node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Stack Exchange node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2415,7 +2415,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search the Google Books catalog and read volume details such as authors and ISBNs.
 
-**How to use.** 1. Add the Google Books node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Google Books node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2432,7 +2432,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search news articles and pull top headlines by category and country from NewsAPI.
 
-**How to use.** 1. Add the NewsAPI node from the palette. 2. Pick an operation. 3. Get your newsapi key and paste it as the X-Api-Key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the NewsAPI node from the palette. 2. Pick an operation. 3. Get your newsapi key and paste it as the X-Api-Key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **NewsAPI key** in the `X-Api-Key` header. Create a free key at newsapi.org. It is sent in the X-Api-Key header.
 
@@ -2450,7 +2450,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Get current weather and multi-hour forecasts for any city or coordinate pair.
 
-**How to use.** 1. Add the OpenWeatherMap node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the OpenWeatherMap node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2469,7 +2469,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send chat prompts, list models, and create embeddings with your own OpenAI API key.
 
-**How to use.** 1. Add the OpenAI API node from the palette. 2. Pick an operation. 3. Get your openai api key from your OpenAI API account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the OpenAI API node from the palette. 2. Pick an operation. 3. Get your openai api key from your OpenAI API account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **OpenAI API key** (sent as Bearer token). Create a key at platform.openai.com/api-keys. Stored in the workflow config; exports strip secrets.
 
@@ -2486,7 +2486,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send messages to Claude models with your Anthropic API key and list available models.
 
-**How to use.** 1. Add the Anthropic Claude node from the palette. 2. Pick an operation. 3. Get your anthropic api key and paste it as the x-api-key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Anthropic Claude node from the palette. 2. Pick an operation. 3. Get your anthropic api key and paste it as the x-api-key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Anthropic API key** in the `x-api-key` header. Create a key in the Claude Console. Stored in the workflow config; exports strip secrets.
 
@@ -2503,7 +2503,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Generate text and embeddings with Gemini models using a Google AI Studio API key.
 
-**How to use.** 1. Add the Google Gemini node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Google Gemini node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2519,7 +2519,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Run chat completions, text embeddings, and model listings with Mistral AI.
 
-**How to use.** 1. Add the Mistral AI node from the palette. 2. Pick an operation. 3. Get your mistral api key from your Mistral AI account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Mistral AI node from the palette. 2. Pick an operation. 3. Get your mistral api key from your Mistral AI account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Mistral API key** (sent as Bearer token). Create a key in the Mistral console. Stored in the workflow config; exports strip secrets.
 
@@ -2531,7 +2531,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Generate chat replies and text embeddings with Cohere models using your own API key.
 
-**How to use.** 1. Add the Cohere node from the palette. 2. Pick an operation. 3. Get your cohere api key from your Cohere account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Cohere node from the palette. 2. Pick an operation. 3. Get your cohere api key from your Cohere account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Cohere API key** (sent as Bearer token). Create a key in the Cohere dashboard. Stored in the workflow config; exports strip secrets.
 
@@ -2543,7 +2543,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Run fast chat completions and list models on Groq with an OpenAI-compatible API.
 
-**How to use.** 1. Add the Groq node from the palette. 2. Pick an operation. 3. Get your groq api key from your Groq account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Groq node from the palette. 2. Pick an operation. 3. Get your groq api key from your Groq account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Groq API key** (sent as Bearer token). Create a key in the Groq console. Stored in the workflow config; exports strip secrets.
 
@@ -2555,7 +2555,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Ask Perplexity models questions and get answers with web-grounded sources.
 
-**How to use.** 1. Add the Perplexity node from the palette. 2. Pick an operation. 3. Get your perplexity api key from your Perplexity account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Perplexity node from the palette. 2. Pick an operation. 3. Get your perplexity api key from your Perplexity account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Perplexity API key** (sent as Bearer token). Create a key in the Perplexity API portal. Stored in the workflow config; exports strip secrets.
 
@@ -2567,7 +2567,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Call many AI models through one OpenRouter API key and check key usage.
 
-**How to use.** 1. Add the OpenRouter node from the palette. 2. Pick an operation. 3. Get your openrouter api key from your OpenRouter account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the OpenRouter node from the palette. 2. Pick an operation. 3. Get your openrouter api key from your OpenRouter account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **OpenRouter API key** (sent as Bearer token). Create a key at openrouter.ai/keys. Stored in the workflow config; exports strip secrets.
 
@@ -2583,7 +2583,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Run image, video, audio, and text models hosted on Replicate.
 
-**How to use.** 1. Add the Replicate node from the palette. 2. Pick an operation. 3. Get your replicate api token from your Replicate account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Replicate node from the palette. 2. Pick an operation. 3. Get your replicate api token from your Replicate account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Replicate API token** (sent as Bearer token). Create a token at replicate.com/account/api-tokens.
 
@@ -2600,7 +2600,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search models, datasets, and demos on the Hugging Face Hub. No key needed.
 
-**How to use.** 1. Add the Hugging Face Hub node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Hugging Face Hub node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2612,7 +2612,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List voices and turn text into speech with ElevenLabs.
 
-**How to use.** 1. Add the ElevenLabs node from the palette. 2. Pick an operation. 3. Get your elevenlabs api key and paste it as the xi-api-key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the ElevenLabs node from the palette. 2. Pick an operation. 3. Get your elevenlabs api key and paste it as the xi-api-key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **ElevenLabs API key** in the `xi-api-key` header. Create an API key in your ElevenLabs profile settings.
 
@@ -2630,7 +2630,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Transcribe audio and read Deepgram projects and balances.
 
-**How to use.** 1. Add the Deepgram node from the palette. 2. Pick an operation. 3. Get your deepgram api key from your Deepgram account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Deepgram node from the palette. 2. Pick an operation. 3. Get your deepgram api key from your Deepgram account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Deepgram API key** (sent as Bearer token). Create an API key in the Deepgram console under API Keys.
 
@@ -2647,7 +2647,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Translate text and check DeepL usage and supported languages.
 
-**How to use.** 1. Add the DeepL node from the palette. 2. Pick an operation. 3. Get your deepl api key and paste it as the DeepL-Auth-Key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the DeepL node from the palette. 2. Pick an operation. 3. Get your deepl api key and paste it as the DeepL-Auth-Key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **DeepL API key** in the `DeepL-Auth-Key` header. Find your authentication key in your DeepL account. Free keys end with :fx. Base URL setting: **API URL**. Free keys use https://api-free.deepl.com/v2. DeepL API Pro keys use https://api.deepl.com/v2.
 
@@ -2664,7 +2664,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Run chat and embedding models with the Together AI API.
 
-**How to use.** 1. Add the Together AI node from the palette. 2. Pick an operation. 3. Get your together ai api key from your Together AI account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Together AI node from the palette. 2. Pick an operation. 3. Get your together ai api key from your Together AI account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Together AI API key** (sent as Bearer token). Create an API key in your Together AI account settings.
 
@@ -2681,7 +2681,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Run fast chat models and list models on Fireworks AI.
 
-**How to use.** 1. Add the Fireworks AI node from the palette. 2. Pick an operation. 3. Get your fireworks api key from your Fireworks AI account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Fireworks AI node from the palette. 2. Pick an operation. 3. Get your fireworks api key from your Fireworks AI account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Fireworks API key** (sent as Bearer token). Create an API key at fireworks.ai/account/settings/api-keys.
 
@@ -2697,7 +2697,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Run chat models and list models with the DeepInfra API.
 
-**How to use.** 1. Add the DeepInfra node from the palette. 2. Pick an operation. 3. Get your deepinfra api token from your DeepInfra account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the DeepInfra node from the palette. 2. Pick an operation. 3. Get your deepinfra api token from your DeepInfra account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **DeepInfra API token** (sent as Bearer token). Create an API token in the DeepInfra dashboard.
 
@@ -2713,7 +2713,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Geocode addresses, find directions, and read elevation from Google Maps.
 
-**How to use.** 1. Add the Google Maps node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Google Maps node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2733,7 +2733,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Geocode places and calculate routes with Mapbox web services.
 
-**How to use.** 1. Add the Mapbox node from the palette. 2. Pick an operation. 3. Get your mapbox access token from your Mapbox account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Mapbox node from the palette. 2. Pick an operation. 3. Get your mapbox access token from your Mapbox account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Mapbox access token** (sent as Bearer token). Copy an access token from account.mapbox.com. A public token with geocoding and directions scopes is enough for most operations.
 
@@ -2749,7 +2749,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search and reverse geocode places with the free OpenStreetMap Nominatim API.
 
-**How to use.** 1. Add the OpenStreetMap Nominatim node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the OpenStreetMap Nominatim node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2765,7 +2765,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Look up location, network, and company details for IP addresses.
 
-**How to use.** 1. Add the IPinfo node from the palette. 2. Pick an operation. 3. Get your ipinfo token from your IPinfo account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the IPinfo node from the palette. 2. Pick an operation. 3. Get your ipinfo token from your IPinfo account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **IPinfo token** (sent as Bearer token). Copy your token from ipinfo.io/dashboard/token. The free plan includes a monthly lookup limit.
 
@@ -2781,7 +2781,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Geocode addresses, find places by category, and route between points with Geoapify.
 
-**How to use.** 1. Add the Geoapify node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Geoapify node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2800,7 +2800,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read country facts such as capitals, regions, currencies, and populations. No API key needed.
 
-**How to use.** 1. Add the REST Countries node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the REST Countries node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2817,7 +2817,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Plan routes, search addresses, and build travel-time areas with OpenRouteService.
 
-**How to use.** 1. Add the OpenRouteService node from the palette. 2. Pick an operation. 3. Get your openrouteservice api key and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the OpenRouteService node from the palette. 2. Pick an operation. 3. Get your openrouteservice api key and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **OpenRouteService API key** in the `Authorization` header. The key goes in the Authorization header as-is, with no "Bearer" prefix. Create a free key at openrouteservice.org.
 
@@ -2835,7 +2835,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Get sunrise, sunset, and daylight times for any latitude and longitude. No API key needed.
 
-**How to use.** 1. Add the Sunrise Sunset node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Sunrise Sunset node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2852,7 +2852,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read current weather, forecasts, and city search results from WeatherAPI.com.
 
-**How to use.** 1. Add the WeatherAPI node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the WeatherAPI node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2870,7 +2870,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Get daily and hourly weather records for a place or date range from Visual Crossing.
 
-**How to use.** 1. Add the Visual Crossing Weather node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Visual Crossing Weather node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2891,7 +2891,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read current air quality observations and forecasts from the US AirNow API.
 
-**How to use.** 1. Add the AirNow node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the AirNow node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2907,7 +2907,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read NASA astronomy pictures, Mars rover photos, and near-Earth objects.
 
-**How to use.** 1. Add the NASA Open APIs node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the NASA Open APIs node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2929,7 +2929,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search earthquake events and read live summary feeds from the USGS Earthquake API.
 
-**How to use.** 1. Add the USGS Earthquakes node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the USGS Earthquakes node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2946,7 +2946,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read UK electricity carbon intensity, generation mix, and forecasts from the free API.
 
-**How to use.** 1. Add the UK Carbon Intensity node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the UK Carbon Intensity node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2962,7 +2962,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Look up air quality by nearest sensor, city, and country with the IQAir AirVisual API.
 
-**How to use.** 1. Add the IQAir node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the IQAir node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -2981,7 +2981,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Get realtime weather and weather forecasts from the Tomorrow.io v4 API.
 
-**How to use.** 1. Add the Tomorrow.io node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Tomorrow.io node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3000,7 +3000,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search US Federal Register documents, agencies, and public inspection filings. No API key needed.
 
-**How to use.** 1. Add the Federal Register node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Federal Register node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3018,7 +3018,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search federal rulemaking documents and public comments on Regulations.gov.
 
-**How to use.** 1. Add the Regulations.gov node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Regulations.gov node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3037,7 +3037,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read World Bank development indicators and country data. No API key needed.
 
-**How to use.** 1. Add the World Bank node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the World Bank node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3055,7 +3055,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read UK street-level crime data, police forces, and neighbourhood lists. No API key needed.
 
-**How to use.** 1. Add the UK Police Data node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the UK Police Data node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3074,7 +3074,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Query US Census population and demographic data from the free Census Data API.
 
-**How to use.** 1. Add the US Census node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the US Census node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3094,7 +3094,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search US Congress bills and members with the Congress.gov API.
 
-**How to use.** 1. Add the Congress.gov node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Congress.gov node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3115,7 +3115,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search US campaign finance candidates, committees, and filings with the FEC API.
 
-**How to use.** 1. Add the OpenFEC node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the OpenFEC node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3133,7 +3133,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search global news coverage and geotagged events with the free GDELT 2.0 API. No API key needed.
 
-**How to use.** 1. Add the GDELT node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the GDELT node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3152,7 +3152,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read stock, forex, and crypto prices and symbols from Twelve Data.
 
-**How to use.** 1. Add the Twelve Data node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Twelve Data node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3172,7 +3172,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Fetch end-of-day stock prices, tickers, and exchanges from Marketstack.
 
-**How to use.** 1. Add the Marketstack node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Marketstack node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3192,7 +3192,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read stock aggregates, ticker details, and market news from Polygon.io.
 
-**How to use.** 1. Add the Polygon.io node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Polygon.io node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3210,7 +3210,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Convert currency and read exchange rates from ExchangeRate-API v6.
 
-**How to use.** 1. Add the ExchangeRate-API node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the ExchangeRate-API node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3227,7 +3227,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read live and historical exchange rates and currency lists from CurrencyAPI.
 
-**How to use.** 1. Add the CurrencyAPI node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the CurrencyAPI node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3245,7 +3245,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read current and historical currency rates from Open Exchange Rates.
 
-**How to use.** 1. Add the Open Exchange Rates node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Open Exchange Rates node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3264,7 +3264,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Fetch U.S. economic data series and observations from the St. Louis Fed FRED API.
 
-**How to use.** 1. Add the FRED node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the FRED node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3283,7 +3283,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Look up public holidays and long weekends by country and year. No API key needed.
 
-**How to use.** 1. Add the Nager.Date node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Nager.Date node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3299,7 +3299,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read published job posts from a public Greenhouse job board.
 
-**How to use.** 1. Add the Greenhouse node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Greenhouse node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3316,7 +3316,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read published job postings from a public Lever job board.
 
-**How to use.** 1. Add the Lever node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Lever node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3332,7 +3332,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List jobs, read one job, and view candidates in a Workable account.
 
-**How to use.** 1. Add the Workable node from the palette. 2. Pick an operation. 3. Get your workable access token from your Workable account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Workable node from the palette. 2. Pick an operation. 3. Get your workable access token from your Workable account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Workable access token** (sent as Bearer token). Create an API access token in Workable under Settings → Integrations → API and paste it here. The token needs the jobs read scope.
 
@@ -3350,7 +3350,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List offers, read one offer, and list candidates in a Recruitee company.
 
-**How to use.** 1. Add the Recruitee node from the palette. 2. Pick an operation. 3. Get your recruitee api token from your Recruitee account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Recruitee node from the palette. 2. Pick an operation. 3. Get your recruitee api token from your Recruitee account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Recruitee API token** (sent as Bearer token). Create a personal API token in Recruitee under Company settings → API tokens and paste it here.
 
@@ -3366,7 +3366,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read the employee directory, one employee, and time off requests in BambooHR.
 
-**How to use.** 1. Add the BambooHR node from the palette. 2. Pick an operation. 3. Enter your api key and password, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the BambooHR node from the palette. 2. Pick an operation. 3. Enter your api key and password, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **API key** and **Password**. BambooHR uses HTTP Basic auth with an API key as the username and any password, usually x. Create a key in BambooHR under Account → API Keys. Base URL setting: **Company URL**. Your BambooHR company URL, for example https://acme.bamboohr.com.
 
@@ -3383,7 +3383,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Personio employees, time off periods, and time off types.
 
-**How to use.** 1. Add the Personio node from the palette. 2. Pick an operation. 3. Get your personio access token from your Personio account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Personio node from the palette. 2. Pick an operation. 3. Get your personio access token from your Personio account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Personio access token** (sent as Bearer token). Request a token from POST https://api.personio.de/v1/auth with your client_id and client_secret, or from the v2 token endpoint. Tokens last 24 hours; paste a current token here or use a saved HTTP connection.
 
@@ -3401,7 +3401,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List employees, read one employee, and list time off leaves in Factorial.
 
-**How to use.** 1. Add the Factorial node from the palette. 2. Pick an operation. 3. Get your factorial api key and paste it as the x-api-key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Factorial node from the palette. 2. Pick an operation. 3. Get your factorial api key and paste it as the x-api-key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Factorial API key** in the `x-api-key` header. Create an API key in Factorial under Settings → Integrations and paste it here. For OAuth2, pick a saved HTTP connection with Authorization: Bearer <token> instead. Base URL setting: **API base URL**. Includes the Factorial API version date in the path, for example https://api.factorialhr.com/api/2026-10-01. Update it when Factorial retires the version.
 
@@ -3413,7 +3413,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read published job postings from a public SmartRecruiters company board.
 
-**How to use.** 1. Add the SmartRecruiters node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the SmartRecruiters node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3430,7 +3430,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List, read, and create DocuSign envelopes for e-signature workflows.
 
-**How to use.** 1. Add the DocuSign node from the palette. 2. Pick an operation. 3. Get your docusign access token from your DocuSign account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the DocuSign node from the palette. 2. Pick an operation. 3. Get your docusign access token from your DocuSign account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **DocuSign access token** (sent as Bearer token). Get an OAuth access token with the eSignature scopes (signature, envelope_read) from your DocuSign app and copy it here. Tokens expire after about 8 hours. Base URL setting: **DocuSign API base URL**. Use https://demo.docusign.net/restapi for the developer sandbox, or your production account base URL such as https://na4.docusign.net/restapi.
 
@@ -3449,7 +3449,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List signature requests, read their status, and check your Dropbox Sign account details.
 
-**How to use.** 1. Add the Dropbox Sign node from the palette. 2. Pick an operation. 3. Get your dropbox sign access token from your Dropbox Sign account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Dropbox Sign node from the palette. 2. Pick an operation. 3. Get your dropbox sign access token from your Dropbox Sign account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Dropbox Sign access token** (sent as Bearer token). Create an API key in Dropbox Sign under Settings → API, or get an OAuth access token. This node sends the value as a Bearer token, so use an OAuth access token or add the API key through a saved HTTP connection (Basic API_KEY: format).
 
@@ -3461,7 +3461,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List and read PandaDoc documents and templates for contract automation.
 
-**How to use.** 1. Add the PandaDoc node from the palette. 2. Pick an operation. 3. Get your pandadoc api key and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the PandaDoc node from the palette. 2. Pick an operation. 3. Get your pandadoc api key and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **PandaDoc API key** in the `Authorization` header. Create an API key in PandaDoc under Settings → API & Integrations. Enter "API-Key " (with the space) then your key. OAuth users can enter "Bearer <access_token>" instead.
 
@@ -3473,7 +3473,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List SignNow documents, read one document, and invite people to sign it.
 
-**How to use.** 1. Add the SignNow node from the palette. 2. Pick an operation. 3. Get your signnow access token or api key from your SignNow account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the SignNow node from the palette. 2. Pick an operation. 3. Get your signnow access token or api key from your SignNow account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **SignNow access token or API key** (sent as Bearer token). Copy an API key or an OAuth access token from your SignNow API dashboard and paste it here. The node sends it as a Bearer token.
 
@@ -3485,7 +3485,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Browse Box folders, read file metadata, and search files and folders.
 
-**How to use.** 1. Add the Box node from the palette. 2. Pick an operation. 3. Get your box access token from your Box account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Box node from the palette. 2. Pick an operation. 3. Get your box access token from your Box account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Box access token** (sent as Bearer token). Create a Box app in the Box Developer Console and get an OAuth access token or a developer token. Paste the token here; the node sends it as a Bearer token.
 
@@ -3501,7 +3501,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search Egnyte files, list users, and list groups on your Egnyte domain.
 
-**How to use.** 1. Add the Egnyte node from the palette. 2. Pick an operation. 3. Get your egnyte access token from your Egnyte account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Egnyte node from the palette. 2. Pick an operation. 3. Get your egnyte access token from your Egnyte account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Egnyte access token** (sent as Bearer token). Create an app in the Egnyte Developer Portal and get an OAuth access token with the file and user scopes you need. Token lifetime can be up to 30 days. Base URL setting: **Egnyte domain URL**. Your Egnyte domain URL, for example https://acme.egnyte.com.
 
@@ -3513,7 +3513,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List and read PDFMonkey generated documents and check your account.
 
-**How to use.** 1. Add the PDFMonkey node from the palette. 2. Pick an operation. 3. Get your pdfmonkey api secret key from your PDFMonkey account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the PDFMonkey node from the palette. 2. Pick an operation. 3. Get your pdfmonkey api secret key from your PDFMonkey account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **PDFMonkey API secret key** (sent as Bearer token). Copy the secret API key from the API Key page in your PDFMonkey dashboard. The node sends it as a Bearer token.
 
@@ -3529,7 +3529,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List DocuSeal templates and signature submissions, and create a new submission.
 
-**How to use.** 1. Add the DocuSeal node from the palette. 2. Pick an operation. 3. Get your docuseal api key and paste it as the X-Auth-Token value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the DocuSeal node from the palette. 2. Pick an operation. 3. Get your docuseal api key and paste it as the X-Auth-Token value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **DocuSeal API key** in the `X-Auth-Token` header. Copy the API key from the DocuSeal Console → API page. The node sends it in the X-Auth-Token header. Base URL setting: **DocuSeal API URL**. Use https://api.docuseal.com (global), https://api.docuseal.eu (EU), or your self-hosted DocuSeal URL.
 
@@ -3547,7 +3547,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List courses, assignments, and modules from a Canvas LMS account.
 
-**How to use.** 1. Add the Canvas LMS node from the palette. 2. Pick an operation. 3. Get your canvas access token from your Canvas LMS account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Canvas LMS node from the palette. 2. Pick an operation. 3. Get your canvas access token from your Canvas LMS account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Canvas access token** (sent as Bearer token). Create an access token in Canvas under Account → Settings → New Access Token. Base URL setting: **Canvas URL**. Your Canvas address, for example https://school.instructure.com. Leave blank to use the placeholder (requests fail until it matches your school).
 
@@ -3559,7 +3559,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List classes, students, and coursework from Google Classroom.
 
-**How to use.** 1. Add the Google Classroom node from the palette. 2. Pick an operation. 3. Get your google access token from your Google Classroom account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Google Classroom node from the palette. 2. Pick an operation. 3. Get your google access token from your Google Classroom account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Google access token** (sent as Bearer token). Get an OAuth access token with the Classroom scopes (classroom.courses.readonly, classroom.rosters.readonly, classroom.coursework.me.readonly).
 
@@ -3571,7 +3571,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read courses, site info, and enrolled users from a Moodle web service.
 
-**How to use.** 1. Add the Moodle node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Moodle node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings. Base URL setting: **Moodle URL**. Your Moodle site address, for example https://learn.example.com. Leave blank to use the placeholder.
 
@@ -3587,7 +3587,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Fetch trivia questions, categories, and session tokens. No API key needed.
 
-**How to use.** 1. Add the Open Trivia DB node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Open Trivia DB node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3599,7 +3599,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Look up word meanings, phonetics, and examples from the Free Dictionary API.
 
-**How to use.** 1. Add the Free Dictionary node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Free Dictionary node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3611,7 +3611,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Get random quotes or search quotes by tag and author.
 
-**How to use.** 1. Add the Quotable node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Quotable node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3623,7 +3623,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Get quote of the day, a random quote, or quotes from ZenQuotes.
 
-**How to use.** 1. Add the ZenQuotes node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the ZenQuotes node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3635,7 +3635,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Find poems by author or title, or get a random poem. No API key needed.
 
-**How to use.** 1. Add the PoetryDB node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the PoetryDB node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3647,7 +3647,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Look up files, URLs, domains, and IP addresses in VirusTotal threat reports.
 
-**How to use.** 1. Add the VirusTotal node from the palette. 2. Pick an operation. 3. Get your virustotal api key and paste it as the x-apikey value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the VirusTotal node from the palette. 2. Pick an operation. 3. Get your virustotal api key and paste it as the x-apikey value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **VirusTotal API key** in the `x-apikey` header. Create a free API key in your VirusTotal profile under API key.
 
@@ -3664,7 +3664,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Check IP abuse scores, read the blacklist, and report abusive IP addresses.
 
-**How to use.** 1. Add the AbuseIPDB node from the palette. 2. Pick an operation. 3. Get your abuseipdb api key and paste it as the Key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the AbuseIPDB node from the palette. 2. Pick an operation. 3. Get your abuseipdb api key and paste it as the Key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **AbuseIPDB API key** in the `Key` header. Create an API key under Account → API on abuseipdb.com.
 
@@ -3682,7 +3682,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search Shodan hosts and view open ports, services, and DNS results.
 
-**How to use.** 1. Add the Shodan node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Shodan node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3700,7 +3700,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Check breached accounts, list known breaches, and read breach data classes.
 
-**How to use.** 1. Add the Have I Been Pwned node from the palette. 2. Pick an operation. 3. Get your hibp api key and paste it as the hibp-api-key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Have I Been Pwned node from the palette. 2. Pick an operation. 3. Get your hibp api key and paste it as the hibp-api-key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **HIBP API key** in the `hibp-api-key` header. Get an API key from haveibeenpwned.com/API/Key.
 
@@ -3716,7 +3716,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search URL scans, read scan results, and submit new URLs for scanning.
 
-**How to use.** 1. Add the urlscan.io node from the palette. 2. Pick an operation. 3. Get your urlscan.io api key and paste it as the API-Key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the urlscan.io node from the palette. 2. Pick an operation. 3. Get your urlscan.io api key and paste it as the API-Key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **urlscan.io API key** in the `API-Key` header. Find your API key in your urlscan.io account settings.
 
@@ -3732,7 +3732,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Check whether an IP is internet background noise or a known business service.
 
-**How to use.** 1. Add the GreyNoise node from the palette. 2. Pick an operation. 3. Get your greynoise api key and paste it as the key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the GreyNoise node from the palette. 2. Pick an operation. 3. Get your greynoise api key and paste it as the key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **GreyNoise API key** in the `key` header. Create an API key in your GreyNoise account. The Community endpoint also works without a key for a small daily limit.
 
@@ -3748,7 +3748,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search National Vulnerability Database CVEs, change history, and CPE products. No API key needed.
 
-**How to use.** 1. Add the NVD CVE Database node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the NVD CVE Database node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3767,7 +3767,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read subscribed threat intelligence pulses and pulse indicators from Open Threat Exchange.
 
-**How to use.** 1. Add the AlienVault OTX node from the palette. 2. Pick an operation. 3. Get your otx api key and paste it as the X-OTX-API-KEY value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the AlienVault OTX node from the palette. 2. Pick an operation. 3. Get your otx api key and paste it as the X-OTX-API-KEY value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **OTX API key** in the `X-OTX-API-KEY` header. Find your OTX API key on your otx.alienvault.com account settings page.
 
@@ -3779,7 +3779,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Koyeb apps, services, and deployments for your cloud account.
 
-**How to use.** 1. Add the Koyeb node from the palette. 2. Pick an operation. 3. Get your koyeb api token from your Koyeb account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Koyeb node from the palette. 2. Pick an operation. 3. Get your koyeb api token from your Koyeb account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Koyeb API token** (sent as Bearer token). Create an API token in the Koyeb control panel under Account → API. The full token is shown once.
 
@@ -3796,7 +3796,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Heroku apps and read dynos and releases for an app.
 
-**How to use.** 1. Add the Heroku node from the palette. 2. Pick an operation. 3. Get your heroku api key from your Heroku account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Heroku node from the palette. 2. Pick an operation. 3. Get your heroku api key from your Heroku account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Heroku API key** (sent as Bearer token). Create an API key in the Heroku dashboard under Account Settings → API Key, or run heroku authorizations:create.
 
@@ -3812,7 +3812,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read Scaleway Instances and volumes in one availability zone.
 
-**How to use.** 1. Add the Scaleway node from the palette. 2. Pick an operation. 3. Get your scaleway secret key and paste it as the X-Auth-Token value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Scaleway node from the palette. 2. Pick an operation. 3. Get your scaleway secret key and paste it as the X-Auth-Token value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Scaleway secret key** in the `X-Auth-Token` header. Create an API key in the Scaleway console under IAM → API keys, then copy the secret key. The access key is not needed for the X-Auth-Token header.
 
@@ -3831,7 +3831,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Linode instances, domains, and images on your account.
 
-**How to use.** 1. Add the Linode node from the palette. 2. Pick an operation. 3. Get your linode personal access token from your Linode account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Linode node from the palette. 2. Pick an operation. 3. Get your linode personal access token from your Linode account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Linode personal access token** (sent as Bearer token). Create a Personal Access Token in the Linode Cloud Manager under Profile → API Tokens with read access to Linodes, Domains, and Images.
 
@@ -3848,7 +3848,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Vultr instances, regions, and plans for your account.
 
-**How to use.** 1. Add the Vultr node from the palette. 2. Pick an operation. 3. Get your vultr api key from your Vultr account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Vultr node from the palette. 2. Pick an operation. 3. Get your vultr api key from your Vultr account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Vultr API key** (sent as Bearer token). Create an API key in the Vultr customer portal under Account → API. Enable API access if the page asks.
 
@@ -3865,7 +3865,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Hetzner Cloud servers, networks, and floating IPs.
 
-**How to use.** 1. Add the Hetzner Cloud node from the palette. 2. Pick an operation. 3. Get your hetzner cloud api token from your Hetzner Cloud account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Hetzner Cloud node from the palette. 2. Pick an operation. 3. Get your hetzner cloud api token from your Hetzner Cloud account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Hetzner Cloud API token** (sent as Bearer token). Create an API token in the Hetzner Cloud console: open your project, then Security → API tokens. Read-only access is enough for list operations.
 
@@ -3882,7 +3882,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List UpCloud servers and zones and read one server by UUID.
 
-**How to use.** 1. Add the UpCloud node from the palette. 2. Pick an operation. 3. Get your upcloud api token from your UpCloud account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the UpCloud node from the palette. 2. Pick an operation. 3. Get your upcloud api token from your UpCloud account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **UpCloud API token** (sent as Bearer token). Create an API token in the UpCloud control panel. UpCloud now documents Bearer token auth; Basic auth with an API user also works in UpCloud, but this node sends a Bearer token.
 
@@ -3899,7 +3899,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Northflank projects, services, and secret groups by project.
 
-**How to use.** 1. Add the Northflank node from the palette. 2. Pick an operation. 3. Get your northflank api token from your Northflank account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Northflank node from the palette. 2. Pick an operation. 3. Get your northflank api token from your Northflank account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Northflank API token** (sent as Bearer token). Create an API token in Northflank account settings. Team and organization tokens work; organization tokens need a team ID in the route if your account requires it.
 
@@ -3917,7 +3917,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read Better Stack uptime monitors, incidents, and on-call schedules.
 
-**How to use.** 1. Add the Better Stack node from the palette. 2. Pick an operation. 3. Get your better stack api token from your Better Stack account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Better Stack node from the palette. 2. Pick an operation. 3. Get your better stack api token from your Better Stack account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Better Stack API token** (sent as Bearer token). Create an API token in Better Stack under Settings → API tokens. A team-scoped Uptime token reads that team; a global token reads every team. Monitors and on-call schedules use the v2 API and incidents use the v3 API.
 
@@ -3933,7 +3933,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read UptimeRobot monitors, alert contacts, and account limits.
 
-**How to use.** 1. Add the UptimeRobot node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the UptimeRobot node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -3950,7 +3950,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Statuspage pages and incidents, and create new incidents.
 
-**How to use.** 1. Add the Statuspage node from the palette. 2. Pick an operation. 3. Get your statuspage authorization header and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Statuspage node from the palette. 2. Pick an operation. 3. Get your statuspage authorization header and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Statuspage Authorization header** in the `Authorization` header. Create an API key in Statuspage under Manage → API info. The API uses the legacy OAuth prefix, so enter 'OAuth <your-api-key>' here.
 
@@ -3968,7 +3968,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read Healthchecks.io cron checks, pings, and check status.
 
-**How to use.** 1. Add the Healthchecks.io node from the palette. 2. Pick an operation. 3. Get your healthchecks.io api key and paste it as the X-Api-Key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Healthchecks.io node from the palette. 2. Pick an operation. 3. Get your healthchecks.io api key and paste it as the X-Api-Key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Healthchecks.io API key** in the `X-Api-Key` header. Open a project in Healthchecks.io and copy its API key from Settings → API Access. Send the full read-write key; read-only keys are rejected by API v3.
 
@@ -3984,7 +3984,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read Cronitor monitors, monitor details, and open issues.
 
-**How to use.** 1. Add the Cronitor node from the palette. 2. Pick an operation. 3. Get your cronitor authorization header and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Cronitor node from the palette. 2. Pick an operation. 3. Get your cronitor authorization header and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Cronitor Authorization header** in the `Authorization` header. Cronitor uses HTTP Basic auth with the API key as the username and an empty password. Enter 'Basic ' followed by base64 of '<API key>:' (for example from a base64 encoder). Create keys under Settings → API with monitor:read and issue:read scopes.
 
@@ -4003,7 +4003,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read Rollbar error items, projects, and deploys.
 
-**How to use.** 1. Add the Rollbar node from the palette. 2. Pick an operation. 3. Get your rollbar access token and paste it as the X-Rollbar-Access-Token value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Rollbar node from the palette. 2. Pick an operation. 3. Get your rollbar access token and paste it as the X-Rollbar-Access-Token value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Rollbar access token** in the `X-Rollbar-Access-Token` header. Create a project or account access token with read scope in Rollbar under Settings → Project Access Tokens or Account Access Tokens. Account tokens can read every project; project tokens read one project.
 
@@ -4020,7 +4020,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read Bugsnag organizations, projects, and project errors.
 
-**How to use.** 1. Add the Bugsnag node from the palette. 2. Pick an operation. 3. Get your bugsnag authorization header and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Bugsnag node from the palette. 2. Pick an operation. 3. Get your bugsnag authorization header and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Bugsnag Authorization header** in the `Authorization` header. Create a personal auth token in Bugsnag under My account → Personal auth tokens. Enter it here as 'token <your-auth-token>'. SmartBear-hosted accounts can use a saved HTTP connection for a different host.
 
@@ -4039,7 +4039,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read updown.io uptime checks and check downtime history.
 
-**How to use.** 1. Add the updown.io node from the palette. 2. Pick an operation. 3. Get your updown.io api key and paste it as the X-API-Key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the updown.io node from the palette. 2. Pick an operation. 3. Get your updown.io api key and paste it as the X-API-Key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **updown.io API key** in the `X-API-Key` header. Copy your API key from updown.io under Settings. A read-only key works for the read operations here.
 
@@ -4058,7 +4058,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Browse Imgur images, search the gallery, and list images on your account.
 
-**How to use.** 1. Add the Imgur node from the palette. 2. Pick an operation. 3. Get your imgur access token from your Imgur account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Imgur node from the palette. 2. Pick an operation. 3. Get your imgur access token from your Imgur account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Imgur access token** (sent as Bearer token). Create an application at api.imgur.com/oauth2/addclient and use an OAuth access token.
 
@@ -4070,7 +4070,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Look up your Vimeo account, search videos, and read video details.
 
-**How to use.** 1. Add the Vimeo node from the palette. 2. Pick an operation. 3. Get your vimeo access token from your Vimeo account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Vimeo node from the palette. 2. Pick an operation. 3. Get your vimeo access token from your Vimeo account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Vimeo access token** (sent as Bearer token). Create an app at developer.vimeo.com and generate an access token with the scopes you need.
 
@@ -4082,7 +4082,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search public Dailymotion videos and read video and channel details.
 
-**How to use.** 1. Add the Dailymotion node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Dailymotion node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4094,7 +4094,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search Giphy GIFs, read trending GIFs, and pick a random GIF.
 
-**How to use.** 1. Add the Giphy node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Giphy node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4110,7 +4110,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search Unsplash photos, get a random photo, and read photo details.
 
-**How to use.** 1. Add the Unsplash node from the palette. 2. Pick an operation. 3. Get your unsplash authorization value and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Unsplash node from the palette. 2. Pick an operation. 3. Get your unsplash authorization value and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Unsplash authorization value** in the `Authorization` header. Use 'Client-ID YOUR_ACCESS_KEY' for an API key, or 'Bearer YOUR_TOKEN' for an OAuth token. Create keys at unsplash.com/developers.
 
@@ -4122,7 +4122,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search Pexels photos, list curated photos, and read photo details.
 
-**How to use.** 1. Add the Pexels node from the palette. 2. Pick an operation. 3. Get your pexels api key and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Pexels node from the palette. 2. Pick an operation. 3. Get your pexels api key and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Pexels API key** in the `Authorization` header. Create a free API key at pexels.com/api. Send the key by itself in the Authorization header.
 
@@ -4134,7 +4134,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search free Pixabay images and videos by keyword.
 
-**How to use.** 1. Add the Pixabay node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Pixabay node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4150,7 +4150,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List placeholder photos from Lorem Picsum and read photo details. No API key needed.
 
-**How to use.** 1. Add the Lorem Picsum Photos node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Lorem Picsum Photos node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4162,7 +4162,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List designs, read one design, and browse folder items in Canva.
 
-**How to use.** 1. Add the Canva node from the palette. 2. Pick an operation. 3. Get your canva access token from your Canva account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Canva node from the palette. 2. Pick an operation. 3. Get your canva access token from your Canva account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Canva access token** (sent as Bearer token). Create an integration in the Canva Developer Portal and connect the account with OAuth. Access tokens expire; refresh them in your OAuth flow.
 
@@ -4178,7 +4178,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read Typeform forms and responses for surveys, quizzes, and intake flows.
 
-**How to use.** 1. Add the Typeform node from the palette. 2. Pick an operation. 3. Get your typeform personal access token from your Typeform account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Typeform node from the palette. 2. Pick an operation. 3. Get your typeform personal access token from your Typeform account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Typeform personal access token** (sent as Bearer token). Create a personal access token in Typeform account settings under Personal tokens.
 
@@ -4198,7 +4198,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Jotform forms and submissions with your Jotform API key.
 
-**How to use.** 1. Add the Jotform node from the palette. 2. Pick an operation. 3. Get your jotform api key and paste it as the APIKEY value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Jotform node from the palette. 2. Pick an operation. 3. Get your jotform api key and paste it as the APIKEY value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Jotform API key** in the `APIKEY` header. Create an API key under Account settings → API in Jotform.
 
@@ -4210,7 +4210,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Tally forms and read form submissions with the Tally API.
 
-**How to use.** 1. Add the Tally node from the palette. 2. Pick an operation. 3. Get your tally api key from your Tally account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Tally node from the palette. 2. Pick an operation. 3. Get your tally api key from your Tally account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Tally API key** (sent as Bearer token). Create an API key in Tally under Settings → API keys.
 
@@ -4222,7 +4222,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Formspree forms and submissions for static sites and landing pages.
 
-**How to use.** 1. Add the Formspree node from the palette. 2. Pick an operation. 3. Get your formspree api key from your Formspree account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Formspree node from the palette. 2. Pick an operation. 3. Get your formspree api key from your Formspree account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Formspree API key** (sent as Bearer token). Enable HTTP API in the form settings, then copy the form API key. Form submissions API needs a Professional or Business plan.
 
@@ -4240,7 +4240,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Webflow sites, CMS collections, and collection items.
 
-**How to use.** 1. Add the Webflow node from the palette. 2. Pick an operation. 3. Get your webflow api token from your Webflow account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Webflow node from the palette. 2. Pick an operation. 3. Get your webflow api token from your Webflow account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Webflow API token** (sent as Bearer token). Create a site API token in Webflow under Site settings → Apps and integrations → API access.
 
@@ -4256,7 +4256,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Postman collections, environments, and workspaces from your account.
 
-**How to use.** 1. Add the Postman node from the palette. 2. Pick an operation. 3. Get your postman api key and paste it as the X-Api-Key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Postman node from the palette. 2. Pick an operation. 3. Get your postman api key and paste it as the X-Api-Key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Postman API key** in the `X-Api-Key` header. Create an API key in Postman under Account settings → API keys.
 
@@ -4268,7 +4268,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List, read, and create Bubble app database things through the Data API.
 
-**How to use.** 1. Add the Bubble node from the palette. 2. Pick an operation. 3. Get your bubble api token from your Bubble account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Bubble node from the palette. 2. Pick an operation. 3. Get your bubble api token from your Bubble account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Bubble API token** (sent as Bearer token). Generate an API token in Bubble under Settings → API. Enable the Data API and per-type API access, or requests return 404 or 401. Base URL setting: **App URL**. Your Bubble app URL, for example https://myapp.bubbleapps.io. Use the /version-test prefix for the test database when needed.
 
@@ -4287,7 +4287,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send SMS messages and read message history and account details with Plivo.
 
-**How to use.** 1. Add the Plivo node from the palette. 2. Pick an operation. 3. Enter your auth id and auth token, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Plivo node from the palette. 2. Pick an operation. 3. Enter your auth id and auth token, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Auth ID** and **Auth token**. Find your Auth ID and Auth token on the Plivo console dashboard under Overview.
 
@@ -4308,7 +4308,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send SMS messages and read message history and account balance with MessageBird (Bird).
 
-**How to use.** 1. Add the MessageBird node from the palette. 2. Pick an operation. 3. Get your messagebird access key and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the MessageBird node from the palette. 2. Pick an operation. 3. Get your messagebird access key and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **MessageBird access key** in the `Authorization` header. Create an access key in the MessageBird or Bird dashboard under Developers → Access keys. Enter it here as 'AccessKey <your-key>' including the AccessKey prefix.
 
@@ -4330,7 +4330,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send SMS batches and check batch status with the Sinch SMS API.
 
-**How to use.** 1. Add the Sinch node from the palette. 2. Pick an operation. 3. Get your sinch api token from your Sinch account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Sinch node from the palette. 2. Pick an operation. 3. Get your sinch api token from your Sinch account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Sinch API token** (sent as Bearer token). Find the API token and Service Plan ID in the Sinch dashboard under SMS → APIs → REST configuration. The standalone SMS API is end-of-sale for new accounts; new projects should use the Sinch Conversation API. Base URL setting: **Sinch API base URL**. Use https://us.sms.api.sinch.com/xms/v1, or replace us with eu, au, br, or ca for your region.
 
@@ -4352,7 +4352,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send single or bulk SMS messages with Clickatell.
 
-**How to use.** 1. Add the Clickatell node from the palette. 2. Pick an operation. 3. Get your clickatell api key and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Clickatell node from the palette. 2. Pick an operation. 3. Get your clickatell api key and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Clickatell API key** in the `Authorization` header. Create an SMS integration in the Clickatell portal and copy its API key. Send the key as-is; the REST API does not use a Bearer prefix.
 
@@ -4371,7 +4371,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send SMS messages and read message, phone number, and messaging profile details with Telnyx.
 
-**How to use.** 1. Add the Telnyx node from the palette. 2. Pick an operation. 3. Get your telnyx api key from your Telnyx account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Telnyx node from the palette. 2. Pick an operation. 3. Get your telnyx api key from your Telnyx account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Telnyx API key** (sent as Bearer token). Create an API key in the Telnyx Mission Control portal under Auth → API Keys.
 
@@ -4392,7 +4392,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send push notifications to your phone or desktop and check emergency receipts with Pushover.
 
-**How to use.** 1. Add the Pushover node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Pushover node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4413,7 +4413,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send notes and pushes and read your pushes and devices with Pushbullet.
 
-**How to use.** 1. Add the Pushbullet node from the palette. 2. Pick an operation. 3. Get your pushbullet access token and paste it as the Access-Token value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Pushbullet node from the palette. 2. Pick an operation. 3. Get your pushbullet access token and paste it as the Access-Token value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Pushbullet access token** in the `Access-Token` header. Create an access token in Pushbullet under Settings → Account → Access Tokens.
 
@@ -4431,7 +4431,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Send push notifications and read notification history with OneSignal.
 
-**How to use.** 1. Add the OneSignal node from the palette. 2. Pick an operation. 3. Get your onesignal app api key and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the OneSignal node from the palette. 2. Pick an operation. 3. Get your onesignal app api key and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **OneSignal app API key** in the `Authorization` header. Create an App API key in the OneSignal dashboard under Settings → Keys & IDs. Enter it here with the Key prefix, for example 'Key os_v2_app_…'.
 
@@ -4452,7 +4452,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Shorten long links with Bitly and read the click count for a bitlink.
 
-**How to use.** 1. Add the Bitly node from the palette. 2. Pick an operation. 3. Get your bitly access token from your Bitly account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Bitly node from the palette. 2. Pick an operation. 3. Get your bitly access token from your Bitly account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Bitly access token** (sent as Bearer token). Create a Generic Access Token in Bitly under Settings → Developer settings → API. Paste the token here. The node sends it as a Bearer token.
 
@@ -4471,7 +4471,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Create branded short links with Rebrandly and list your existing links.
 
-**How to use.** 1. Add the Rebrandly node from the palette. 2. Pick an operation. 3. Get your rebrandly api key and paste it as the apikey value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Rebrandly node from the palette. 2. Pick an operation. 3. Get your rebrandly api key and paste it as the apikey value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Rebrandly API key** in the `apikey` header. Create an API key in Rebrandly under Account settings → API keys. Paste the key here. The node sends it in the apikey header.
 
@@ -4491,7 +4491,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Create and list branded short links and domains with the Short.io API.
 
-**How to use.** 1. Add the Short.io node from the palette. 2. Pick an operation. 3. Get your short.io api key and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Short.io node from the palette. 2. Pick an operation. 3. Get your short.io api key and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Short.io API key** in the `Authorization` header. Create a secret API key in Short.io under Integrations & API → API. Paste the raw key here. The node sends it as the Authorization header with no Bearer prefix.
 
@@ -4511,7 +4511,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Look up the city, country, timezone, and network of an IP address without a key.
 
-**How to use.** 1. Add the ipapi.co node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the ipapi.co node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4527,7 +4527,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read the current time in any timezone and convert times between zones.
 
-**How to use.** 1. Add the TimeAPI.io node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the TimeAPI.io node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4547,7 +4547,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Turn a postal code into a place name, region, and coordinates, or find postal codes for a city.
 
-**How to use.** 1. Add the Zippopotam.us node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Zippopotam.us node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4566,7 +4566,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Convert files between formats with CloudConvert jobs and read job status.
 
-**How to use.** 1. Add the CloudConvert node from the palette. 2. Pick an operation. 3. Get your cloudconvert api key from your CloudConvert account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the CloudConvert node from the palette. 2. Pick an operation. 3. Get your cloudconvert api key from your CloudConvert account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **CloudConvert API key** (sent as Bearer token). Create an API key in CloudConvert under Dashboard → API keys. Give it the task.read and task.write scopes. The node sends it as a Bearer token.
 
@@ -4584,7 +4584,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List images, videos, and tagged assets in your Cloudinary media library.
 
-**How to use.** 1. Add the Cloudinary node from the palette. 2. Pick an operation. 3. Enter your api key and api secret, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Cloudinary node from the palette. 2. Pick an operation. 3. Enter your api key and api secret, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **API key** and **API secret**. Open the Cloudinary Console → Dashboard → API keys. Use the API key as the username and the API secret as the password. The cloud name goes in the Cloud name setting.
 
@@ -4605,7 +4605,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Find a business on Trustpilot, read its reviews, and list review categories.
 
-**How to use.** 1. Add the Trustpilot node from the palette. 2. Pick an operation. 3. Get your trustpilot api key and paste it as the apikey value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Trustpilot node from the palette. 2. Pick an operation. 3. Get your trustpilot api key and paste it as the apikey value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Trustpilot API key** in the `apikey` header. Find it in Trustpilot Business under Integrations → API → Applications. The public API sends it in the apikey header.
 
@@ -4625,7 +4625,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search local businesses and read business details and reviews from Yelp.
 
-**How to use.** 1. Add the Yelp node from the palette. 2. Pick an operation. 3. Get your yelp api key from your Yelp account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Yelp node from the palette. 2. Pick an operation. 3. Get your yelp api key from your Yelp account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Yelp API key** (sent as Bearer token). Create an app at yelp.com/developers and copy the API Key. Yelp sends it as a Bearer token.
 
@@ -4644,7 +4644,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search places, read place details, and list photos with the Foursquare Places API.
 
-**How to use.** 1. Add the Foursquare Places node from the palette. 2. Pick an operation. 3. Get your foursquare service key from your Foursquare Places account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Foursquare Places node from the palette. 2. Pick an operation. 3. Get your foursquare service key from your Foursquare Places account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Foursquare service key** (sent as Bearer token). Create a service key in the Foursquare Developer Console. The current Places API sends it as a Bearer token.
 
@@ -4663,7 +4663,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Browse and look up breweries, cideries, and brewpubs with no API key.
 
-**How to use.** 1. Add the Open Brewery DB node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Open Brewery DB node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4682,7 +4682,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Forecast how busy a venue is by hour with BestTime foot-traffic data.
 
-**How to use.** 1. Add the BestTime node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the BestTime node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4703,7 +4703,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search live events, performers, and venues with the SeatGeek Platform API.
 
-**How to use.** 1. Add the SeatGeek node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the SeatGeek node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4721,7 +4721,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search Ticketmaster events, attractions, and venues by keyword, city, or date.
 
-**How to use.** 1. Add the Ticketmaster node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Ticketmaster node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4741,7 +4741,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read artist profiles and upcoming tour dates from the Bandsintown API.
 
-**How to use.** 1. Add the Bandsintown node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Bandsintown node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4759,7 +4759,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read EVM wallet balances, recent transactions, and gas prices from Etherscan.
 
-**How to use.** 1. Add the Etherscan node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Etherscan node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4781,7 +4781,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read Cardano blocks, addresses, and stake pools through the Blockfrost API.
 
-**How to use.** 1. Add the Blockfrost node from the palette. 2. Pick an operation. 3. Get your blockfrost project id and paste it as the project_id value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Blockfrost node from the palette. 2. Pick an operation. 3. Get your blockfrost project id and paste it as the project_id value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Blockfrost project ID** in the `project_id` header. Create a project in the Blockfrost dashboard and copy its project ID. Mainnet IDs start with mainnet.
 
@@ -4798,7 +4798,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Look up Bitcoin blocks, address balances, and address details with BlockCypher.
 
-**How to use.** 1. Add the BlockCypher node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the BlockCypher node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4816,7 +4816,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read Bitcoin prices, network stats, and address data from Blockchain.com.
 
-**How to use.** 1. Add the Blockchain.com node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Blockchain.com node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4833,7 +4833,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Check Bitcoin fees, difficulty adjustments, and address activity with mempool.space.
 
-**How to use.** 1. Add the mempool.space node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the mempool.space node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4849,7 +4849,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Get crypto prices, full market data, and daily price history from CryptoCompare.
 
-**How to use.** 1. Add the CryptoCompare node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the CryptoCompare node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4868,7 +4868,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read public Kraken market tickers, trading pairs, and recent trades.
 
-**How to use.** 1. Add the Kraken node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Kraken node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4886,7 +4886,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Browse NFT collections and read NFTs owned by a wallet through OpenSea.
 
-**How to use.** 1. Add the OpenSea node from the palette. 2. Pick an operation. 3. Get your opensea api key and paste it as the X-API-KEY value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the OpenSea node from the palette. 2. Pick an operation. 3. Get your opensea api key and paste it as the X-API-KEY value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **OpenSea API key** in the `X-API-KEY` header. Create an API key at docs.opensea.io/reference/api-keys. It is sent in the X-API-KEY header.
 
@@ -4905,7 +4905,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Track real-time flights and look up airports, airlines, and routes with AviationStack.
 
-**How to use.** 1. Add the AviationStack node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the AviationStack node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4927,7 +4927,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read live aircraft positions and flight history from the free OpenSky Network API.
 
-**How to use.** 1. Add the OpenSky Network node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the OpenSky Network node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4950,7 +4950,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read METAR observations and TAF forecasts from the free NOAA Aviation Weather Center API. No key is needed. NOAA may block browser cross-origin requests, so use the server edition if a browser call fails.
 
-**How to use.** 1. Add the Aviation Weather node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Aviation Weather node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4967,7 +4967,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Look up aircraft details and flight routes by registration, Mode-S hex code, or callsign. No API key is needed.
 
-**How to use.** 1. Add the ADSBDB node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the ADSBDB node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -4985,7 +4985,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Geocode addresses, reverse geocode coordinates, and plan routes with the TomTom Maps API.
 
-**How to use.** 1. Add the TomTom Maps node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the TomTom Maps node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -5007,7 +5007,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Convert between three-word addresses and latitude/longitude, and suggest three-word addresses as you type.
 
-**How to use.** 1. Add the what3words node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the what3words node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -5028,7 +5028,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Find electric vehicle charging stations and lookup reference data from the Open Charge Map API.
 
-**How to use.** 1. Add the Open Charge Map node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Open Charge Map node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -5048,7 +5048,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search public transit feeds, stops, and routes by city or name with the Transitland v2 REST API.
 
-**How to use.** 1. Add the Transitland node from the palette. 2. Pick an operation. 3. Get your transitland api key and paste it as the apikey value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Transitland node from the palette. 2. Pick an operation. 3. Get your transitland api key and paste it as the apikey value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Transitland API key** in the `apikey` header. Create an API key at transit.land. It is sent in the apikey header on each request.
 
@@ -5069,7 +5069,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List shipments, labels, and carriers, and track packages with ShipEngine.
 
-**How to use.** 1. Add the ShipEngine node from the palette. 2. Pick an operation. 3. Get your shipengine api key and paste it as the API-Key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the ShipEngine node from the palette. 2. Pick an operation. 3. Get your shipengine api key and paste it as the API-Key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **ShipEngine API key** in the `API-Key` header. Copy an API key from the ShipEngine dashboard under API Keys. Test keys work without buying labels.
 
@@ -5089,7 +5089,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Create shipments, compare shipping rates, and list labels and tracks in Shippo.
 
-**How to use.** 1. Add the Shippo node from the palette. 2. Pick an operation. 3. Get your shippo api token and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Shippo node from the palette. 2. Pick an operation. 3. Get your shippo api token and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Shippo API token** in the `Authorization` header. Enter ShippoToken followed by your token, for example: ShippoToken shippo_test_abc123. Test tokens are free.
 
@@ -5109,7 +5109,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Track packages, create tracking records, and list couriers with AfterShip.
 
-**How to use.** 1. Add the AfterShip node from the palette. 2. Pick an operation. 3. Get your aftership api key and paste it as the as-api-key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the AfterShip node from the palette. 2. Pick an operation. 3. Get your aftership api key and paste it as the as-api-key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **AfterShip API key** in the `as-api-key` header. Create an API key under AfterShip Settings → API keys and paste it here.
 
@@ -5129,7 +5129,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Register tracking numbers and fetch tracking details for carriers worldwide with 17TRACK.
 
-**How to use.** 1. Add the 17TRACK node from the palette. 2. Pick an operation. 3. Get your 17track api key and paste it as the 17token value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the 17TRACK node from the palette. 2. Pick an operation. 3. Get your 17track api key and paste it as the 17token value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **17TRACK API key** in the `17token` header. Copy your API key from the 17TRACK API admin page under Settings → Security.
 
@@ -5149,7 +5149,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Track shipments from many couriers, check results, and list couriers with Ship24.
 
-**How to use.** 1. Add the Ship24 node from the palette. 2. Pick an operation. 3. Get your ship24 api key from your Ship24 account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Ship24 node from the palette. 2. Pick an operation. 3. Get your ship24 api key from your Ship24 account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Ship24 API key** (sent as Bearer token). Copy an API key from the Ship24 dashboard under Integrations → API keys.
 
@@ -5166,7 +5166,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Create and read tracking records, and list supported couriers with TrackingMore.
 
-**How to use.** 1. Add the TrackingMore node from the palette. 2. Pick an operation. 3. Get your trackingmore api key and paste it as the Tracking-Api-Key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the TrackingMore node from the palette. 2. Pick an operation. 3. Get your trackingmore api key and paste it as the Tracking-Api-Key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **TrackingMore API key** in the `Tracking-Api-Key` header. Create an API key in the TrackingMore admin portal under Developer → API Key.
 
@@ -5184,7 +5184,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Track Delhivery packages and check Indian pincode serviceability with Delhivery.
 
-**How to use.** 1. Add the Delhivery node from the palette. 2. Pick an operation. 3. Get your delhivery api token and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Delhivery node from the palette. 2. Pick an operation. 3. Get your delhivery api token and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Delhivery API token** in the `Authorization` header. Enter Token followed by your token, for example: Token abc123. Copy the token from Delhivery One under Settings → API Setup. Use staging-express.delhivery.com for a staging token.
 
@@ -5202,7 +5202,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List orders, read order details, and track shipments with Shiprocket.
 
-**How to use.** 1. Add the Shiprocket node from the palette. 2. Pick an operation. 3. Get your shiprocket api token from your Shiprocket account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Shiprocket node from the palette. 2. Pick an operation. 3. Get your shiprocket api token from your Shiprocket account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Shiprocket API token** (sent as Bearer token). Create an API user under Shiprocket Settings → API → API Users. Get a token from POST https://apiv2.shiprocket.in/v1/external/auth/login with the API user email and password, then paste the token here. Tokens last about 10 days.
 
@@ -5221,7 +5221,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Query invoices, customers, and other records in QuickBooks Online.
 
-**How to use.** 1. Add the QuickBooks Online node from the palette. 2. Pick an operation. 3. Get your quickbooks access token from your QuickBooks Online account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the QuickBooks Online node from the palette. 2. Pick an operation. 3. Get your quickbooks access token from your QuickBooks Online account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **QuickBooks access token** (sent as Bearer token). Connect your Intuit app with OAuth 2.0 and paste the access token here. Tokens expire after about one hour; refresh them in your OAuth flow. Sandbox tokens work with sandbox company IDs only.
 
@@ -5240,7 +5240,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List invoices, clients, and expenses in a FreshBooks account.
 
-**How to use.** 1. Add the FreshBooks node from the palette. 2. Pick an operation. 3. Get your freshbooks access token from your FreshBooks account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the FreshBooks node from the palette. 2. Pick an operation. 3. Get your freshbooks access token from your FreshBooks account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **FreshBooks access token** (sent as Bearer token). Create an app at FreshBooks Developers and complete the OAuth 2.0 flow. Paste the access token here; it expires, so refresh it in your OAuth flow.
 
@@ -5257,7 +5257,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read invoices, contacts, and expenses from a Zoho Books organization.
 
-**How to use.** 1. Add the Zoho Books node from the palette. 2. Pick an operation. 3. Get your authorization value and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Zoho Books node from the palette. 2. Pick an operation. 3. Get your authorization value and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Authorization value** in the `Authorization` header. Paste the full value: Zoho-oauthtoken followed by a space and your OAuth access token. Create the token in the Zoho API Console. Base URL setting: **API base URL**. Use the base URL for your Zoho data center: https://zohoapis.com/books/v3 (US), https://zohoapis.eu/books/v3 (EU), https://zohoapis.in/books/v3 (India), https://zohoapis.com.au/books/v3 (Australia), or the matching regional domain.
 
@@ -5274,7 +5274,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List invoices, clients, and payments in Invoice Ninja v5.
 
-**How to use.** 1. Add the Invoice Ninja node from the palette. 2. Pick an operation. 3. Get your api token and paste it as the X-API-TOKEN value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Invoice Ninja node from the palette. 2. Pick an operation. 3. Get your api token and paste it as the X-API-TOKEN value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **API token** in the `X-API-TOKEN` header. In Invoice Ninja open Settings → Account Management → Integrations → API Tokens and create a token. Paste it here. The node adds the required X-Requested-With header for you. Base URL setting: **Server URL**. Keep https://invoicing.co for the hosted service, or enter your own HTTPS address for a self-hosted Invoice Ninja v5 install.
 
@@ -5290,7 +5290,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List invoices, contacts, and expenses in FreeAgent accounting.
 
-**How to use.** 1. Add the FreeAgent node from the palette. 2. Pick an operation. 3. Get your freeagent access token from your FreeAgent account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the FreeAgent node from the palette. 2. Pick an operation. 3. Get your freeagent access token from your FreeAgent account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **FreeAgent access token** (sent as Bearer token). Register an app at FreeAgent Developers and complete the OAuth 2.0 flow. Paste the access token here. The node sends a User-Agent header, which FreeAgent requires.
 
@@ -5306,7 +5306,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read invoices and contacts from a sevDesk accounting account.
 
-**How to use.** 1. Add the sevDesk node from the palette. 2. Pick an operation. 3. Get your api token and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the sevDesk node from the palette. 2. Pick an operation. 3. Get your api token and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **API token** in the `Authorization` header. In sevDesk open the user menu → Extensions (Erweiterungen) → Integrations and reveal your API token. Paste the raw token with no Bearer prefix; sevDesk expects it as the whole Authorization header value.
 
@@ -5323,7 +5323,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read invoices and contacts from a Holded accounting workspace.
 
-**How to use.** 1. Add the Holded node from the palette. 2. Pick an operation. 3. Get your holded api key from your Holded account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Holded node from the palette. 2. Pick an operation. 3. Get your holded api key from your Holded account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Holded API key** (sent as Bearer token). In Holded go to Settings → Developers or Settings → API and create an API token. Copy it once; it is sent as a Bearer token and needs the sales:invoices.read and contacts:contacts.read scopes.
 
@@ -5341,7 +5341,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List matters, contacts, and time entries in Clio legal practice software.
 
-**How to use.** 1. Add the Clio node from the palette. 2. Pick an operation. 3. Get your clio access token from your Clio account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Clio node from the palette. 2. Pick an operation. 3. Get your clio access token from your Clio account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Clio access token** (sent as Bearer token). Create an app at Clio Developers and complete the OAuth 2.0 flow. Paste the access token here. A token for one region does not work with another region URL. Base URL setting: **API base URL (region)**. Use the base URL for your Clio account region: https://app.clio.com/api/v4 (US), https://eu.app.clio.com/api/v4 (EU), https://ca.app.clio.com/api/v4 (Canada), or https://au.app.clio.com/api/v4 (Australia).
 
@@ -5357,7 +5357,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List print-on-demand products and orders, and calculate shipping rates in Printful.
 
-**How to use.** 1. Add the Printful node from the palette. 2. Pick an operation. 3. Get your printful private token from your Printful account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Printful node from the palette. 2. Pick an operation. 3. Get your printful private token from your Printful account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Printful private token** (sent as Bearer token). Create a private token in the Printful Developer Portal and assign the scopes you need, such as products/read, orders/read, and shipping/read. Account-level tokens may also need an X-PF-Store-Id header; add that through a saved HTTP connection.
 
@@ -5377,7 +5377,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Printify shops, products, and orders to track print-on-demand sales.
 
-**How to use.** 1. Add the Printify node from the palette. 2. Pick an operation. 3. Get your printify personal access token from your Printify account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Printify node from the palette. 2. Pick an operation. 3. Get your printify personal access token from your Printify account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Printify personal access token** (sent as Bearer token). In Printify, open My Profile → Connections → API tokens and generate a token with the shop, product, and order scopes you need.
 
@@ -5396,7 +5396,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Recharge subscriptions, customers, and orders for recurring billing stores.
 
-**How to use.** 1. Add the Recharge node from the palette. 2. Pick an operation. 3. Get your recharge api token and paste it as the X-Recharge-Access-Token value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Recharge node from the palette. 2. Pick an operation. 3. Get your recharge api token and paste it as the X-Recharge-Access-Token value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Recharge API token** in the `X-Recharge-Access-Token` header. In Recharge, open Apps and integrations → API tokens (or the store API settings) and create a token with read_subscriptions, read_customers, and read_orders scopes.
 
@@ -5415,7 +5415,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read products, orders, and customers from your Medusa commerce Admin API.
 
-**How to use.** 1. Add the Medusa node from the palette. 2. Pick an operation. 3. Get your medusa authorization value and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Medusa node from the palette. 2. Pick an operation. 3. Get your medusa authorization value and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Medusa authorization value** in the `Authorization` header. Paste the full Authorization value: 'Basic <secret API key>' or 'Bearer <admin JWT>'. Create a secret API key in Medusa Admin under Settings → API Keys, or get a JWT by signing in as an admin user. Base URL setting: **Medusa site URL**. The URL of your Medusa server, for example https://shop.example.com. Do not add a slash at the end.
 
@@ -5432,7 +5432,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List orders, shipments, and carriers from your ShipStation account (API v1).
 
-**How to use.** 1. Add the ShipStation node from the palette. 2. Pick an operation. 3. Enter your shipstation api key and shipstation api secret, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the ShipStation node from the palette. 2. Pick an operation. 3. Enter your shipstation api key and shipstation api secret, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **ShipStation API key** and **ShipStation API secret**. In ShipStation, open Settings → Account → API Settings to see your API key and secret. This node uses the legacy v1 API.
 
@@ -5453,7 +5453,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read marketplace project orders from Channable for order sync automations.
 
-**How to use.** 1. Add the Channable node from the palette. 2. Pick an operation. 3. Get your channable api token from your Channable account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Channable node from the palette. 2. Pick an operation. 3. Get your channable api token from your Channable account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Channable API token** (sent as Bearer token). In Channable, open Company settings → Channable API and generate a token. Only company owners can create tokens.
 
@@ -5474,7 +5474,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List wholesale orders and products from Faire for brand order automation.
 
-**How to use.** 1. Add the Faire node from the palette. 2. Pick an operation. 3. Get your faire brand access token and paste it as the X-FAIRE-ACCESS-TOKEN value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Faire node from the palette. 2. Pick an operation. 3. Get your faire brand access token and paste it as the X-FAIRE-ACCESS-TOKEN value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Faire brand access token** in the `X-FAIRE-ACCESS-TOKEN` header. In the Faire Brand Portal, open Developer/API settings and copy your access token. OAuth apps need an extra X-FAIRE-APP-CREDENTIALS header; add it through a saved HTTP connection.
 
@@ -5495,7 +5495,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List items, sales orders, and contacts from Zoho Inventory for stock workflows.
 
-**How to use.** 1. Add the Zoho Inventory node from the palette. 2. Pick an operation. 3. Get your zoho oauth access token and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Zoho Inventory node from the palette. 2. Pick an operation. 3. Get your zoho oauth access token and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Zoho OAuth access token** in the `Authorization` header. Paste the full header value 'Zoho-oauthtoken <access_token>'. Create a Server-based or Self Client app in the Zoho API Console with the ZohoInventory.items.READ, ZohoInventory.salesorders.READ, and ZohoInventory.contacts.READ scopes. Base URL setting: **API base URL**. Use https://zohoapis.com/inventory/v1 for US accounts, or zohoapis.eu, zohoapis.in, zohoapis.com.au, and other Zoho data center domains.
 
@@ -5516,7 +5516,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read site traffic totals, time series, and current visitors from Plausible Analytics.
 
-**How to use.** 1. Add the Plausible Analytics node from the palette. 2. Pick an operation. 3. Get your plausible stats api key from your Plausible Analytics account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Plausible Analytics node from the palette. 2. Pick an operation. 3. Get your plausible stats api key from your Plausible Analytics account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Plausible Stats API key** (sent as Bearer token). In Plausible, open Settings → API keys, create a Stats API key, and copy it. For self-hosted Plausible, use your own instance address in a saved connection or change the base URL in a custom API node.
 
@@ -5536,7 +5536,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read traffic totals, live visitor counts, and site lists from Fathom Analytics.
 
-**How to use.** 1. Add the Fathom Analytics node from the palette. 2. Pick an operation. 3. Get your fathom api token from your Fathom Analytics account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Fathom Analytics node from the palette. 2. Pick an operation. 3. Get your fathom api token from your Fathom Analytics account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Fathom API token** (sent as Bearer token). In Fathom, open Settings → API, create a token with read access to your sites, and copy it. The token is shown once.
 
@@ -5561,7 +5561,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read site lists and visit or page reports from a Matomo Analytics server.
 
-**How to use.** 1. Add the Matomo Analytics node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Matomo Analytics node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings. Base URL setting: **Matomo URL**. Your Matomo address, for example https://analytics.example.com. Leave blank to use the placeholder; requests fail until a real URL is set.
 
@@ -5581,7 +5581,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read PostHog projects, insights, and dashboards, and run HogQL queries on event data.
 
-**How to use.** 1. Add the PostHog node from the palette. 2. Pick an operation. 3. Get your posthog personal api key from your PostHog account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the PostHog node from the palette. 2. Pick an operation. 3. Get your posthog personal api key from your PostHog account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **PostHog personal API key** (sent as Bearer token). In PostHog, open Settings → Personal API keys, create a key with read access to projects, insights, dashboards, and query, then copy it. The key starts with phx_. Base URL setting: **API base URL**. Leave blank for PostHog US Cloud (https://us.posthog.com/api). Enter https://eu.posthog.com/api for EU Cloud or your self-hosted address followed by /api.
 
@@ -5600,7 +5600,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read event counts and the list of event names from Amplitude projects.
 
-**How to use.** 1. Add the Amplitude node from the palette. 2. Pick an operation. 3. Enter your amplitude api key and amplitude secret key, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Amplitude node from the palette. 2. Pick an operation. 3. Enter your amplitude api key and amplitude secret key, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Amplitude API key** and **Amplitude secret key**. In Amplitude, open Settings → Projects, select your project, and copy the API key and secret key from the General tab. Enter the API key as the username and the secret key as the password.
 
@@ -5620,7 +5620,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Read Iterable marketing lists and user events, and track new custom events.
 
-**How to use.** 1. Add the Iterable node from the palette. 2. Pick an operation. 3. Get your iterable api key and paste it as the Api-Key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Iterable node from the palette. 2. Pick an operation. 3. Get your iterable api key and paste it as the Api-Key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Iterable API key** in the `Api-Key` header. In Iterable, open Settings → API keys, create a server-side API key, and copy it. The key is sent in the Api-Key header and works only with the data center where it was created. Base URL setting: **API base URL**. Leave blank for US projects (https://api.iterable.com/api). Enter https://api.eu.iterable.com/api for EU data center projects.
 
@@ -5639,7 +5639,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Query event segmentation totals and top events from Mixpanel projects.
 
-**How to use.** 1. Add the Mixpanel node from the palette. 2. Pick an operation. 3. Enter your service account username and service account secret, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Mixpanel node from the palette. 2. Pick an operation. 3. Enter your service account username and service account secret, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Service account username** and **Service account secret**. In Mixpanel, open Settings → Service Accounts, create an account with access to your project, and copy its username and secret. Enter username as the username and secret as the password. Include the project ID in every query.
 
@@ -5661,7 +5661,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Run Google Analytics 4 reports, realtime reports, and metadata lookups with the Data API.
 
-**How to use.** 1. Add the Google Analytics 4 node from the palette. 2. Pick an operation. 3. Get your google oauth access token from your Google Analytics 4 account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Google Analytics 4 node from the palette. 2. Pick an operation. 3. Get your google oauth access token from your Google Analytics 4 account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Google OAuth access token** (sent as Bearer token). Create an OAuth 2.0 access token with the analytics.readonly scope, for example with the OAuth 2.0 Playground. Access tokens expire after about an hour, so refresh them in your own flow.
 
@@ -5680,7 +5680,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Check that a phone number is valid and see its country, carrier, and line type.
 
-**How to use.** 1. Add the Numverify node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Numverify node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -5698,7 +5698,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Check an email address for valid syntax, a real mail domain, and a working mailbox.
 
-**How to use.** 1. Add the Mailboxlayer node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Mailboxlayer node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -5718,7 +5718,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Validate email addresses and check how many ZeroBounce credits your account has left.
 
-**How to use.** 1. Add the ZeroBounce node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the ZeroBounce node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -5736,7 +5736,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Check one email address in real time and read account credit and job counts.
 
-**How to use.** 1. Add the NeverBounce node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the NeverBounce node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -5755,7 +5755,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Verify an email address in real time and check remaining Kickbox verification credits.
 
-**How to use.** 1. Add the Kickbox node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Kickbox node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -5773,7 +5773,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Score emails, phone numbers, and IP addresses for fraud risk before you accept them.
 
-**How to use.** 1. Add the IPQualityScore node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the IPQualityScore node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -5796,7 +5796,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Look up the reputation of an email address and report addresses used for abuse.
 
-**How to use.** 1. Add the EmailRep node from the palette. 2. Pick an operation. 3. Get your emailrep api key and paste it as the Key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the EmailRep node from the palette. 2. Pick an operation. 3. Get your emailrep api key and paste it as the Key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **EmailRep API key** in the `Key` header. Request a free API key at emailrep.io/key. Paste the key here; it goes in the Key header.
 
@@ -5815,7 +5815,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Verify email addresses, find email patterns for a domain, and check Hunter account details.
 
-**How to use.** 1. Add the Hunter node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Hunter node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -5834,7 +5834,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search the web with AI-ranked results, read page contents, and get sourced answers from Exa.
 
-**How to use.** 1. Add the Exa node from the palette. 2. Pick an operation. 3. Get your exa api key from your Exa account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Exa node from the palette. 2. Pick an operation. 3. Get your exa api key from your Exa account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Exa API key** (sent as Bearer token). Create an API key in the Exa dashboard. Stored in the workflow config; exports strip secrets.
 
@@ -5853,7 +5853,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Run Google web, news, and image searches through Serper and get the result lists as items.
 
-**How to use.** 1. Add the Serper node from the palette. 2. Pick an operation. 3. Get your serper api key and paste it as the X-API-KEY value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Serper node from the palette. 2. Pick an operation. 3. Get your serper api key and paste it as the X-API-KEY value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Serper API key** in the `X-API-KEY` header. Copy a key from serper.dev/api-keys. Stored in the workflow config; exports strip secrets.
 
@@ -5872,7 +5872,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search Google and Google News through SerpApi and emit one item per result.
 
-**How to use.** 1. Add the SerpApi node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the SerpApi node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -5893,7 +5893,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search the web, news, and images with the independent Brave Search index.
 
-**How to use.** 1. Add the Brave Search node from the palette. 2. Pick an operation. 3. Get your brave search api key and paste it as the X-Subscription-Token value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Brave Search node from the palette. 2. Pick an operation. 3. Get your brave search api key and paste it as the X-Subscription-Token value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Brave Search API key** in the `X-Subscription-Token` header. Create a key at api.search.brave.com/app/keys. Stored in the workflow config; exports strip secrets.
 
@@ -5912,7 +5912,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Scrape single pages, search the web with page content, and start site crawls with Firecrawl.
 
-**How to use.** 1. Add the Firecrawl node from the palette. 2. Pick an operation. 3. Get your firecrawl api key from your Firecrawl account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Firecrawl node from the palette. 2. Pick an operation. 3. Get your firecrawl api key from your Firecrawl account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Firecrawl API key** (sent as Bearer token). Create a key at firecrawl.dev/app/api-keys. Stored in the workflow config; exports strip secrets. The v2 API needs a key for crawl jobs.
 
@@ -5934,7 +5934,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** List Apify Actors, start Actor runs, check run status, and read dataset items.
 
-**How to use.** 1. Add the Apify node from the palette. 2. Pick an operation. 3. Get your apify api token from your Apify account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Apify node from the palette. 2. Pick an operation. 3. Get your apify api token from your Apify account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Apify API token** (sent as Bearer token). Copy a token from Apify Console under Settings → API & Integrations. Stored in the workflow config; exports strip secrets.
 
@@ -5956,7 +5956,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Turn audio and video links into text transcripts with AssemblyAI.
 
-**How to use.** 1. Add the AssemblyAI node from the palette. 2. Pick an operation. 3. Get your assemblyai api key and paste it as the Authorization value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the AssemblyAI node from the palette. 2. Pick an operation. 3. Get your assemblyai api key and paste it as the Authorization value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **AssemblyAI API key** in the `Authorization` header. Copy the key from assemblyai.com/app/api-keys and paste it as-is. AssemblyAI wants the raw key with no Bearer prefix.
 
@@ -5976,7 +5976,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Create text embeddings and rerank documents with Voyage AI models for search and RAG.
 
-**How to use.** 1. Add the Voyage AI node from the palette. 2. Pick an operation. 3. Get your voyage ai api key from your Voyage AI account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Voyage AI node from the palette. 2. Pick an operation. 3. Get your voyage ai api key from your Voyage AI account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Voyage AI API key** (sent as Bearer token). Create a model API key at dashboard.voyageai.com/organization/api-keys. Stored in the workflow config; exports strip secrets.
 
@@ -5996,7 +5996,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search company registries, read company records, and list company officers around the world.
 
-**How to use.** 1. Add the OpenCorporates node from the palette. 2. Pick an operation. 3. Get your opencorporates api token and paste it as the X-API-TOKEN value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the OpenCorporates node from the palette. 2. Pick an operation. 3. Get your opencorporates api token and paste it as the X-API-TOKEN value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **OpenCorporates API token** in the `X-API-TOKEN` header. Copy the API token from your OpenCorporates account page. Free accounts have monthly and daily request limits. The token is sent in the X-API-TOKEN header.
 
@@ -6018,7 +6018,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Enrich people and companies with profile data and search a large people dataset with SQL.
 
-**How to use.** 1. Add the People Data Labs node from the palette. 2. Pick an operation. 3. Get your people data labs api key and paste it as the X-Api-Key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the People Data Labs node from the palette. 2. Pick an operation. 3. Get your people data labs api key and paste it as the X-Api-Key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **People Data Labs API key** in the `X-Api-Key` header. Create an API key in the People Data Labs dashboard under API Keys. The key is sent in the X-Api-Key header. Each enrichment or search result uses credits.
 
@@ -6042,7 +6042,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Enrich people and companies with contact details, social profiles, and firmographics.
 
-**How to use.** 1. Add the FullContact node from the palette. 2. Pick an operation. 3. Get your fullcontact api key from your FullContact account and paste it in the node settings, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the FullContact node from the palette. 2. Pick an operation. 3. Get your fullcontact api key from your FullContact account and paste it in the node settings, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **FullContact API key** (sent as Bearer token). Create an API key in the FullContact platform under Developers → API keys. The key is sent as a Bearer token.
 
@@ -6062,7 +6062,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Find recent news articles by keyword or read top headlines by category and country.
 
-**How to use.** 1. Add the GNews node from the palette. 2. Pick an operation. 3. Get your gnews api key and paste it as the X-Api-Key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the GNews node from the palette. 2. Pick an operation. 3. Get your gnews api key and paste it as the X-Api-Key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **GNews API key** in the `X-Api-Key` header. Sign up at gnews.io, verify your email, and copy the API key from the dashboard. The key is sent in the X-Api-Key header. Free plans allow a limited number of requests a day.
 
@@ -6081,7 +6081,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search live and recent news articles and list news sources from around the world.
 
-**How to use.** 1. Add the Mediastack node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Mediastack node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -6104,7 +6104,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Get finance and market news with entity tags and sentiment scores, and look up entities.
 
-**How to use.** 1. Add the Marketaux node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Marketaux node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -6127,7 +6127,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Extract clean article text, product details, or any page type from a web page as structured JSON.
 
-**How to use.** 1. Add the Diffbot node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Diffbot node from the palette. 2. Pick an operation. 3. Fill any site, account, or token field the operation needs. Some operations need no key. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
 
@@ -6144,7 +6144,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 
 **What it does.** Search Apollo sales contacts and companies, and enrich company records by domain.
 
-**How to use.** 1. Add the Apollo.io node from the palette. 2. Pick an operation. 3. Get your apollo api key and paste it as the x-api-key value, or pick a saved HTTP connection. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message.
+**How to use.** 1. Add the Apollo.io node from the palette. 2. Pick an operation. 3. Get your apollo api key and paste it as the x-api-key value, or pick a saved HTTP connection. Token, password, and other credential fields are masked in the Inspector. 4. Fill the operation fields. Use {{ $json.field }} for values from earlier steps. 5. Click Run or Test workflow, then open this step in the Run panel to see the response and any error message. Exports remove credentials.
 
 **Auth.** Auth: **Apollo API key** in the `x-api-key` header. Create an API key in Apollo under Settings → Integrations → API. The key is sent in the x-api-key header. A scoped key is safer than a master key. Some features need a paid plan.
 
