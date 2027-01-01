@@ -1019,6 +1019,13 @@ describe('new practical and tutorial templates', () => {
       for (const word of ['Run workflow', 'Inspector', 'Run panel', 'Checks', 'Templates', 'Connections']) {
         expect(guide, `${template.id} explains ${word}`).toContain(word);
       }
+      const orderedNotes = [...notes].sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x);
+      const headings = orderedNotes.map((note) => String(note.config.text).split('\n')[0]);
+      expect(headings[0], `${template.id} starts with intro note`).toBe('START HERE');
+      const stepNumbers = headings.slice(1).map((line) => Number(line.match(/^(\d+)\./)?.[1]));
+      expect(stepNumbers, `${template.id} notes read in order left to right, top to bottom`).toEqual(
+        notes.slice(1).map((_, index) => index + 1),
+      );
     }
 
     const first = await runTemplate('tutorial-first-workflow');

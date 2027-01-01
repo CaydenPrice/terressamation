@@ -181,6 +181,9 @@ export function TemplateDrawer({ open, onClose, onInsert }: TemplateDrawerProps)
                     <span className="tpl-meta">
                       <Workflow size={12} aria-hidden="true" />
                       {summary.nodeCount} step{summary.nodeCount === 1 ? '' : 's'}
+                      {summary.noteCount > 0
+                        ? ` · ${summary.noteCount} note${summary.noteCount === 1 ? '' : 's'}`
+                        : ''}
                       {summary.edgeCount > 0 ? ` · ${summary.edgeCount} link${summary.edgeCount === 1 ? '' : 's'}` : ''}
                     </span>
                     <button

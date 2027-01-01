@@ -718,14 +718,14 @@ const contractEdges: WorkflowEdge[] = [
 ];
 
 const tutorialFirstNodes: WorkflowNode[] = [
-  node('tutorial-intro', 'core.note', 'Start here note', { x: 0, y: -260 }, {
+  node('tutorial-intro', 'core.note', 'Start here note', { x: 0, y: -280 }, {
     color: 'yellow',
     text: 'START HERE\nThis is a practice workflow. It needs no code and no accounts.\nFollow the notes in order, then open Templates to pick a real blueprint.',
   }),
   node('tutorial-start', 'trigger.manual', 'Start here', { x: 0, y: 180 }, {
     samplePayload: JSON.stringify({ name: 'Ada', topic: 'tutorial' }, null, 2),
   }),
-  node('tutorial-note-run', 'core.note', 'Note: Run it', { x: 0, y: 560 }, {
+  node('tutorial-note-run', 'core.note', 'Note: Run it', { x: 320, y: -280 }, {
     color: 'blue',
     text: '1. RUN IT\nClick Run workflow in the top bar. Open the Run panel and click a step there to see the data it received and sent.',
   }),
@@ -733,7 +733,7 @@ const tutorialFirstNodes: WorkflowNode[] = [
     combinator: 'AND',
     conditions: [{ left: '{{ $json.topic }}', operator: 'equals', right: 'tutorial' }],
   }),
-  node('tutorial-note-inspector', 'core.note', 'Note: Open the Inspector', { x: 320, y: -260 }, {
+  node('tutorial-note-inspector', 'core.note', 'Note: Open the Inspector', { x: 640, y: -280 }, {
     color: 'blue',
     text: '2. OPEN THE INSPECTOR\nClick any step on the canvas. The Inspector opens on the right. Change a value, then click Run workflow again to see what changes.',
   }),
@@ -744,7 +744,7 @@ const tutorialFirstNodes: WorkflowNode[] = [
     ],
     includeOtherFields: true,
   }),
-  node('tutorial-note-branch', 'core.note', 'Note: Try a branch', { x: 640, y: -260 }, {
+  node('tutorial-note-branch', 'core.note', 'Note: Try a branch', { x: 0, y: 560 }, {
     color: 'green',
     text: '3. TRY A BRANCH\nThe If step sends each item to True or False. Change tutorial in the start step to another word, run again, and watch the other path run.',
   }),
@@ -755,11 +755,11 @@ const tutorialFirstNodes: WorkflowNode[] = [
     ],
     includeOtherFields: true,
   }),
-  node('tutorial-note-save', 'core.note', 'Note: Save and undo', { x: 960, y: -260 }, {
+  node('tutorial-note-save', 'core.note', 'Note: Save and undo', { x: 320, y: 560 }, {
     color: 'green',
     text: '4. SAVE AND UNDO\nThe name at the top saves as you type. Press Ctrl/⌘+S to save. Use Undo (Ctrl/⌘+Z) to step back. Press ? for keyboard shortcuts.',
   }),
-  node('tutorial-note-next', 'core.note', 'Note: Keep going', { x: 960, y: 560 }, {
+  node('tutorial-note-next', 'core.note', 'Note: Keep going', { x: 640, y: 560 }, {
     color: 'pink',
     text: '5. KEEP GOING\nOpen Checks to find problems before you go Live. Open Templates for ready-made workflows, or Connections to add AI keys and saved logins.',
   }),
@@ -786,7 +786,7 @@ const tutorialAiNodes: WorkflowNode[] = [
       2,
     ),
   }),
-  node('tutorial-ai-note-run', 'core.note', 'Note: Test the input', { x: 0, y: 580 }, {
+  node('tutorial-ai-note-run', 'core.note', 'Note: Test the input', { x: 320, y: -280 }, {
     color: 'blue',
     text: '1. TEST THE INPUT\nClick Run workflow. Open the Run panel and click the first step to see the sample customer request it sends.',
   }),
@@ -796,7 +796,7 @@ const tutorialAiNodes: WorkflowNode[] = [
     outputField: 'reply',
     ...metrics,
   }),
-  node('tutorial-ai-note-prompt', 'core.note', 'Note: Edit the AI prompt', { x: 320, y: -280 }, {
+  node('tutorial-ai-note-prompt', 'core.note', 'Note: Edit the AI prompt', { x: 640, y: -280 }, {
     color: 'blue',
     text: '2. EDIT THE AI PROMPT\nClick the AI Agent step. In the Inspector, change the prompt or role text, then click Run workflow again. For real model answers, add a provider on Connections.',
   }),
@@ -807,7 +807,7 @@ const tutorialAiNodes: WorkflowNode[] = [
     ],
     includeOtherFields: true,
   }),
-  node('tutorial-ai-note-data', 'core.note', 'Note: Change the data', { x: 640, y: -280 }, {
+  node('tutorial-ai-note-data', 'core.note', 'Note: Change the data', { x: 0, y: 580 }, {
     color: 'green',
     text: '3. CHANGE THE DATA\nEdit Fields adds labels without removing the AI answer. Open this step, change channel or status, then click Run workflow again.',
   }),
@@ -815,7 +815,7 @@ const tutorialAiNodes: WorkflowNode[] = [
     combinator: 'AND',
     conditions: [{ left: '{{ $json.reply }}', operator: 'contains', right: 'billing lead' }],
   }),
-  node('tutorial-ai-note-route', 'core.note', 'Note: Route the work', { x: 960, y: -280 }, {
+  node('tutorial-ai-note-route', 'core.note', 'Note: Route the work', { x: 320, y: 580 }, {
     color: 'green',
     text: '4. ROUTE THE WORK\nThe If step checks the draft for the words billing lead. True goes to the billing team and False goes to general support. Open the If step and try another phrase.',
   }),
@@ -835,11 +835,11 @@ const tutorialAiNodes: WorkflowNode[] = [
     ],
     includeOtherFields: true,
   }),
-  node('tutorial-ai-note-live', 'core.note', 'Note: Go Live and share', { x: 1280, y: -280 }, {
+  node('tutorial-ai-note-live', 'core.note', 'Note: Go Live and share', { x: 640, y: 580 }, {
     color: 'pink',
     text: '5. GO LIVE AND SHARE\nClick Live at the top to turn on triggers. A Form, Chat, or Webhook trigger gives you a public page or link to share. Run Checks first, and keep private data out of public replies.',
   }),
-  node('tutorial-ai-note-model', 'core.note', 'Note: Use a real model', { x: 1280, y: 580 }, {
+  node('tutorial-ai-note-model', 'core.note', 'Note: Use a real model', { x: 960, y: 580 }, {
     color: 'green',
     text: '6. USE A REAL MODEL\nDemo AI answers offline. Open Connections to add Ollama or an OpenAI-compatible key, then pick it in the AI Agent step. Open Templates for more blueprints.',
   }),

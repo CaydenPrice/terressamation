@@ -17,6 +17,7 @@ export interface TemplateInsertOptions {
 
 export interface TemplateSummary {
   nodeCount: number;
+  noteCount: number;
   edgeCount: number;
   triggers: string[];
   steps: string[];
@@ -90,10 +91,12 @@ export function templateInsertPayload(
 
 /** Lightweight summary used by the templates drawer. */
 export function templateSummary(template: WorkflowTemplate): TemplateSummary {
+  const flowNodes = template.nodes.filter((node) => node.type !== 'core.note');
   return {
-    nodeCount: template.nodes.length,
+    nodeCount: flowNodes.length,
+    noteCount: template.nodes.length - flowNodes.length,
     edgeCount: template.edges.length,
     triggers: template.nodes.filter((node) => node.type.startsWith('trigger.')).map((node) => node.name),
-    steps: template.nodes.map((node) => node.name),
+    steps: flowNodes.map((node) => node.name),
   };
 }

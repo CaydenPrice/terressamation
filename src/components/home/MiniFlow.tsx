@@ -82,7 +82,8 @@ function findPrimaryPath(nodes: WorkflowNode[], edges: WorkflowEdge[]): Workflow
 }
 
 export function MiniFlow({ nodes, edges, size = 'md', className = '' }: MiniFlowProps) {
-  const path = findPrimaryPath(nodes, edges);
+  const flowNodes = nodes.filter((node) => node.type !== 'core.note');
+  const path = findPrimaryPath(flowNodes, edges);
   if (path.length === 0) {
     return (
       <div className={`mini-flow mini-flow--empty ${className}`.trim()} role="img" aria-label="Empty workflow">
@@ -119,7 +120,7 @@ export function MiniFlow({ nodes, edges, size = 'md', className = '' }: MiniFlow
     <div
       className={`mini-flow mini-flow--${size} ${className}`.trim()}
       role="img"
-      aria-label={`Workflow preview with ${nodes.length} step${nodes.length === 1 ? '' : 's'}: ${path
+      aria-label={`Workflow preview with ${flowNodes.length} step${flowNodes.length === 1 ? '' : 's'}: ${path
         .map((node) => node.name)
         .join(' to ')}`}
     >

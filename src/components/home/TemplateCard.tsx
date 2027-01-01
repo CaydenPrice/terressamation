@@ -12,7 +12,8 @@ interface TemplateCardProps {
 }
 
 export function TemplateCard({ template, onUse, onPreview, using = false, className = '' }: TemplateCardProps) {
-  const stepCount = template.nodes.length;
+  const stepCount = template.nodes.filter((node) => node.type !== 'core.note').length;
+  const noteCount = template.nodes.length - stepCount;
   const visual = (
     <>
       <span className="tpl-visual-accent" aria-hidden="true" />
@@ -31,6 +32,7 @@ export function TemplateCard({ template, onUse, onPreview, using = false, classN
       </div>
       <span className="tpl-visual-steps">
         {stepCount} step{stepCount === 1 ? '' : 's'}
+        {noteCount > 0 ? ` · ${noteCount} note${noteCount === 1 ? '' : 's'}` : ''}
       </span>
     </>
   );

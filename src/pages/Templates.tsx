@@ -101,7 +101,9 @@ export function Templates() {
     setCategory('All');
   }
 
-  const previewNodeCount = preview?.nodes.length ?? 0;
+  const previewFlowNodes = preview?.nodes.filter((node) => node.type !== 'core.note') ?? [];
+  const previewNodeCount = previewFlowNodes.length;
+  const previewNoteCount = (preview?.nodes.length ?? 0) - previewNodeCount;
 
   return (
     <AppShell active="templates">
@@ -120,8 +122,9 @@ export function Templates() {
               </em>
             </h1>
             <p className="tpl-hero-sub">
-              Production-minded starting points for real work: sales, support, research, marketing,
-              finance, and the everyday glue in between. Open one, rewire it, run it free.
+              New here? Start with a guided tutorial. Or open a production-minded blueprint for real
+              work: sales, support, research, marketing, finance, and the everyday glue in between.
+              Open one, rewire it, run it free.
             </p>
           </div>
 
@@ -337,6 +340,7 @@ export function Templates() {
               </div>
               <span className="tpl-visual-steps">
                 {previewNodeCount} step{previewNodeCount === 1 ? '' : 's'}
+                {previewNoteCount > 0 ? ` · ${previewNoteCount} note${previewNoteCount === 1 ? '' : 's'}` : ''}
               </span>
             </div>
 
@@ -355,7 +359,7 @@ export function Templates() {
                   <span>{previewNodeCount} connected steps</span>
                 </p>
                 <ol className="tpl-modal-steps">
-                  {preview.nodes.map((node, index) => {
+                  {previewFlowNodes.map((node, index) => {
                     const def = getNodeType(node.type);
                     const accent = def?.accent ?? 'ink';
                     return (

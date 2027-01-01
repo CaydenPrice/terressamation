@@ -143,6 +143,18 @@ describe('templateSummary', () => {
     expect(summary.steps).toEqual(leadTemplate.nodes.map((node) => node.name));
     expect(summary.triggers.length).toBeGreaterThan(0);
     expect(summary.triggers).toEqual(leadTemplate.nodes.filter((node) => node.type.startsWith('trigger.')).map((node) => node.name));
+    expect(summary.noteCount).toBe(0);
+  });
+
+  it('counts runnable steps separately from sticky notes', () => {
+    const tutorial = getTemplate('tutorial-first-workflow')!;
+    const summary = templateSummary(tutorial);
+    const flowNodes = tutorial.nodes.filter((node) => node.type !== 'core.note');
+    const notes = tutorial.nodes.filter((node) => node.type === 'core.note');
+    expect(summary.nodeCount).toBe(flowNodes.length);
+    expect(summary.noteCount).toBe(notes.length);
+    expect(summary.steps).toEqual(flowNodes.map((node) => node.name));
+    expect(summary.steps).not.toContain('Start here note');
   });
 });
 
