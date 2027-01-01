@@ -4,6 +4,13 @@ import { describe, expect, it } from 'vitest';
 import type { Workflow, WorkflowEdge, WorkflowNode } from '../shared/types';
 import { TEMPLATES, getTemplate } from '../shared/templates';
 import { TEMPLATE_GAP_X, templateInsertPayload, templateSummary } from '../src/builder/templateInsert';
+import {
+  TUTORIAL_PHONE_TOP,
+  TUTORIAL_PHONE_ZOOM,
+  getTutorialPhoneViewport,
+  shouldUseTutorialPhoneView,
+  tutorialStartNode,
+} from '../src/builder/narrowTutorialView';
 
 function baseWorkflow(nodes: WorkflowNode[] = [], edges: WorkflowEdge[] = []): Pick<Workflow, 'nodes' | 'edges'> {
   return { nodes, edges };
@@ -155,6 +162,40 @@ describe('templateSummary', () => {
     expect(summary.noteCount).toBe(notes.length);
     expect(summary.steps).toEqual(flowNodes.map((node) => node.name));
     expect(summary.steps).not.toContain('Start here note');
+  });
+});
+
+describe('narrow tutorial start view', () => {
+  it('applies only to tutorials on narrow screens', () => {
+    expect(shouldUseTutorialPhoneView(384, true)).toBe(true);
+    expect(shouldUseTutorialPhoneView(620, true)).toBe(true);
+    expect(shouldUseTutorialPhoneView(621, true)).toBe(false);
+    expect(shouldUseTutorialPhoneView(384, false)).toBe(false);
+    expect(shouldUseTutorialPhoneView(1440, true)).toBe(false);
+  });
+
+  it('starts on the first note at a readable zoom', () => {
+    for (const id of ['tutorial-first-workflow', 'tutorial-ai-and-share']) {
+      const tutorial = getTemplate(id)!;
+      const start = tutorialStartNode(tutorial.nodes);
+      expect(start?.id, id).toBe(id === 'tutorial-first-workflow' ? 'tutorial-intro' : 'tutorial-ai-intro');
+      const viewport = getTutorialPhoneViewport(start!.position);
+      expect(viewport.zoom).toBe(TUTORIAL_PHONE_ZOOM);
+      expect(TUTORIAL_PHONE_ZOOM).toBeGreaterThanOrEqual(0.72);
+      expect(start!.position.x * viewport.zoom + viewport.x).toBeGreaterThanOrEqual(0);
+      expect(start!.position.y * viewport.zoom + viewport.y).toBeCloseTo(TUTORIAL_PHONE_TOP, 5);
+      expect(TUTORIAL_PHONE_TOP).toBeGreaterThanOrEqual(104);
+    }
+  });
+
+  it('uses the tutorial start view only for the first fit', () => {
+    const read = (file: string) => fs.readFileSync(path.resolve(file), 'utf8');
+    const builder = read('src/builder/Builder.tsx');
+    const canvas = read('src/builder/Canvas.tsx');
+    expect(builder).toContain("tutorialMode={workflowMatchesTag(workflow, 'Tutorial')}");
+    expect(canvas).toContain('startViewWithChrome(380)');
+    expect(canvas).toContain('void fitWithChrome(320)');
+    expect(canvas).toContain('if (!useTutorialView) return fitWithChrome(duration)');
   });
 });
 

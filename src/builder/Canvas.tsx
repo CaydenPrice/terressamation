@@ -20,6 +20,12 @@ import type { WorkflowEdge, WorkflowNode } from '../../shared/types';
 import { getNodeDefFor, getNodeOutputs, getNodeType } from '../../shared/catalog';
 import { FlowNode, type RunStatus, type TerressamationFlowNode } from './FlowNode';
 import { NodePalette } from './NodePalette';
+import {
+  NARROW_CANVAS_MAX_WIDTH,
+  getTutorialPhoneViewport,
+  shouldUseTutorialPhoneView,
+  tutorialStartNode,
+} from './narrowTutorialView';
 
 const nodeTypes = { terressamation: FlowNode } as unknown as NodeTypes;
 
@@ -51,6 +57,8 @@ export interface CanvasProps {
   onOpenTemplates: () => void;
   /** Increment to fit the whole workflow into view (for example after inserting a template). */
   fitSignal: number;
+  /** Start tutorial workflows at a readable zoom on phones. */
+  tutorialMode?: boolean;
   onConnect: (connection: Connection) => void;
   onApplyPositions: (positions: Record<string, { x: number; y: number }>) => void;
   onBeginDrag: () => void;
@@ -123,12 +131,13 @@ function CanvasInner({
   onAddNode,
   onOpenTemplates,
   fitSignal,
+  tutorialMode = false,
   onConnect,
   onApplyPositions,
   onBeginDrag,
   onEndDrag,
 }: CanvasProps) {
-  const { fitView, screenToFlowPosition, zoomIn, zoomOut, zoomTo } = useReactFlow();
+  const { fitView, screenToFlowPosition, zoomIn, zoomOut, zoomTo, setViewport } = useReactFlow();
   const [paletteOpen, setPaletteOpen] = useState(
     () => typeof window !== 'undefined' && window.innerWidth >= 1600,
   );
@@ -136,6 +145,10 @@ function CanvasInner({
   const hasFittedRef = useRef(false);
   const paletteOpenRef = useRef(paletteOpen);
   paletteOpenRef.current = paletteOpen;
+  const nodesRef = useRef(nodes);
+  nodesRef.current = nodes;
+  const tutorialModeRef = useRef(tutorialMode);
+  tutorialModeRef.current = tutorialMode;
   const dragDepthRef = useRef(0);
   const hasNodes = nodes.length > 0;
 
@@ -196,7 +209,7 @@ function CanvasInner({
   const fitWithChrome = useCallback(
     (duration = 0) =>
       (() => {
-        const narrow = typeof window !== 'undefined' && window.innerWidth <= 620;
+        const narrow = typeof window !== 'undefined' && window.innerWidth <= NARROW_CANVAS_MAX_WIDTH;
         if (narrow) {
           return fitView({
             padding: { top: 78, right: 16, bottom: 96, left: 16 },
@@ -216,6 +229,20 @@ function CanvasInner({
         });
       })(),
     [fitView],
+  );
+
+  // On phones, open tutorials on the first note at a readable zoom.
+  // Manual fit, template inserts, and desktop still use the full-workflow fit.
+  const startViewWithChrome = useCallback(
+    (duration = 0) => {
+      const useTutorialView =
+        typeof window !== 'undefined' && shouldUseTutorialPhoneView(window.innerWidth, tutorialModeRef.current);
+      if (!useTutorialView) return fitWithChrome(duration);
+      const start = tutorialStartNode(nodesRef.current);
+      if (!start) return fitWithChrome(duration);
+      return setViewport(getTutorialPhoneViewport(start.position), { duration });
+    },
+    [fitWithChrome, setViewport],
   );
 
   // Zoom with +, −, and 0 when not typing in a field.
@@ -244,12 +271,12 @@ function CanvasInner({
       return;
     }
     const timer = window.setTimeout(() => {
-      void Promise.resolve(fitWithChrome(380)).finally(() => {
+      void Promise.resolve(startViewWithChrome(380)).finally(() => {
         hasFittedRef.current = true;
       });
     }, 120);
     return () => window.clearTimeout(timer);
-  }, [workflowId, hasNodes, fitWithChrome]);
+  }, [workflowId, hasNodes, startViewWithChrome]);
 
   // Re-fit when the palette opens or closes so nodes never hide behind it.
   useEffect(() => {

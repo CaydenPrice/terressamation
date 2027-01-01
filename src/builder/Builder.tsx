@@ -24,6 +24,7 @@ import { Inspector } from './Inspector';
 import { RunPanel } from './RunPanel';
 import { TemplateDrawer } from './TemplateDrawer';
 import { templateInsertPayload } from './templateInsert';
+import { workflowMatchesTag } from '../lib/workflowTags';
 import { useEditor } from './useEditor';
 import {
   copySelection,
@@ -631,6 +632,7 @@ export function Builder() {
             onAddNode={handleAddNode}
             onOpenTemplates={() => setTemplatesOpen(true)}
             fitSignal={fitSignal}
+            tutorialMode={workflowMatchesTag(workflow, 'Tutorial')}
             onConnect={handleConnect}
             onApplyPositions={applyPositions}
             onBeginDrag={beginDrag}
