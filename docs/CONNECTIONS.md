@@ -16,18 +16,39 @@ Integration nodes read credentials from the node settings, or from a saved conne
 
 | Edition | How auth works | Where secrets are stored |
 | --- | --- | --- |
-| Browser edition | Type the token, API key, or email and password in the node settings, or save a connection on **Connections** (local demo) and pick it in the node | This browser's local storage for this site, inside the workflow or saved connection. Never uploaded. Masked in the app, left out of exports. |
+| Browser edition | Type the token, API key, or email and password in the node settings, or save a connection on **Connections** (local demo) and pick it in the node | This browser's local storage for this site, inside the workflow or saved connection. Never uploaded. Saved connections are masked in the app; secrets typed into node settings are stored in plain text in the workflow config, though secret-named fields (including webhook auth fields) are masked in the inspector and removed from exports. |
 | Server edition | Type the token in the node settings, or pick a saved connection in the **Saved connection** field | Node fields in the workflow config or data folder; saved connections encrypted at rest with AES-256-GCM on the server |
 
 - In both editions you can add an **HTTP header** connection under **Connections** (for example `Authorization: Bearer …`) and select it in the node's **Saved connection** field. In the browser edition it is a local demo connection kept in this browser only; the server edition encrypts it at rest. Some services need extra headers, such as `Notion-Version`, so a token field is usually simpler.
 - The browser edition calls the service API directly from your browser. The service must allow cross-origin requests (CORS). Some providers block browser calls. Use the server edition for those. For the AI connections on **Connections**, Ollama at `http://localhost` may also be blocked by the browser on an HTTPS page.
 - Saved provider keys in the browser edition stay in local storage without a passcode. Do not use production keys on a shared computer; use a separate browser profile or the server edition.
 - **Exports are scrubbed, not a guarantee.** Terressamation JSON, n8n JSON, and template exports remove secret-named fields (such as `token`, `password`, `apiKey`, `authToken`, and similar names), sensitive header and query rows, Slack and Discord webhook URLs, embedded URL usernames and passwords, sensitive URL query values, and literal secrets found in custom API node header, query, and body templates. Free-text fields are exported as written: Code steps, notes, prompts, variable values, and arbitrary URL or body text may contain secrets that no scrubber can detect. Review every export before sharing it, and use saved Connections for secrets instead of typing them into nodes.
-- **Imports and Code steps.** Imported Terressamation or n8n workflows can include Code steps, which run as unsandboxed JavaScript. In the browser edition, Code runs in this page and can read data in this browser's storage and contact other sites. Workflows that contain Code steps ask for trust confirmation before import; only import files from people you trust. Files over 2 MB are rejected by the Import button, and the parser also rejects oversized, deeply nested, or too-large workflows (more than 200 nodes or 500 connections).
+- **Imports, preview, and Code steps.** Every import shows a summary preview first: source format, file name, workflow name, step and connection counts, warnings, and skipped items. Nothing is created until you confirm. Imported Terressamation or n8n workflows can include Code steps, which run as unsandboxed JavaScript. In the browser edition, Code runs in this page and can read data in this browser's storage and contact other sites. Workflows that contain Code steps keep an explicit trust warning and trust button before import; only import files from people you trust. Files over 2 MB are rejected by the Import button, and the parser also rejects oversized, deeply nested, or too-large workflows (more than 200 nodes or 500 connections).
+
+### Browser edition: local to this browser
+
+The browser edition has no accounts and no server. On **Connections**, saved provider keys and HTTP header connections stay in this browser's local storage on this device. They are never sent to GitHub or to any Terressamation server, and other browsers and devices cannot see them. Anyone who uses this browser profile on this device can open them, so use test or limited keys on a shared computer and clear this site's browser data to remove them. The Connections page shows this local-only notice and links to **Developers** for REST API keys. Webhook auth fields (`authToken`, `basicPassword`, and `hmacSecret`) are stored in plain text in the workflow config and version history, shown masked in the inspector, and removed from exports; they are not encrypted at rest.
+
+- A different browser, device, or private window starts with no saved connections or keys.
+- Someone who uses the **same browser profile** on the same device can open the site and read saved connections. On a shared computer, use a separate browser profile or clear this site's data when you finish.
+- Browser-edition connections are masked in the app and never written into exports, but they are **not encrypted with a passcode**. Use test or limited keys in the browser edition, or use the server edition for encrypted connections.
+- Clearing this site's data in your browser settings removes saved connections, API keys, workflows, runs, and local settings. Export anything you need first.
+- The **Variables** page links here with an app link, so it works on the website as well as on the server edition.
+
+See [PRIVACY.md](PRIVACY.md) and [USAGE.md](USAGE.md#privacy-cookies-and-shared-computers) for the full data map and shared-computer advice.
+
+### REST API keys are managed on Developers
+
+**Connections** stores provider keys and HTTP header connections for nodes. REST API keys for `/api/v1` are separate and live on **Developers** (the `/api-keys` and `/keys` URLs also open Developers). Variables page links to both pages.
+
+- Each REST API key can be limited to any of three scopes: **Read** (view workflows, runs, templates, and nodes), **Run** (trigger workflows and retry runs), or **Write** (create, edit, delete, and publish workflows).
+- Keys can expire after 1–3650 days or be set to **Never expires**. Keys created before scopes and expiry existed keep full access with no expiry.
+- In `/api/v1`, an expired key returns HTTP 401 with `This API key has expired.` A key without the needed scope returns HTTP 403 with `This API key does not have the "<scope>" scope.`
+- In the browser edition, local demo keys work only with the in-browser API and **Try it locally** console on the same browser. In the server edition, keys work for outside apps and scripts and are stored only as SHA-256 hashes on your server. Treat every API key as an admin credential for the data it can reach; prefer Connections for secrets typed into node fields. See [API.md](API.md) for the full REST reference and OpenAPI spec.
 
 ### Outbound requests and local services
 
-Every HTTP Request, Custom API, integration, webhook, and AI request follows the same outbound rules:
+Every HTTP Request, GraphQL Request, Custom API, integration, webhook, and AI request follows the same outbound rules:
 
 - Only `http://` and `https://` URLs are allowed. URLs with embedded usernames or passwords are rejected.
 - Cloud metadata and link-local addresses (for example `169.254.169.254`, `metadata.google.internal`, and IPv6 link-local or metadata addresses) are always blocked.
@@ -51,6 +72,8 @@ Long-lived keys and tokens (API keys, personal access tokens, app-specific passw
 | HTTP 404 | Wrong ID, URL, subdomain, or store address; or the app or integration cannot see the item |
 | HTTP 429 | Rate limit reached; wait or lower the number of items |
 | Browser "Failed to fetch" | The provider blocks cross-origin calls (CORS) or the token is invalid; try the server edition |
+| `401 This API key has expired.` from `/api/v1` | The REST API key passed its expiry date. Create a new key on **Developers**, or set expiry to **Never expires**. |
+| `403 This API key does not have the "write" scope.` from `/api/v1` | The REST API key lacks that scope. Create a key with the needed Read, Run, or Write scope on **Developers**. |
 
 ---
 

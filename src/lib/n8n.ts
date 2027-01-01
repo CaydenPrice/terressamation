@@ -828,6 +828,17 @@ function exportNodeSpec(node: WorkflowNode): ExportSpec {
     case 'trigger.schedule': {
       const frequency = str(c.frequency, 'minutes');
       const interval = Math.max(1, Math.round(num(c.interval, 15)));
+      if (frequency === 'cron') {
+        const expression = str(c.cronExpression).trim();
+        if (expression) {
+          return {
+            type: 'n8n-nodes-base.scheduleTrigger',
+            typeVersion: 1.2,
+            parameters: { rule: { interval: [{ field: 'cron', expression }] } },
+            hint: 'Cron schedules use n8n Custom (Cron) mode. Check the expression in n8n after import.',
+          };
+        }
+      }
       if (frequency === 'daily') {
         const { hour, minute } = scheduleAtTime(c);
         return {
@@ -925,6 +936,42 @@ function exportNodeSpec(node: WorkflowNode): ExportSpec {
         typeVersion: 4.2,
         parameters: httpParams(c),
         hint: credHint,
+      };
+
+    case 'core.graphql':
+      return {
+        type: 'n8n-nodes-base.graphql',
+        typeVersion: 1.1,
+        parameters: {
+          endpoint: toN8nExpr(str(c.url)),
+          requestMethod: 'POST',
+          query: toN8nExpr(str(c.query)),
+          variables: str(c.variables, '{}'),
+          options: {},
+        },
+        hint: 'Terressamation GraphQL node exported as the n8n GraphQL node. Recheck headers, variables, and credentials in n8n.',
+      };
+
+    case 'core.markdown':
+      return {
+        type: 'n8n-nodes-base.markdown',
+        typeVersion: 1,
+        parameters: {
+          mode: str(c.mode) === 'htmlToMarkdown' ? 'htmlToMarkdown' : 'markdownToHtml',
+          value: toN8nExpr(str(c.text)),
+          options: {},
+        },
+        hint: 'Terressamation Markdown node exported as the n8n Markdown node. Check the conversion direction and output field in n8n.',
+      };
+
+    case 'core.stopError':
+      return {
+        type: 'n8n-nodes-base.stopAndError',
+        typeVersion: 1,
+        parameters: {
+          errorType: 'errorMessage',
+          errorMessage: toN8nExpr(str(c.message, 'Workflow stopped by Stop and Error node.')),
+        },
       };
 
     case 'core.set': {
@@ -1305,6 +1352,9 @@ const N8N_TYPE_MAP: Record<string, string> = {
   limit: 'core.limit',
   sort: 'core.sort',
   removeduplicates: 'core.dedupe',
+  graphql: 'core.graphql',
+  markdown: 'core.markdown',
+  stopanderror: 'core.stopError',
   slack: 'action.slack',
   discord: 'action.discord',
   chainllm: 'ai.agent',
@@ -1402,6 +1452,14 @@ function configFromN8n(type: string, paramsRaw: unknown): Dict {
       const rule = rec(p.rule);
       const interval = Array.isArray(rule.interval) ? rec(rule.interval[0]) : rec(rule.interval);
       const field = str(interval.field, 'minutes').toLowerCase();
+      if (field === 'cron') {
+        const expression = stripEq(str(interval.expression ?? interval.cronExpression ?? p.expression)).trim().slice(0, 120);
+        if (expression) {
+          c.frequency = 'cron';
+          c.cronExpression = expression;
+          break;
+        }
+      }
       if (field === 'days' || field === 'weeks' || field === 'months') {
         c.frequency = 'daily';
         c.interval = 15;
@@ -1455,6 +1513,34 @@ function configFromN8n(type: string, paramsRaw: unknown): Dict {
       }
       const timeoutMs = num(rec(p.options).timeout, 0);
       if (timeoutMs > 0) c.timeout = Math.max(1, Math.round(timeoutMs / 1000));
+      break;
+    }
+
+    case 'core.graphql': {
+      const endpoint = stripEq(str(p.endpoint ?? p.url)).trim();
+      if (endpoint) c.url = endpoint;
+      const query = stripEq(str(p.query ?? p.queryText ?? p.graphqlQuery)).trim();
+      if (query) c.query = query;
+      const variables = n8nValueToString(p.variables ?? p.variablesJson ?? '').trim();
+      if (variables) c.variables = stripEq(variables);
+      const headers = kvFromN8n(p.headerParameters ?? p.headers);
+      if (headers.length > 0) c.headers = headers;
+      break;
+    }
+
+    case 'core.markdown': {
+      const mode = str(p.mode ?? p.operation).toLowerCase();
+      c.mode = mode.includes('htmltomarkdown') || mode === 'html' ? 'htmlToMarkdown' : 'markdownToHtml';
+      const text = stripEq(str(p.value ?? p.text ?? p.markdown ?? p.html ?? p.content));
+      if (text) c.text = text;
+      const outputField = str(p.outputField).trim();
+      if (outputField) c.outputField = outputField;
+      break;
+    }
+
+    case 'core.stopError': {
+      const message = stripEq(str(p.errorMessage ?? p.message)).trim();
+      if (message) c.message = message;
       break;
     }
 

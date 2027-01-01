@@ -11,6 +11,7 @@ import {
   createNode,
   defaultConfigFor,
   getNodeType,
+  newId,
   nextNodeName,
 } from '../../shared/catalog';
 import { api, errorMessage } from '../lib/api';
@@ -41,8 +42,10 @@ export interface EditorApi {
   setActive: (active: boolean) => Promise<boolean>;
   updateNode: (nodeId: string, patch: Partial<WorkflowNode>) => void;
   addNode: (type: string, options?: AddNodeOptions) => WorkflowNode | null;
+  insertNodes: (nodes: WorkflowNode[], edges: WorkflowEdge[]) => { nodes: WorkflowNode[]; edges: WorkflowEdge[] } | null;
   connect: (connection: Connection) => boolean;
   deleteNode: (nodeId: string) => void;
+  deleteNodes: (nodeIds: string[]) => number;
   removeEdge: (edgeId: string) => void;
   applyPositions: (positions: Record<string, { x: number; y: number }>) => void;
   beginDrag: () => void;
@@ -432,20 +435,83 @@ export function useEditor(id: string): EditorApi {
     [markDirty, recordHistory, setWorkflow],
   );
 
-  const deleteNode = useCallback(
-    (nodeId: string) => {
+  /**
+   * Insert a batch of nodes and edges as one history snapshot (used by paste and
+   * duplicate). IDs that collide with existing nodes or edges are regenerated so
+   * a paste can never overwrite or merge into existing steps.
+   */
+  const insertNodes = useCallback(
+    (incomingNodes: WorkflowNode[], incomingEdges: WorkflowEdge[]): { nodes: WorkflowNode[]; edges: WorkflowEdge[] } | null => {
       const wf = workflowRef.current;
-      if (!wf) return;
-      if (!wf.nodes.some((node) => node.id === nodeId)) return;
+      if (!wf || !Array.isArray(incomingNodes) || incomingNodes.length === 0) return null;
+
+      const usedNodeIds = new Set(wf.nodes.map((node) => node.id));
+      const nodeIdMap = new Map<string, string>();
+      const nodes: WorkflowNode[] = [];
+      for (const node of incomingNodes) {
+        if (!node || typeof node.id !== 'string' || !node.id) continue;
+        let id = node.id;
+        while (usedNodeIds.has(id)) id = newId('node');
+        usedNodeIds.add(id);
+        nodeIdMap.set(node.id, id);
+        nodes.push({ ...node, id, position: { ...node.position } });
+      }
+      if (nodes.length === 0) return null;
+
+      const usedEdgeIds = new Set(wf.edges.map((edge) => edge.id));
+      const existingPairs = new Set(
+        wf.edges.map((edge) => `${edge.source}|${edge.sourceHandle ?? 'main'}|${edge.target}|${edge.targetHandle ?? 'main'}`),
+      );
+      const edges: WorkflowEdge[] = [];
+      for (const edge of Array.isArray(incomingEdges) ? incomingEdges : []) {
+        if (!edge) continue;
+        const source = nodeIdMap.get(edge.source) ?? edge.source;
+        const target = nodeIdMap.get(edge.target) ?? edge.target;
+        if (!usedNodeIds.has(source) || !usedNodeIds.has(target) || source === target) continue;
+        const pair = `${source}|${edge.sourceHandle ?? 'main'}|${target}|${edge.targetHandle ?? 'main'}`;
+        if (existingPairs.has(pair)) continue;
+        let id = typeof edge.id === 'string' && edge.id ? edge.id : newId('edge');
+        while (usedEdgeIds.has(id)) id = newId('edge');
+        usedEdgeIds.add(id);
+        existingPairs.add(pair);
+        edges.push({ ...edge, id, source, target });
+      }
+
+      recordHistory();
+      setWorkflow({ ...wf, nodes: [...wf.nodes, ...nodes], edges: [...wf.edges, ...edges] });
+      markDirty();
+      return { nodes, edges };
+    },
+    [markDirty, recordHistory, setWorkflow],
+  );
+
+  /** Delete several nodes and their attached edges as one undoable step. */
+  const deleteNodes = useCallback(
+    (nodeIds: string[]): number => {
+      const wf = workflowRef.current;
+      if (!wf) return 0;
+      const ids = new Set(nodeIds.filter((id): id is string => typeof id === 'string' && id.length > 0));
+      if (ids.size === 0) return 0;
+      const remaining = wf.nodes.filter((node) => !ids.has(node.id));
+      const removed = wf.nodes.length - remaining.length;
+      if (removed === 0) return 0;
       recordHistory();
       setWorkflow({
         ...wf,
-        nodes: wf.nodes.filter((node) => node.id !== nodeId),
-        edges: wf.edges.filter((edge) => edge.source !== nodeId && edge.target !== nodeId),
+        nodes: remaining,
+        edges: wf.edges.filter((edge) => !ids.has(edge.source) && !ids.has(edge.target)),
       });
       markDirty();
+      return removed;
     },
     [markDirty, recordHistory, setWorkflow],
+  );
+
+  const deleteNode = useCallback(
+    (nodeId: string) => {
+      deleteNodes([nodeId]);
+    },
+    [deleteNodes],
   );
 
   const removeEdge = useCallback(
@@ -592,8 +658,10 @@ export function useEditor(id: string): EditorApi {
     setActive,
     updateNode,
     addNode,
+    insertNodes,
     connect,
     deleteNode,
+    deleteNodes,
     removeEdge,
     applyPositions,
     beginDrag,

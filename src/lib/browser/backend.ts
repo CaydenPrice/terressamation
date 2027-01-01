@@ -1,4 +1,5 @@
 import type {
+  ApiKeyScope,
   Execution,
   FormFieldDef,
   FormFieldType,
@@ -12,13 +13,19 @@ import { TEMPLATES, blankWorkflow, getTemplate, instantiateTemplate } from '../.
 import { runWorkflow } from '../../../server/engine';
 import { completeChat } from '../../../server/ai';
 import {
+  DEFAULT_HMAC_HEADER,
+  normalizeHmacHeaderName,
+  verifyBasicAuth,
+  verifyHmacSignature,
+} from '../../../shared/webhook-auth';
+import {
   BrowserInputError,
   BrowserStore,
   memoryStorage,
   type StorageLike,
 } from './store';
 
-export const BROWSER_EDITION_VERSION = '1.8.0';
+export const BROWSER_EDITION_VERSION = '1.9.0';
 const STORAGE_KEY = 'terressamation.browser.v1';
 
 export class BrowserRequestError extends Error {
@@ -62,6 +69,7 @@ const SENSITIVE_TRIGGER_NAME_EXACT = new Set([
   'x-api-key',
   'x-terressamation-key',
   'x-webhook-token',
+  'x-terressamation-signature',
 ]);
 const SENSITIVE_TRIGGER_NAME_PATTERN = /(auth|token|secret|api[-_]?key|cookie|session|password|passwd|passphrase|credential)/i;
 const SENSITIVE_TRIGGER_SEGMENTS = new Set([
@@ -127,6 +135,17 @@ function clampLimit(value: unknown, fallback: number): number {
   return Math.min(200, Math.max(1, Math.trunc(num)));
 }
 
+/** Map a local /api/v1 path (after /api/v1) to the scope it needs. */
+function requiredV1Scope(method: string, pathname: string): ApiKeyScope {
+  const upper = method.toUpperCase();
+  if (upper === 'GET' || upper === 'HEAD') return 'read';
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  if (upper === 'POST' && (/^\/workflows\/[^/]+\/run$/.test(clean) || /^\/executions\/[^/]+\/retry$/.test(clean))) {
+    return 'run';
+  }
+  return 'write';
+}
+
 function assertNodes(value: unknown): asserts value is Record<string, unknown>[] {
   if (!Array.isArray(value)) throw new BrowserInputError('nodes must be an array.');
   if (value.length > 300) throw new BrowserInputError('A workflow can have at most 300 nodes.');
@@ -188,14 +207,37 @@ function validatePatch(store: BrowserStore, raw: Record<string, unknown>): Parti
       }
       settings.errorMode = raw.settings.errorMode;
     }
-    if (typeof raw.settings.timezone === 'string' && raw.settings.timezone.trim()) {
-      settings.timezone = raw.settings.timezone.trim();
+    if ('timezone' in raw.settings) {
+      if (raw.settings.timezone === null) {
+        settings.timezone = '';
+      } else if (typeof raw.settings.timezone === 'string') {
+        settings.timezone = raw.settings.timezone.trim().slice(0, 64);
+      } else {
+        throw new BrowserInputError('settings.timezone must be an IANA timezone name or blank.');
+      }
     }
     if ('errorWorkflowId' in raw.settings) {
       if (typeof raw.settings.errorWorkflowId !== 'string') {
         throw new BrowserInputError('settings.errorWorkflowId must be a workflow id.');
       }
       settings.errorWorkflowId = raw.settings.errorWorkflowId.trim().slice(0, 80);
+    }
+    if ('timeoutMs' in raw.settings) {
+      const value = raw.settings.timeoutMs;
+      if (value === null || value === '' || value === 0) {
+        settings.timeoutMs = 0;
+      } else if (
+        typeof value === 'number' &&
+        Number.isInteger(value) &&
+        value >= 1000 &&
+        value <= 600000
+      ) {
+        settings.timeoutMs = value;
+      } else {
+        throw new BrowserInputError(
+          'settings.timeoutMs must be a whole number of milliseconds between 1,000 and 600,000, or 0 to clear.',
+        );
+      }
     }
     patch.settings = settings;
   }
@@ -569,7 +611,8 @@ export class BrowserBackend {
     await this.ensureSeeded();
 
     try {
-      return await this.route(upper, pathname, query, body, headers);
+      const rawBodyText = rawBody !== undefined && rawBody !== null ? JSON.stringify(rawBody) : '';
+      return await this.route(upper, pathname, query, body, headers, rawBodyText);
     } catch (err) {
       if (err instanceof BrowserRequestError) throw err;
       if (err instanceof BrowserInputError) throw new BrowserRequestError(err.message, 400);
@@ -583,6 +626,7 @@ export class BrowserBackend {
     query: URLSearchParams,
     body: Record<string, unknown>,
     headers: Record<string, string>,
+    rawBodyText = '',
   ): Promise<unknown> {
     const segments = pathname
       .split('/')
@@ -601,11 +645,12 @@ export class BrowserBackend {
     if (area === 'folders') return this.folderRoutes(method, rest, body);
     if (area === 'custom-nodes') return this.customNodeRoutes(method, rest, body);
     if (area === 'executions') return this.executionRoutes(method, rest, query, body);
+    if (area === 'retention') return this.retentionRoutes(method, rest, body);
     if (area === 'variables') return this.variableRoutes(method, rest, body);
     if (area === 'credentials') return this.credentialRoutes(method, rest, body);
     if (area === 'api-keys') return this.apiKeyRoutes(method, rest, body);
     if (area === 'v1') return this.v1Routes(method, rest, query, body, headers);
-    if (area === 'webhooks') return this.webhookRoutes(method, rest.join('/'), query, body, headers);
+    if (area === 'webhooks') return this.webhookRoutes(method, rest.join('/'), query, body, headers, rawBodyText);
     if (area === 'forms' && rest.length === 1) return this.formRoutes(method, rest[0], query, body);
     if (area === 'chat' && rest.length === 1) return this.chatRoutes(method, rest[0], body);
     throw new BrowserRequestError('Not found.', 404);
@@ -737,6 +782,13 @@ export class BrowserBackend {
       return { versions: this.store.listVersions(id) };
     }
 
+    if (rest.length === 3 && action === 'versions' && method === 'GET') {
+      if (!this.store.getWorkflow(id)) throw new BrowserRequestError('Workflow not found.', 404);
+      const version = this.store.getVersion(id, rest[2]);
+      if (!version) throw new BrowserRequestError('Version not found.', 404);
+      return { version };
+    }
+
     if (rest.length === 4 && action === 'versions' && rest[3] === 'restore' && method === 'POST') {
       if (!this.store.getWorkflow(id)) throw new BrowserRequestError('Workflow not found.', 404);
       const workflow = this.store.restoreVersion(id, rest[2]);
@@ -825,6 +877,13 @@ export class BrowserBackend {
       this.store.addExecution(execution);
       return { execution };
     }
+    throw new BrowserRequestError('Not found.', 404);
+  }
+
+  private retentionRoutes(method: string, rest: string[], body: Record<string, unknown>): unknown {
+    if (rest.length !== 0) throw new BrowserRequestError('Not found.', 404);
+    if (method === 'GET') return { retention: this.store.getRetention() };
+    if (method === 'PUT') return this.store.saveRetention(body);
     throw new BrowserRequestError('Not found.', 404);
   }
 
@@ -971,6 +1030,7 @@ export class BrowserBackend {
     query: URLSearchParams,
     body: Record<string, unknown>,
     headers: Record<string, string>,
+    rawBodyText: string,
   ): Promise<unknown> {
     const id = cleanPath(rawPath);
     if (!id) throw new BrowserRequestError('Add a webhook path, for example /api/webhooks/my-flow.', 400);
@@ -981,6 +1041,10 @@ export class BrowserBackend {
       auth: string;
       authHeader: string;
       authToken: string;
+      basicUsername: string;
+      basicPassword: string;
+      hmacSecret: string;
+      hmacHeader: string;
     }[] = [];
     for (const workflow of this.store.listWorkflows()) {
       if (!workflow.active) continue;
@@ -994,6 +1058,10 @@ export class BrowserBackend {
           auth: String(node.config.auth ?? 'none'),
           authHeader: String(node.config.authHeader ?? 'X-Webhook-Token'),
           authToken: String(node.config.authToken ?? ''),
+          basicUsername: String(node.config.basicUsername ?? ''),
+          basicPassword: String(node.config.basicPassword ?? ''),
+          hmacSecret: String(node.config.hmacSecret ?? ''),
+          hmacHeader: String(node.config.hmacHeader ?? DEFAULT_HMAC_HEADER),
         });
       }
     }
@@ -1011,6 +1079,7 @@ export class BrowserBackend {
       );
     }
     const headerName = (match.authHeader || 'X-Webhook-Token').toLowerCase();
+    const hmacHeaderName = normalizeHmacHeaderName(match.hmacHeader).toLowerCase();
     if (match.auth === 'header') {
       const supplied = headers[headerName] ?? '';
       if (!match.authToken || !safeEqualText(supplied, match.authToken)) {
@@ -1021,11 +1090,47 @@ export class BrowserBackend {
           401,
         );
       }
+    } else if (match.auth === 'basic') {
+      if (!match.basicUsername || !match.basicPassword) {
+        throw new BrowserRequestError(
+          'This webhook requires Basic auth, but no username and password are configured in the workflow.',
+          401,
+        );
+      }
+      const verified = await verifyBasicAuth({
+        username: match.basicUsername,
+        password: match.basicPassword,
+        headerValue: headers.authorization ?? '',
+      });
+      if (!verified.ok) throw new BrowserRequestError('Webhook authentication failed.', 401);
+    } else if (match.auth === 'hmac') {
+      if (!match.hmacSecret) {
+        throw new BrowserRequestError(
+          'This webhook requires an HMAC signature, but no secret is configured in the workflow.',
+          401,
+        );
+      }
+      // The local tester sends a JSON object; sign the same compact JSON the backend receives.
+      const rawBody = rawBodyText;
+      const verified = await verifyHmacSignature({
+        secret: match.hmacSecret,
+        rawBody,
+        headerValue: headers[hmacHeaderName] ?? '',
+      });
+      if (!verified.ok) throw new BrowserRequestError('Webhook signature verification failed.', 401);
     }
     const workflow = this.store.getWorkflow(match.workflowId);
     if (!workflow) throw new BrowserRequestError('Workflow not found.', 404);
 
-    const redactedNames = new Set(['authorization', 'cookie', 'x-api-key', 'x-webhook-token', headerName]);
+    const redactedNames = new Set([
+      'authorization',
+      'cookie',
+      'x-api-key',
+      'x-webhook-token',
+      'x-terressamation-signature',
+      headerName,
+      hmacHeaderName,
+    ]);
     const safeHeaders: Record<string, string> = {};
     for (const [key, value] of Object.entries(headers)) {
       safeHeaders[key] = redactedNames.has(key) ? '[redacted]' : value;
@@ -1067,9 +1172,15 @@ export class BrowserBackend {
     const authorization = headers.authorization ?? '';
     const bearer = /^Bearer\s+/i.test(authorization) ? authorization.replace(/^Bearer\s+/i, '').trim() : '';
     const rawKey = bearer || headers['x-api-key'] || '';
-    const keyMeta = this.store.verifyApiKey(rawKey);
-    if (!keyMeta) {
+    const auth = this.store.checkApiKey(rawKey);
+    if (!auth.meta) {
+      if (auth.expired) throw new BrowserRequestError('This API key has expired.', 401);
       throw new BrowserRequestError('Missing or invalid API key. Create a key under Developers.', 401);
+    }
+    const keyMeta = auth.meta;
+    const scope = requiredV1Scope(method, `/${rest.join('/')}`);
+    if (!keyMeta.scopes.includes(scope)) {
+      throw new BrowserRequestError(`This API key does not have the "${scope}" scope.`, 403);
     }
 
     if (rest.length === 0 && method === 'GET') {

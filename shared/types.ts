@@ -42,6 +42,8 @@ export interface FieldDef {
   showIf?: ShowIf;
   rows?: number;
   advanced?: boolean;
+  /** Mask the value on screen and skip expression preview. Stored in workflow config. */
+  secret?: boolean;
   /** Which credential kind the picker should show. Defaults to 'ai'. */
   credentialKind?: 'ai' | 'http';
 }
@@ -135,6 +137,8 @@ export interface WorkflowSettings {
   errorMode?: 'stop' | 'continue';
   /** Workflow to run when this one fails. */
   errorWorkflowId?: string;
+  /** Stop the whole workflow after this many milliseconds. Missing or 0 means no limit. */
+  timeoutMs?: number;
 }
 
 export interface Workflow {
@@ -298,6 +302,19 @@ export interface ExecutionSummary {
   error?: string;
 }
 
+/** Automatic run-history cleanup settings. */
+export interface RetentionSettings {
+  /** Keep at most this many runs (oldest are removed first). */
+  maxRuns: number;
+  /** Delete runs older than this many days, or null to keep them forever. */
+  maxAgeDays: number | null;
+}
+
+export const DEFAULT_RETENTION: RetentionSettings = { maxRuns: 500, maxAgeDays: null };
+export const RETENTION_MIN_RUNS = 10;
+export const RETENTION_MAX_RUNS = 5000;
+export const RETENTION_MAX_AGE_DAYS = 3650;
+
 /* ----------------------------- Credentials ---------------------------- */
 
 export type CredentialType = 'ai-openai' | 'ai-ollama' | 'http';
@@ -347,12 +364,20 @@ export interface Variable {
   updatedAt: string;
 }
 
+export type ApiKeyScope = 'read' | 'run' | 'write';
+
+export const API_KEY_SCOPES: readonly ApiKeyScope[] = ['read', 'run', 'write'];
+
 export interface ApiKeyMeta {
   id: string;
   name: string;
   prefix: string;
   createdAt: string;
   lastUsedAt?: string;
+  /** Scopes the key may use. Legacy keys without stored scopes get all three. */
+  scopes: ApiKeyScope[];
+  /** ISO time after which the key stops working, or null when it never expires. */
+  expiresAt: string | null;
 }
 
 export interface ApiKeyCreated {

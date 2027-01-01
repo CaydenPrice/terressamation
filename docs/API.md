@@ -9,7 +9,17 @@ Terressamation has two API surfaces:
 
 Public trigger endpoints live outside `/api/v1` and have their own rules: `/api/webhooks/<path>`, `/api/forms/<path>`, and `/api/chat/<path>`. `/api/health` and the public trigger routes never need the studio access key.
 
-Base URL for local production: `http://localhost:3000`. In development the UI runs on `:3000` and proxies `/api` to `:3001`.
+Base URL for local production: `http://localhost:3000`. In development the UI runs on `:3000` and proxies `/api` to `:3001`. Set `PORT` to change the production port.
+
+## OpenAPI specification
+
+A machine-readable **OpenAPI 3.1** document for REST API v1 is available:
+
+- Hosted site: <https://caydenwolfe.github.io/terressamation/openapi.yaml>
+- Self-hosted server: `/openapi.yaml` (for example <http://localhost:3000/openapi.yaml>)
+- Source file: [`public/openapi.yaml`](../public/openapi.yaml)
+
+Import it into Postman, Insomnia, Swagger Editor, or any OpenAPI client generator. Set the server URL to your Terressamation base URL (`http://localhost:3000` by default) and add your API key as a Bearer token or `X-API-Key` header. The document covers the public `/api/v1` routes, schemas, scopes, and error responses only; studio and admin routes under `/api` are not included.
 
 ## Authentication
 
@@ -32,10 +42,27 @@ Create an API key on the **Developers** page in Terressamation, or with the inte
 curl -s -X POST http://localhost:3000/api/api-keys \
   -H "Authorization: Bearer $TERRESSAMATION_ACCESS_KEY" \
   -H 'Content-Type: application/json' \
-  -d '{"name":"CI pipeline"}'
+  -d '{"name":"CI pipeline","scopes":["read","run"],"expiresInDays":30}'
 ```
 
-The response contains the new key **once**. Only a hash and a short prefix are stored, so copy the key when it is shown. Keys start with `trm_`.
+The response contains the new key **once**. Only a hash, a short prefix, the scopes, and the expiry time are stored, so copy the key when it is shown. Keys start with `trm_`.
+
+Each key has one or more **scopes** and an optional **expiry**:
+
+| Field | Values | Meaning |
+| --- | --- | --- |
+| `scopes` | `read`, `run`, `write` (default all three) | What the key may do on `/api/v1` |
+| `expiresInDays` | integer 1–3650, or `null` / omitted | Days until the key expires; omitted means no expiry |
+
+Scope rules:
+
+| Scope | Allows |
+| --- | --- |
+| `read` | Every `GET` endpoint on `/api/v1` (workflows, executions, templates, nodes, API index) |
+| `run` | `POST /api/v1/workflows/:id/run` and `POST /api/v1/executions/:id/retry` |
+| `write` | `POST /api/v1/workflows`, `PUT` and `DELETE /api/v1/workflows/:id`, and activate or deactivate |
+
+Scopes are independent: a `run`-only key cannot read workflows, and a `write`-only key cannot run them. Existing keys created before scopes were added keep all three scopes. Expired keys are rejected. The key list returns `scopes` and `expiresAt` (or `null`) with each key's metadata.
 
 Send the key on every `/api/v1` request, using either header:
 
@@ -49,11 +76,17 @@ curl -s http://localhost:3000/api/v1/workflows \
   -H "X-API-Key: $TERRESSAMATION_API_KEY"
 ```
 
-Missing or invalid keys return `401`. Keep keys out of source control and logs. Revoke keys you no longer use.
+Auth errors:
+
+- Missing or invalid key: `401` with `{"error":"Missing or invalid API key. Create a key under Developers."}`
+- Expired key: `401` with `{"error":"This API key has expired."}`
+- Key without the required scope: `403` with `{"error":"This API key does not have the \"<scope>\" scope."}` (for example `"run"`)
+
+Keep keys out of source control and logs. Give each script the narrowest scopes it needs, set an expiry when you can, and revoke keys you no longer use.
 
 API keys authenticate `/api/v1` only. They do not unlock the studio UI or internal `/api` routes, and they do not bypass webhook header-token auth, form validation, or Live/draft checks.
 
-> **Treat API keys as admin-level credentials.** Any valid API key can list, read, update, delete, and run every workflow in the workspace, and can read run history. Workflow responses include node configs as saved, including tokens, passwords, URLs, and body text typed directly into node fields. Use saved Connections for secrets instead of typing them into nodes, revoke keys you no longer need, and keep keys out of logs and source control. In the browser edition, local API keys only gate the in-browser `/api/v1` demo routes and the **Try it locally** console; any code running in the same page can call the local backend directly, so local keys are not a security boundary.
+> **Treat API keys as confidential credentials.** A key can read, change, or run workflows within its scopes, and read run history with `read`. Workflow responses include node configs as saved, including tokens, passwords, URLs, and body text typed directly into node fields. Use saved Connections for secrets instead of typing them into nodes, prefer read-only or short-lived keys for scripts, revoke keys you no longer need, and keep keys out of logs and source control. In the browser edition, local API keys only gate the in-browser `/api/v1` demo routes and the **Try it locally** console; any code running in the same page can call the local backend directly, so local keys are not a security boundary.
 
 ## Conventions
 
@@ -67,26 +100,29 @@ API keys authenticate `/api/v1` only. They do not unlock the studio UI or intern
 { "error": "Workflow not found." }
 ```
 
-- Common status codes: `200` OK, `201` Created, `400` Invalid input, `401` Missing or invalid API key, `404` Not found, `405` Wrong method on a webhook, `413` Body too large, `500` Run or server failure.
+- Common status codes: `200` OK, `201` Created, `400` Invalid input, `401` Missing, invalid, or expired API key, `403` Missing API key scope or cross-origin write rejected, `404` Not found, `405` Wrong method on a webhook, `413` Body too large, `429` Rate limit reached, `500` Run or server failure.
 - Workflow runs execute synchronously in the server process. A run request returns when the run finishes, or when it fails.
 
 ## Endpoints
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/api/v1/workflows` | List all workflows |
-| POST | `/api/v1/workflows` | Create a blank workflow, from a template, or from an imported workflow object |
-| GET | `/api/v1/workflows/:id` | Get one workflow |
-| PUT | `/api/v1/workflows/:id` | Update a workflow |
-| DELETE | `/api/v1/workflows/:id` | Delete a workflow and its runs |
-| POST | `/api/v1/workflows/:id/activate` | Publish (make Live) |
-| POST | `/api/v1/workflows/:id/deactivate` | Move to draft (pause triggers) |
-| POST | `/api/v1/workflows/:id/run` | Run a workflow synchronously |
-| GET | `/api/v1/executions` | List execution summaries |
-| GET | `/api/v1/executions/:id` | Get one execution with steps and data |
-| POST | `/api/v1/executions/:id/retry` | Retry a run with its saved trigger input |
-| GET | `/api/v1/templates` | List built-in templates |
-| GET | `/api/v1/nodes` | List node type definitions, fields, and defaults |
+| Method | Path | Required scope | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/v1` | `read` | API index and endpoint list |
+| GET | `/api/v1/workflows` | `read` | List all workflows |
+| POST | `/api/v1/workflows` | `write` | Create a blank workflow, from a template, or from an imported workflow object |
+| GET | `/api/v1/workflows/:id` | `read` | Get one workflow |
+| PUT | `/api/v1/workflows/:id` | `write` | Update a workflow |
+| DELETE | `/api/v1/workflows/:id` | `write` | Delete a workflow and its runs |
+| POST | `/api/v1/workflows/:id/activate` | `write` | Publish (make Live) |
+| POST | `/api/v1/workflows/:id/deactivate` | `write` | Move to draft (pause triggers) |
+| POST | `/api/v1/workflows/:id/run` | `run` | Run a workflow synchronously |
+| GET | `/api/v1/executions` | `read` | List execution summaries |
+| GET | `/api/v1/executions/:id` | `read` | Get one execution with steps and data |
+| POST | `/api/v1/executions/:id/retry` | `run` | Retry a run with its saved trigger input |
+| GET | `/api/v1/templates` | `read` | List built-in templates |
+| GET | `/api/v1/nodes` | `read` | List node type definitions, fields, and defaults |
+
+Every endpoint can return `401` for a missing, invalid, or expired key, `403` for a missing scope, and `429` when the rate limit is reached.
 
 Additional internal routes used by the UI (no API key): `/api/workflows`, `/api/executions`, `/api/credentials`, `/api/variables`, `/api/api-keys`, and the public trigger routes below. They may change without notice; prefer `/api/v1` for scripts.
 
@@ -171,7 +207,7 @@ Accepts any of `name`, `description`, `nodes`, `edges`, `active`, `tags`, and `s
 | --- | --- | --- |
 | `errorMode` | `stop` (default) or `continue` | Stop on first failing step, or continue with an `error` field on items |
 | `errorWorkflowId` | workflow id | Run this workflow when this workflow fails |
-| `timezone` | IANA name | Stored for display; daily schedules currently use server local time |
+| `timezone` | IANA name | Timezone used for daily and cron schedule triggers; blank uses the local timezone |
 
 Each save also records the previous state in version history.
 
@@ -210,8 +246,8 @@ Body fields (all optional):
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `triggerData` | object | Input for the run. Manual triggers receive it directly; webhook triggers wrap it as a request |
-| `startNodeId` | string | Start at this node and send `triggerData` as its input |
-| `triggerNodeId` | string | Alias for `startNodeId` |
+
+The public v1 run route accepts only `triggerData`. The Studio's internal run route also accepts `startNodeId` and `triggerNodeId` to start at a selected step; those fields are not used by `/api/v1/workflows/:id/run`.
 
 Returns `{ "execution": { ... } }` with `status` (`success` or `error`), `steps`, `output`, `durationMs`, and `error` when the run fails. A failed workflow run returns `200` with `execution.status === "error"`; an invalid request returns `400`.
 
@@ -274,15 +310,17 @@ Key management uses the internal `/api` routes. Use the Developers page in the b
 
 | Method | Path | Body | Purpose |
 | --- | --- | --- | --- |
-| GET | `/api/api-keys` | — | List key metadata (never the secret) |
-| POST | `/api/api-keys` | `{ "name": "CI" }` | Create a key; secret returned once |
+| GET | `/api/api-keys` | — | List key metadata with `scopes` and `expiresAt` (never the secret) |
+| POST | `/api/api-keys` | `{ "name": "CI", "scopes": ["read"], "expiresInDays": 30 }` | Create a key; secret returned once |
 | DELETE | `/api/api-keys/:id` | — | Revoke a key |
+
+`scopes` defaults to all three scopes (`read`, `run`, `write`) and must contain at least one of them. `expiresInDays` is optional; omit it or send `null` for a key that does not expire. A workspace can hold at most 20 API keys.
 
 ```bash
 curl -s http://localhost:3000/api/api-keys \
   -H "Authorization: Bearer $TERRESSAMATION_ACCESS_KEY" \
   -H 'Content-Type: application/json' \
-  -d '{"name":"CI pipeline"}'
+  -d '{"name":"CI pipeline","scopes":["read","run"],"expiresInDays":30}'
 ```
 
 ## Public trigger routes

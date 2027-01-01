@@ -8,7 +8,7 @@ import {
   RefreshCw,
   Workflow as WorkflowIcon,
 } from 'lucide-react';
-import type { Execution } from '../../shared/types';
+import type { Execution, WorkflowTemplate } from '../../shared/types';
 import { api, errorMessage } from '../lib/api';
 import { BROWSER_EDITION } from '../lib/edition';
 import { exportN8nJson, exportTerressamationJson, type WorkflowFileFormat } from '../lib/n8n';
@@ -19,7 +19,17 @@ import { BuilderTopbar } from './BuilderTopbar';
 import { Canvas } from './Canvas';
 import { Inspector } from './Inspector';
 import { RunPanel } from './RunPanel';
+import { TemplateDrawer } from './TemplateDrawer';
+import { templateInsertPayload } from './templateInsert';
 import { useEditor } from './useEditor';
+import {
+  copySelection,
+  duplicateSelection,
+  instantiateClipboard,
+  DUPLICATE_OFFSET,
+  PASTE_OFFSET_STEP,
+  type ClipboardPayload,
+} from './clipboard';
 import type { RunStatus } from './FlowNode';
 import './builder.css';
 
@@ -80,8 +90,9 @@ export function Builder() {
     setActive,
     updateNode,
     addNode,
+    insertNodes,
     connect,
-    deleteNode,
+    deleteNodes,
     removeEdge,
     applyPositions,
     beginDrag,
@@ -101,8 +112,11 @@ export function Builder() {
   const [inspectorOpen, setInspectorOpen] = useState(
     () => typeof window === 'undefined' || !window.matchMedia('(max-width: 1080px)').matches,
   );
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([]);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
+  const clipboardRef = useRef<ClipboardPayload | null>(null);
+  const pasteCountRef = useRef(0);
+  const selectedNodeId = selectedNodeIds.length > 0 ? selectedNodeIds[selectedNodeIds.length - 1] : null;
 
   const [running, setRunning] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
@@ -111,6 +125,8 @@ export function Builder() {
   const [runPanelOpen, setRunPanelOpen] = useState(false);
   const [focusNodeId, setFocusNodeId] = useState<string | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [fitSignal, setFitSignal] = useState(0);
   const runBusyRef = useRef(false);
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
   const modKey = isMac ? '⌘' : 'Ctrl';
@@ -126,16 +142,18 @@ export function Builder() {
     return () => media.removeEventListener('change', onChange);
   }, []);
 
-  // Drop selection when undo/redo or deletion removes the selected element.
+  // Drop selection when undo/redo, deletion, or restore removes selected elements.
   useEffect(() => {
     if (!workflow) return;
-    if (selectedNodeId && !workflow.nodes.some((node) => node.id === selectedNodeId)) {
-      setSelectedNodeId(null);
-    }
+    const existingNodes = new Set(workflow.nodes.map((node) => node.id));
+    setSelectedNodeIds((previous) => {
+      const next = previous.filter((id) => existingNodes.has(id));
+      return next.length === previous.length ? previous : next;
+    });
     if (selectedEdgeId && !workflow.edges.some((edge) => edge.id === selectedEdgeId)) {
       setSelectedEdgeId(null);
     }
-  }, [workflow, selectedNodeId, selectedEdgeId]);
+  }, [workflow, selectedEdgeId]);
 
   const selectedNode = useMemo(
     () => (selectedNodeId && workflow ? workflow.nodes.find((node) => node.id === selectedNodeId) ?? null : null),
@@ -163,24 +181,23 @@ export function Builder() {
     return map;
   }, [running, execution, workflow?.nodes]);
 
-  const handleSelectNode = useCallback((nodeId: string | null) => {
-    setSelectedNodeId(nodeId);
-    if (nodeId) {
+  /** Selection comes from React Flow clicks and Shift+drag boxes; nodes win over edges. */
+  const handleCanvasSelectionChange = useCallback((nodeIds: string[], edgeIds: string[]) => {
+    if (nodeIds.length > 0) {
+      setSelectedNodeIds(nodeIds);
       setSelectedEdgeId(null);
       setInspectorOpen(true);
+      return;
     }
-  }, []);
-
-  const handleSelectEdge = useCallback((edgeId: string | null) => {
-    setSelectedEdgeId(edgeId);
-    if (edgeId) setSelectedNodeId(null);
+    setSelectedNodeIds([]);
+    setSelectedEdgeId(edgeIds.length > 0 ? edgeIds[edgeIds.length - 1] : null);
   }, []);
 
   const handleAddNode = useCallback(
     (type: string, position?: { x: number; y: number }) => {
       const created = addNode(type, { position, connectFromId: selectedNodeId });
       if (created) {
-        setSelectedNodeId(created.id);
+        setSelectedNodeIds([created.id]);
         setSelectedEdgeId(null);
         setInspectorOpen(true);
       }
@@ -197,7 +214,8 @@ export function Builder() {
 
   const closeInspector = useCallback(() => {
     setInspectorOpen(false);
-    setSelectedNodeId(null);
+    setSelectedNodeIds([]);
+    setSelectedEdgeId(null);
   }, []);
 
   const handleRun = useCallback(
@@ -301,12 +319,12 @@ export function Builder() {
 
   const handleDeleteFromInspector = useCallback(
     (nodeId: string) => {
-      deleteNode(nodeId);
-      setSelectedNodeId((current) => (current === nodeId ? null : current));
+      const removed = deleteNodes([nodeId]);
+      setSelectedNodeIds((previous) => previous.filter((id) => id !== nodeId));
       setSelectedEdgeId(null);
-      toast('Node removed. Undo with Ctrl/⌘+Z.', 'info');
+      if (removed > 0) toast('Node removed. Undo with Ctrl/⌘+Z.', 'info');
     },
-    [deleteNode, toast],
+    [deleteNodes, toast],
   );
 
   const handleChangeWorkflow = useCallback(
@@ -324,14 +342,124 @@ export function Builder() {
   );
 
   const handleSelectNodeFromRun = useCallback((nodeId: string) => {
-    setSelectedNodeId(nodeId);
+    setSelectedNodeIds([nodeId]);
     setSelectedEdgeId(null);
     setInspectorOpen(true);
   }, []);
 
+  const handleInsertTemplate = useCallback(
+    (template: WorkflowTemplate) => {
+      if (!workflow) return;
+      const payload = templateInsertPayload(template, workflow);
+      const inserted = insertNodes(payload.nodes, payload.edges);
+      if (!inserted) {
+        toast('Could not insert this template. Try again.', 'error');
+        return;
+      }
+      const ids = inserted.nodes.map((node) => node.id);
+      setSelectedNodeIds(ids);
+      setSelectedEdgeId(null);
+      setInspectorOpen(true);
+      setTemplatesOpen(false);
+      setFitSignal((value) => value + 1);
+      toast(
+        `Inserted template “${template.name}” (${ids.length} step${ids.length === 1 ? '' : 's'}). Undo with ${modKey}Z.`,
+        'success',
+      );
+    },
+    [workflow, insertNodes, toast, modKey],
+  );
+
+  /* --------------------------- Copy, paste, duplicate ----------------------- */
+
+  const copySelected = useCallback(
+    (cut = false): boolean => {
+      if (!workflow || selectedNodeIds.length === 0) return false;
+      const payload = copySelection(workflow.nodes, workflow.edges, selectedNodeIds);
+      if (payload.nodes.length === 0) return false;
+      clipboardRef.current = payload;
+      pasteCountRef.current = 0;
+      if (cut) {
+        const removed = deleteNodes(selectedNodeIds);
+        if (removed > 0) {
+          setSelectedNodeIds([]);
+          setSelectedEdgeId(null);
+          toast(`${removed} step${removed === 1 ? '' : 's'} cut. Paste with ${modKey}V.`, 'info');
+        }
+      }
+      return true;
+    },
+    [workflow, selectedNodeIds, deleteNodes, toast, modKey],
+  );
+
+  const pasteClipboard = useCallback((): boolean => {
+    if (!workflow || !clipboardRef.current || clipboardRef.current.nodes.length === 0) return false;
+    pasteCountRef.current += 1;
+    const offset = {
+      x: PASTE_OFFSET_STEP.x * pasteCountRef.current,
+      y: PASTE_OFFSET_STEP.y * pasteCountRef.current,
+    };
+    const existingIds = new Set<string>([
+      ...workflow.nodes.map((node) => node.id),
+      ...workflow.edges.map((edge) => edge.id),
+    ]);
+    const next = instantiateClipboard(clipboardRef.current, existingIds, offset);
+    if (next.nodes.length === 0) return false;
+    const inserted = insertNodes(next.nodes, next.edges);
+    if (!inserted) return false;
+    const ids = inserted.nodes.map((node) => node.id);
+    setSelectedNodeIds(ids);
+    setSelectedEdgeId(null);
+    setInspectorOpen(true);
+    toast(`Pasted ${ids.length} step${ids.length === 1 ? '' : 's'}.`, 'info');
+    return true;
+  }, [workflow, insertNodes, toast]);
+
+  const duplicateSelected = useCallback((): boolean => {
+    if (!workflow || selectedNodeIds.length === 0) return false;
+    const existingIds = new Set<string>([
+      ...workflow.nodes.map((node) => node.id),
+      ...workflow.edges.map((edge) => edge.id),
+    ]);
+    const next = duplicateSelection(workflow.nodes, workflow.edges, selectedNodeIds, DUPLICATE_OFFSET, {
+      existingIds,
+    });
+    if (next.nodes.length === 0) return false;
+    const inserted = insertNodes(next.nodes, next.edges);
+    if (!inserted) return false;
+    const ids = inserted.nodes.map((node) => node.id);
+    setSelectedNodeIds(ids);
+    setSelectedEdgeId(null);
+    setInspectorOpen(true);
+    toast(`Duplicated ${ids.length} step${ids.length === 1 ? '' : 's'}.`, 'info');
+    return true;
+  }, [workflow, selectedNodeIds, insertNodes, toast]);
+
+  const deleteSelected = useCallback(() => {
+    if (!workflow) return;
+    if (selectedEdgeId) {
+      removeEdge(selectedEdgeId);
+      setSelectedEdgeId(null);
+      return;
+    }
+    if (selectedNodeIds.length === 0) return;
+    const removed = deleteNodes(selectedNodeIds);
+    const deleted = new Set(selectedNodeIds);
+    setSelectedNodeIds((previous) => previous.filter((id) => !deleted.has(id)));
+    if (removed > 0) {
+      toast(
+        removed === 1
+          ? 'Node removed. Undo with Ctrl/⌘+Z.'
+          : `${removed} steps removed. Undo with Ctrl/⌘+Z.`,
+        'info',
+      );
+    }
+  }, [workflow, selectedEdgeId, selectedNodeIds, removeEdge, deleteNodes, toast]);
+
   // Global shortcuts. Undo/redo/delete ignore text fields; save/run always work.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (templatesOpen) return;
       const mod = event.metaKey || event.ctrlKey;
       const key = event.key.toLowerCase();
 
@@ -363,22 +491,51 @@ export function Builder() {
         redo();
         return;
       }
+      if (mod && !event.altKey && key === 'c') {
+        if (selectedNodeIds.length === 0) return;
+        event.preventDefault();
+        copySelected(false);
+        return;
+      }
+      if (mod && !event.altKey && key === 'x') {
+        if (selectedNodeIds.length === 0) return;
+        event.preventDefault();
+        copySelected(true);
+        return;
+      }
+      if (mod && !event.altKey && key === 'v') {
+        if (!clipboardRef.current) return;
+        event.preventDefault();
+        pasteClipboard();
+        return;
+      }
+      if (mod && !event.altKey && key === 'd') {
+        event.preventDefault();
+        duplicateSelected();
+        return;
+      }
       if (!mod && (event.key === 'Delete' || event.key === 'Backspace')) {
-        if (selectedEdgeId) {
+        if (selectedEdgeId || selectedNodeIds.length > 0) {
           event.preventDefault();
-          removeEdge(selectedEdgeId);
-          setSelectedEdgeId(null);
-        } else if (selectedNodeId) {
-          event.preventDefault();
-          deleteNode(selectedNodeId);
-          setSelectedNodeId(null);
-          toast('Node removed. Undo with Ctrl/⌘+Z.', 'info');
+          deleteSelected();
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [flushSave, handleRun, undo, redo, selectedNodeId, selectedEdgeId, deleteNode, removeEdge, toast]);
+  }, [
+    flushSave,
+    handleRun,
+    undo,
+    redo,
+    selectedNodeIds,
+    selectedEdgeId,
+    copySelected,
+    pasteClipboard,
+    duplicateSelected,
+    deleteSelected,
+    templatesOpen,
+  ]);
 
   if (loading) return <BuilderSkeleton />;
 
@@ -448,13 +605,14 @@ export function Builder() {
             workflowId={workflow.id}
             nodes={workflow.nodes}
             edges={workflow.edges}
-            selectedNodeId={selectedNodeId}
+            selectedNodeIds={selectedNodeIds}
             selectedEdgeId={selectedEdgeId}
             runStatusByNode={runStatusByNode}
             running={running}
-            onSelectNode={handleSelectNode}
-            onSelectEdge={handleSelectEdge}
+            onSelectionChange={handleCanvasSelectionChange}
             onAddNode={handleAddNode}
+            onOpenTemplates={() => setTemplatesOpen(true)}
+            fitSignal={fitSignal}
             onConnect={handleConnect}
             onApplyPositions={applyPositions}
             onBeginDrag={beginDrag}
@@ -520,6 +678,12 @@ export function Builder() {
         )}
       </div>
 
+      <TemplateDrawer
+        open={templatesOpen}
+        onClose={() => setTemplatesOpen(false)}
+        onInsert={handleInsertTemplate}
+      />
+
       <Modal
         open={shortcutsOpen}
         onClose={() => setShortcutsOpen(false)}
@@ -533,7 +697,13 @@ export function Builder() {
             { label: 'Save changes', keys: [modKey, 'S'] },
             { label: 'Undo', keys: [modKey, 'Z'] },
             { label: 'Redo', keys: [modKey, 'Shift', 'Z'] },
-            { label: 'Delete selected step or link', keys: ['Delete'] },
+            { label: 'Copy selected steps', keys: [modKey, 'C'] },
+            { label: 'Cut selected steps', keys: [modKey, 'X'] },
+            { label: 'Paste steps', keys: [modKey, 'V'] },
+            { label: 'Duplicate selected steps', keys: [modKey, 'D'] },
+            { label: 'Select multiple steps', keys: ['Shift', 'Click'] },
+            { label: 'Box select steps', keys: ['Shift', 'Drag'] },
+            { label: 'Delete selected steps or link', keys: ['Delete'] },
             { label: 'Open or close node library', keys: ['N'] },
             { label: 'Search nodes', keys: ['/'] },
             { label: 'Show this help', keys: ['?'] },
@@ -551,7 +721,7 @@ export function Builder() {
         </div>
         <div className="shortcut-tip">
           <strong>Canvas basics</strong>
-          <p>Drag from a port to connect steps. Scroll to zoom, drag the background to pan, and use the zoom controls to fit the whole flow.</p>
+          <p>Hold Shift and click or drag a box to select several steps. Drag from a port to connect steps. Scroll to zoom, drag the background to pan, and use the zoom controls to fit the whole flow.</p>
         </div>
       </Modal>
     </div>

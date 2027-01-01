@@ -1,0 +1,355 @@
+/* Data views: JSON / Table / Schema tabs used by run output panels. */
+
+.dv {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dv-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.dv-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dv-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--ink-wash);
+}
+
+.dv-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.dv-tab:hover {
+  color: var(--ink);
+}
+
+.dv-tab:focus-visible {
+  outline: 2px solid var(--iris);
+  outline-offset: 1px;
+}
+
+.dv-tab.is-active {
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-xs);
+}
+
+.dv-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.dv-copy:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.dv-copy:focus-visible {
+  outline: 2px solid var(--iris);
+  outline-offset: 2px;
+}
+
+.dv-copy.is-copied {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.dv-panel {
+  min-width: 0;
+}
+
+.dv-json-pre {
+  margin: 0;
+  padding: 13px 14px;
+  overflow: auto;
+  border: 1px solid #2b2c25;
+  border-radius: 13px;
+  background: #1a1b16;
+  color: #f1ecdf;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.65;
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  scrollbar-color: #4d4b41 transparent;
+}
+
+.dv-json-pre:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: -2px;
+}
+
+.dv-empty {
+  padding: 18px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  background: rgba(248, 244, 236, 0.55);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.dv-table-wrap {
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.dv-table-wrap:focus-visible,
+.dv-schema-box:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.dv-table {
+  width: 100%;
+  min-width: max-content;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.dv-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--surface-dim);
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.dv-table td {
+  max-width: 320px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.dv-table tbody tr:nth-child(even) td {
+  background: rgba(248, 244, 236, 0.55);
+}
+
+.dv-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.dv-cell-empty {
+  color: var(--faint);
+}
+
+.dv-note {
+  margin: 5px 2px 0;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.dv-schema-box {
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface-dim);
+}
+
+.dv-schema-tree,
+.dv-schema-children {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dv-schema-children {
+  margin-left: 14px;
+  padding-left: 11px;
+  border-left: 1px dashed var(--line-strong);
+}
+
+.dv-schema-item {
+  margin: 2px 0;
+}
+
+.dv-schema-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.dv-schema-key {
+  color: var(--ink);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.dv-schema-key--index {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.dv-type {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 650;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+}
+
+.dv-type--object {
+  background: var(--iris-soft);
+  color: var(--iris-ink);
+}
+
+.dv-type--array {
+  background: var(--teal-soft);
+  color: var(--teal-ink);
+}
+
+.dv-type--string {
+  background: var(--lime-soft);
+  color: var(--lime-ink);
+}
+
+.dv-type--number {
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+}
+
+.dv-type--boolean {
+  background: var(--cyan-soft);
+  color: var(--cyan-ink);
+}
+
+.dv-type--null,
+.dv-type--mixed {
+  background: var(--ink-wash);
+  color: var(--ink-soft);
+}
+
+.dv-sample {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+}
+
+.dv-schema-more {
+  color: var(--faint);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-style: italic;
+}
+
+.dv--compact .dv-json-pre {
+  padding: 10px 12px;
+  font-size: 11px;
+}
+
+.dv--compact .dv-tab {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+.dv--compact .dv-copy {
+  padding: 3px 8px;
+  font-size: 10.5px;
+}
+
+.dv--compact .dv-table {
+  font-size: 10.5px;
+}
+
+.dv--compact .dv-schema-row {
+  font-size: 10.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dv-tab {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .dv-tab.is-active {
+    border: 1px solid ButtonText;
+  }
+  .dv-type {
+    border: 1px solid CanvasText;
+  }
+  .dv-table-wrap,
+  .dv-schema-box,
+  .dv-json-pre {
+    border: 1px solid CanvasText;
+  }
+}

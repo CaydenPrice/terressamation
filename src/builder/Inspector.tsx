@@ -23,6 +23,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { CATEGORY_META, getNodeDefFor, getNodeType, providerLabel } from '../../shared/catalog';
+import { isValidTimeZone } from '../../shared/schedule';
 import type { FieldDef, NodeSettings, StepRun, WorkflowNode } from '../../shared/types';
 import { IconForName } from '../components/home/icons';
 import { useAppStore } from '../store/appStore';
@@ -30,6 +31,7 @@ import { BROWSER_EDITION } from '../lib/edition';
 import { formatDuration } from '../lib/workflow';
 import { FieldControl } from './inspector/FieldControl';
 import { CopyButton, JsonView } from './inspector/JsonView';
+import { DataViews } from '../components/DataViews';
 import type { InspectorProps } from './types';
 import './inspector.css';
 
@@ -419,11 +421,13 @@ function StepOutputView({
                     {safeItems.length} item{safeItems.length === 1 ? '' : 's'}
                   </span>
                 </div>
-                <JsonView
+                <DataViews
                   value={safeItems}
+                  label={`${step.nodeName} output ${label}`}
                   maxHeight={220}
-                  copyLabel="Copy"
+                  copyLabel="Copy JSON"
                   emptyText="No items on this path."
+                  compact
                 />
               </div>
             );
@@ -438,11 +442,13 @@ function StepOutputView({
             {input.length} item{input.length === 1 ? '' : 's'}
           </span>
         </div>
-        <JsonView
+        <DataViews
           value={input}
+          label={`${step.nodeName} input`}
           maxHeight={170}
           copyLabel="Copy input"
           emptyText="No input items reached this step."
+          compact
         />
       </div>
 
@@ -461,6 +467,19 @@ function StepOutputView({
 
 /* --------------------------- Workflow settings --------------------------- */
 
+const WORKFLOW_TIMEZONES = [
+  'UTC',
+  'America/New_York',
+  'America/Chicago',
+  'America/Denver',
+  'America/Los_Angeles',
+  'Europe/London',
+  'Europe/Berlin',
+  'Asia/Kolkata',
+  'Asia/Tokyo',
+  'Australia/Sydney',
+];
+
 function WorkflowSettingsView({
   workflow,
   onChangeWorkflow,
@@ -470,7 +489,32 @@ function WorkflowSettingsView({
   const descriptionId = `${baseId}-description`;
   const errorId = `${baseId}-error`;
   const errorHandlerId = `${baseId}-error-workflow`;
+  const timeoutId = `${baseId}-timeout`;
   const tagsId = `${baseId}-tags`;
+  const timezoneId = `${baseId}-timezone`;
+  const timezoneListId = `${baseId}-timezones`;
+  const timezone = workflow.settings?.timezone ?? '';
+  const timezoneInvalid = Boolean(timezone.trim()) && !isValidTimeZone(timezone);
+  const savedTimeoutMs = workflow.settings?.timeoutMs;
+  const [timeoutInput, setTimeoutInput] = useState(
+    typeof savedTimeoutMs === 'number' && savedTimeoutMs > 0 ? String(savedTimeoutMs / 1000) : '',
+  );
+  useEffect(() => {
+    setTimeoutInput(
+      typeof workflow.settings?.timeoutMs === 'number' && workflow.settings.timeoutMs > 0
+        ? String(workflow.settings.timeoutMs / 1000)
+        : '',
+    );
+  }, [workflow.id, workflow.settings?.timeoutMs]);
+  const trimmedTimeout = timeoutInput.trim();
+  const parsedTimeout = trimmedTimeout === '' ? null : Number(trimmedTimeout);
+  const timeoutInvalid =
+    trimmedTimeout !== '' &&
+    (parsedTimeout === null ||
+      !Number.isFinite(parsedTimeout) ||
+      !Number.isInteger(parsedTimeout) ||
+      parsedTimeout < 1 ||
+      parsedTimeout > 600);
   const triggerNodes = workflow.nodes.filter((node) => getNodeType(node.type)?.trigger);
   const errorMode = workflow.settings?.errorMode ?? 'stop';
   const workflows = useAppStore((state) => state.workflows);
@@ -540,6 +584,94 @@ function WorkflowSettingsView({
             }
           />
           <p className="insp-help">Separate tags with commas. They help you group workflows in Studio.</p>
+        </div>
+
+        <div className="insp-field">
+          <label className="insp-label" htmlFor={timezoneId}>
+            Timezone <span className="insp-optional">optional</span>
+          </label>
+          <input
+            id={timezoneId}
+            className="insp-input"
+            list={timezoneListId}
+            value={timezone}
+            placeholder="Server/browser local time"
+            maxLength={64}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            aria-invalid={timezoneInvalid}
+            aria-describedby={`${timezoneId}-help`}
+            onChange={(event) => {
+              const value = event.target.value.trim().slice(0, 64);
+              onChangeWorkflow({
+                settings: {
+                  ...(workflow.settings ?? {}),
+                  timezone: value.trim(),
+                },
+              });
+            }}
+          />
+          <datalist id={timezoneListId}>
+            {WORKFLOW_TIMEZONES.map((zone) => (
+              <option key={zone} value={zone} />
+            ))}
+          </datalist>
+          <p id={`${timezoneId}-help`} className="insp-help">
+            {timezoneInvalid
+              ? 'This timezone is not recognized. Daily and cron schedules use local time until it is fixed. Use an IANA name such as America/New_York or UTC.'
+              : 'Daily at-times and cron schedules use this timezone. Leave blank to use server/browser local time.'}
+          </p>
+        </div>
+
+        <div className="insp-field">
+          <label className="insp-label" htmlFor={timeoutId}>
+            Workflow timeout <span className="insp-optional">optional</span>
+          </label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <input
+              id={timeoutId}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={600}
+              step={1}
+              className="insp-input"
+              value={timeoutInput}
+              placeholder="No limit"
+              aria-invalid={timeoutInvalid}
+              aria-describedby={`${timeoutId}-help`}
+              onChange={(event) => {
+                const next = event.target.value;
+                setTimeoutInput(next);
+                const trimmed = next.trim();
+                if (trimmed === '') {
+                  onChangeWorkflow({
+                    settings: {
+                      ...(workflow.settings ?? {}),
+                      timeoutMs: 0,
+                    },
+                  });
+                  return;
+                }
+                const seconds = Number(trimmed);
+                if (Number.isInteger(seconds) && seconds >= 1 && seconds <= 600) {
+                  onChangeWorkflow({
+                    settings: {
+                      ...(workflow.settings ?? {}),
+                      timeoutMs: seconds * 1000,
+                    },
+                  });
+                }
+              }}
+            />
+            <span style={{ fontSize: 12, color: 'var(--muted)', flexShrink: 0 }}>seconds</span>
+          </div>
+          <p id={`${timeoutId}-help`} className="insp-help">
+            {timeoutInvalid
+              ? 'Enter a whole number of seconds from 1 to 600, or leave blank for no limit.'
+              : 'Stop the whole workflow if it runs longer than this. Leave blank for no limit. 1 to 600 seconds.'}
+          </p>
         </div>
 
         <div className="insp-field">

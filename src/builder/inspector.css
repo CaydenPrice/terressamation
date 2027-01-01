@@ -427,6 +427,41 @@
   text-wrap: pretty;
 }
 
+.insp-secret-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.insp-secret-input {
+  padding-right: 42px;
+}
+
+.insp-secret-toggle {
+  position: absolute;
+  right: 6px;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.insp-secret-toggle:hover,
+.insp-secret-toggle:focus-visible {
+  background: rgba(24, 25, 20, 0.07);
+  color: var(--ink);
+}
+
+.insp-secret-toggle:focus-visible {
+  outline: 2px solid var(--focus, var(--ink));
+  outline-offset: 1px;
+}
+
 .insp-input,
 .insp-select,
 .insp-textarea {

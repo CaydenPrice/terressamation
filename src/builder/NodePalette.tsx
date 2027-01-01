@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent } from 'react';
-import { ChevronLeft, GripVertical, Plus, Search, X } from 'lucide-react';
+import { ChevronLeft, GripVertical, LayoutTemplate, Plus, Search, X } from 'lucide-react';
 import type { NodeCategory, NodeTypeDef } from '../../shared/types';
 import {
   CATEGORY_META,
@@ -17,6 +17,7 @@ interface NodePaletteProps {
   open: boolean;
   onToggle: () => void;
   onAddNode: (type: string) => void;
+  onOpenTemplates: () => void;
 }
 
 type CategoryFilter = NodeCategory | 'all';
@@ -34,7 +35,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
  * Floating node library. Click adds a node (auto-wiring from the selected
  * node when possible); drag and drop drops it on the canvas at the cursor.
  */
-export function NodePalette({ open, onToggle, onAddNode }: NodePaletteProps) {
+export function NodePalette({ open, onToggle, onAddNode, onOpenTemplates }: NodePaletteProps) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<CategoryFilter>('all');
   const searchRef = useRef<HTMLInputElement>(null);
@@ -135,15 +136,27 @@ export function NodePalette({ open, onToggle, onAddNode }: NodePaletteProps) {
           <h2>Nodes</h2>
           <span className="palette-count">{allDefs.length}</span>
         </div>
-        <button
-          type="button"
-          className="palette-collapse"
-          onClick={onToggle}
-          aria-label="Collapse node library"
-          title="Collapse (N)"
-        >
-          <ChevronLeft size={16} />
-        </button>
+        <div className="palette-head-actions">
+          <button
+            type="button"
+            className="palette-tpl-btn"
+            onClick={onOpenTemplates}
+            aria-label="Browse workflow templates"
+            title="Browse workflow templates"
+          >
+            <LayoutTemplate size={14} aria-hidden="true" />
+            <span>Templates</span>
+          </button>
+          <button
+            type="button"
+            className="palette-collapse"
+            onClick={onToggle}
+            aria-label="Collapse node library"
+            title="Collapse (N)"
+          >
+            <ChevronLeft size={16} />
+          </button>
+        </div>
       </div>
 
       <div className="palette-search">

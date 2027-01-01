@@ -24,14 +24,17 @@ This page explains exactly where each kind of data lives, what leaves your devic
 | --- | --- | --- | --- |
 | Workflows, runs, version history, variables, folders, custom API node definitions | This browser's local storage | Your data folder (`./.data` or `/data`) | No, except data a workflow step sends to an outside service |
 | Saved provider keys and connections (Ollama, OpenAI-compatible, HTTP headers) | This browser's local storage | Your data folder, encrypted at rest with AES-256-GCM | No, except when you click Test or a workflow step calls that provider |
-| API keys for `/api/v1` | Only a SHA-256 hash is kept in this browser; the full key is shown once | Only a SHA-256 hash is kept on the server; the full key is shown once | No |
+| REST API keys for `/api/v1` | A SHA-256 hash plus key metadata (name, scopes, expiry, timestamps) is kept in this browser; the full key is shown once | A SHA-256 hash plus key metadata (name, scopes, expiry, timestamps) is kept on the server; the full key is shown once | No |
 | Tokens, passwords, and API keys typed in node settings (integrations, custom API nodes) | This browser's local storage, inside the workflow config | Your data folder, inside the workflow config | Only to the service that node calls when the workflow runs |
 | Webhook payloads (local tester in the browser edition) | This browser's local storage, in run history | Your data folder, in run history | No, except data a workflow step sends onward |
 | Form replies and chat messages | This browser's local storage, in run history | Your data folder, in run history | No, except data a workflow step sends onward |
 | Schedule state (last run times) | This browser's local storage | `schedules.json` in your data folder | No |
+| Run retention settings (`maxRuns`, `maxAgeDays`) | This browser's local storage | `retention.json` in your data folder | No |
 | Studio access key | Not needed | Sent from your browser to your own server; stored locally in the browser | Only to your own server |
 
-Browser edition secrets are masked in API responses: the Connections list returns only a name, type, masked hint, and timestamps, never the key. API key secrets are stored only as hashes.
+Browser edition secrets are masked in API responses: the Connections list returns only a name, type, masked hint, and timestamps, never the key. API key secrets are stored only as hashes. REST API key metadata (name, scopes, expiry date) is stored with the hash, but never the raw key after it is shown once.
+
+Several tools work locally on data already loaded in your browser or terminal: **Checks** linting, version compare, import previews, expression suggestions and live previews, table/schema output views, and the workflow CLI. They do not upload data. The CLI reads only the workflow, cases, or input files you pass to it and never opens the app data folder. Run retention settings and cleanup also happen locally in each edition: old runs are deleted from this browser's local storage or from your server's `executions.json` according to your policy.
 
 Exports are scrubbed, but they are not a guarantee. Exported Terressamation JSON, n8n JSON, and template files remove secret-named fields (such as token, password, API key, and similar names), sensitive header and query rows, Slack and Discord webhook URLs, embedded URL usernames and passwords, sensitive URL query values, and literal secrets found in custom API node header, query, and body templates. Downloaded workflow files keep custom API node definitions (`customDef`). Free-text fields are exported as written: Code steps, notes, prompts, variable values, and arbitrary URL or body text may contain sensitive text that no scrubber can detect. Review every export before you share it, use saved Connections for secrets instead of typing them into node fields, and treat exported workflows as potentially sensitive.
 
@@ -54,7 +57,8 @@ The browser edition has no accounts. Data belongs to the browser profile on the 
 - A person who uses the **same browser profile** on the same device can open the site and read your workflows, runs, saved provider keys, and form or chat history. On a shared computer, use a separate browser profile, clear this site's data when you finish, or use the server edition behind its access key.
 - **Other sites under the same GitHub Pages account share one browser origin.** All project sites for an account are served from `https://<account>.github.io`. Browser storage is separated by origin, not by project path, so any page published under the same GitHub account could read this site's local storage in this browser. For stronger isolation, use a separate browser profile or browser, avoid production keys in the browser edition, or run the server edition (or host the browser build on a dedicated custom domain).
 - Saved provider keys in the browser edition are stored in local storage without a passcode. They are masked in the app and left out of exports, but they are not encrypted with a passcode yet. Do not save production keys in the browser edition.
-- **Version history keeps old values.** Each saved version is a full copy of an earlier workflow, including tokens or URLs typed into node fields at that time. Old values stay in version history until the version is overwritten, the workflow or its history is deleted, or you clear site data.
+- **Version history and versions keep old values.** Each saved version is a full copy of an earlier workflow, including tokens or URLs typed into node fields at that time. Old values stay in version history until the version is overwritten, the workflow or its history is deleted, or you clear site data. The version Compare view hides values in secret-looking fields, but the hidden values still exist in the stored version.
+- **Clearing site data removes local data.** Clearing this site's data in browser settings removes workflows, runs, version history, saved connections, API keys, run retention settings, and other local settings. The Connections page shows a local-only notice so you can confirm where this data lives. Run retention can also delete older runs from this browser automatically when you save a policy or add a new run.
 - **Imports can run Code steps.** Imported Terressamation or n8n workflows can contain Code steps, which run as unsandboxed JavaScript. In the browser edition, Code steps run in this page and can read data stored in this browser or contact other sites. Workflows that contain Code steps ask for trust confirmation before import; only import files from people you trust. Expressions are different: they use a limited interpreter that cannot reach browser or Node globals.
 - Some outside services block calls from a browser (CORS). Ollama at `http://localhost` may also be blocked when the site is opened over HTTPS. Use an HTTPS OpenAI-compatible endpoint or the server edition for those cases.
 - Local browser demo webhooks, forms, chat, schedules, API keys, and connections work only in this browser. External webhook URLs, public form or chat links for other people, always-on schedules, and REST API keys for outside apps need the server edition.
@@ -85,7 +89,7 @@ The published site uses GitHub Pages on a free GitHub account with a public repo
 
 - **Soft limits.** GitHub may contact you or stop serving a site that goes over the bandwidth or build soft limits. There is no charge on the free plan for normal Pages traffic, but it is not unlimited hosting.
 - **Allowed use.** GitHub Pages is not allowed for online businesses, e-commerce, or commercial SaaS. This project is a free open-source tool.
-- **What this repository does to stay small.** The browser edition is static files only. The `docs/` folder, which holds both the built site and the guides, is about 2.2 MB in total, far below 1 GB. There is no GitHub Actions Pages workflow: Pages serves the committed `docs/` folder, so deploys use the normal branch build allowance. The app has no analytics, no third-party scripts, and no GitHub API calls.
+- **What this repository does to stay small.** The browser edition is static files only. The `docs/` folder, which holds both the built site and the guides, is about 2.4 MB in total, far below 1 GB. There is no GitHub Actions Pages workflow: Pages serves the committed `docs/` folder, so deploys use the normal branch build allowance. The app has no analytics, no third-party scripts, and no GitHub API calls.
 - **Your data is not part of this.** Your workspace data is never stored in the repository or on GitHub servers. A local browser demo uses only your browser's local storage on your device.
 - **If you want zero GitHub hosting.** Run the server edition on your own machine or network. It serves the same studio with its own server features and makes no GitHub requests.
 
@@ -93,7 +97,7 @@ The published site uses GitHub Pages on a free GitHub account with a public repo
 
 In the server edition, you control the machine, the data folder, and the network:
 
-- Workflows, executions, folders, custom nodes, variables, API keys, and saved connections live in `TERRESSAMATION_DATA_DIR` (default `./.data`). Saved connections are encrypted at rest with AES-256-GCM.
+- Workflows, executions, folders, custom nodes, variables, API keys, run retention settings, and saved connections live in `TERRESSAMATION_DATA_DIR` (default `./.data`). Saved connections are encrypted at rest with AES-256-GCM. API keys are stored as SHA-256 hashes with scope and optional expiry metadata, so expired or narrowly scoped keys can be limited without revealing the raw key. The run retention policy in `retention.json` deletes older executions from your data folder when a policy is saved, when a new run is recorded, and when the server starts.
 - The studio access key protects the studio UI and the internal `/api/*` routes. Public trigger routes (`/api/webhooks`, `/api/forms`, `/api/chat`) stay open while a workflow is Live, and API v1 needs a valid API key.
 - Do not expose the development server to the internet. Read [`SECURITY.md`](../SECURITY.md) before putting the server edition online.
 - The maintainers do not receive your server data. There is no telemetry.
@@ -109,6 +113,13 @@ The repository has automated tests for these promises. Run `npm run check` or th
 - `tests/import-export-security.test.ts` — checks export scrubbing for secrets, webhook URLs, and custom API definitions; import size, depth, node, and edge limits; and reserved field names.
 - `tests/security.test.ts` and `tests/server-security.test.ts` — server access-key checks, CSRF and origin checks, API key verification, generic public trigger errors, security headers, trusted proxy handling, and sensitive-name redaction.
 - `tests/browser-edition.test.ts` — browser backend seeding, runs, variables, persistence, and local trigger behavior.
+- `tests/api-key-scopes.test.ts` — API key scopes, expiry, legacy key defaults, and secret non-disclosure in server and browser editions.
+- `tests/schedule-cron.test.ts` — cron parsing, timezone handling, daylight saving behavior, and scheduler timezone use.
+- `tests/links-local.test.ts` — Variables/Connections/Developers links, local-only wording, timezone clearing, and cron n8n export.
+- `tests/workflow-cli.test.ts` — CLI run/test mode, offline blocking, exit codes, and no `.data` folder creation.
+- `tests/retention.test.ts` — retention validation, server and browser pruning by count and age, persistence, and API routes.
+- `tests/expression-ux.test.ts` — expression suggestions, keyboard acceptance, sample previews, safe evaluation, and error handling.
+- `tests/workflow-diff.test.ts`, `tests/import-preview.test.ts`, `tests/data-views.test.ts`, `tests/workflow-lint.test.ts`, `tests/builder-clipboard.test.ts`, and `tests/builder-templates.test.ts` — checks for the other new builder and run features.
 
 These checks run in `node scripts/self-check.mjs` along with typecheck, the production build, and production smoke tests.
 

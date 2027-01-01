@@ -7,9 +7,9 @@ import {
   randomBytes,
   timingSafeEqual,
 } from 'node:crypto';
+import { API_KEY_SCOPES, DEFAULT_RETENTION, type ApiKeyCreated, type ApiKeyMeta, type ApiKeyScope } from '../shared/types';
 import type {
-  ApiKeyCreated,
-  ApiKeyMeta,
+  RetentionSettings,
   CredentialData,
   CredentialMeta,
   CredentialSecret,
@@ -55,7 +55,10 @@ export interface ExecutionFilter {
 const CREDENTIAL_TYPES: CredentialType[] = ['ai-openai', 'ai-ollama', 'http'];
 const VERSION_LIMIT = 30;
 const MAX_CREDENTIALS = 50;
+const API_KEY_MAX_EXPIRY_DAYS = 3650;
 const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const RETENTION_KEYS = new Set(['maxRuns', 'maxAgeDays']);
+const DAY_MS = 86_400_000;
 
 interface StoredVersion {
   id: string;
@@ -78,6 +81,63 @@ function asString(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
 }
 
+function normalizeApiKeyScopes(raw: unknown): ApiKeyScope[] {
+  if (!Array.isArray(raw)) return [...API_KEY_SCOPES];
+  const scopes = API_KEY_SCOPES.filter((scope) => raw.includes(scope));
+  return scopes.length > 0 ? [...scopes] : [...API_KEY_SCOPES];
+}
+
+function normalizeApiKeyExpiry(raw: unknown): string | null {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  const ms = Date.parse(raw);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+}
+
+function isExpiredApiKey(meta: ApiKeyMeta, nowMs: number): boolean {
+  if (!meta.expiresAt) return false;
+  const ms = Date.parse(meta.expiresAt);
+  return Number.isFinite(ms) && ms <= nowMs;
+}
+
+function cleanApiKeyMeta(meta: ApiKeyMeta): ApiKeyMeta {
+  return {
+    ...meta,
+    scopes: normalizeApiKeyScopes(meta.scopes),
+    expiresAt: normalizeApiKeyExpiry(meta.expiresAt),
+  };
+}
+
+function parseApiKeyScopes(raw: unknown): ApiKeyScope[] {
+  if (raw === undefined || raw === null) return [...API_KEY_SCOPES];
+  if (!Array.isArray(raw)) throw new InputError('Scopes must be an array of "read", "run", or "write".');
+  const scopes: ApiKeyScope[] = [];
+  for (const value of raw) {
+    if (typeof value !== 'string' || !API_KEY_SCOPES.includes(value as ApiKeyScope)) {
+      throw new InputError('Scopes must be "read", "run", or "write".');
+    }
+    const scope = value as ApiKeyScope;
+    if (!scopes.includes(scope)) scopes.push(scope);
+  }
+  if (scopes.length === 0) throw new InputError('Pick at least one scope: read, run, or write.');
+  return API_KEY_SCOPES.filter((scope) => scopes.includes(scope));
+}
+
+function parseApiKeyExpiry(raw: unknown): string | null {
+  if (raw === undefined || raw === null) return null;
+  if (
+    typeof raw !== 'number' ||
+    !Number.isFinite(raw) ||
+    !Number.isInteger(raw) ||
+    raw < 1 ||
+    raw > API_KEY_MAX_EXPIRY_DAYS
+  ) {
+    throw new InputError(
+      `Expiry must be a whole number of days from 1 to ${API_KEY_MAX_EXPIRY_DAYS}, or null for no expiry.`,
+    );
+  }
+  return new Date(Date.now() + raw * 86_400_000).toISOString();
+}
+
 function normalizeSettings(raw: unknown): Workflow['settings'] {
   if (!isRecord(raw)) return { errorMode: 'stop' };
   const settings: Workflow['settings'] = {
@@ -86,6 +146,14 @@ function normalizeSettings(raw: unknown): Workflow['settings'] {
   if (typeof raw.timezone === 'string' && raw.timezone.trim()) settings.timezone = raw.timezone.trim().slice(0, 80);
   if (typeof raw.errorWorkflowId === 'string' && raw.errorWorkflowId.trim()) {
     settings.errorWorkflowId = raw.errorWorkflowId.trim().slice(0, 80);
+  }
+  if (
+    typeof raw.timeoutMs === 'number' &&
+    Number.isFinite(raw.timeoutMs) &&
+    raw.timeoutMs >= 1000 &&
+    raw.timeoutMs <= 600000
+  ) {
+    settings.timeoutMs = Math.trunc(raw.timeoutMs);
   }
   return settings;
 }
@@ -285,6 +353,74 @@ function normalizeExecution(raw: Execution): Execution {
   };
 }
 
+function normalizeRetention(raw: unknown): RetentionSettings {
+  if (!isRecord(raw)) return { ...DEFAULT_RETENTION };
+  const maxRuns =
+    typeof raw.maxRuns === 'number' &&
+    Number.isInteger(raw.maxRuns) &&
+    raw.maxRuns >= 10 &&
+    raw.maxRuns <= 5000
+      ? raw.maxRuns
+      : DEFAULT_RETENTION.maxRuns;
+  const maxAgeDays =
+    raw.maxAgeDays === null || raw.maxAgeDays === undefined
+      ? null
+      : typeof raw.maxAgeDays === 'number' &&
+          Number.isInteger(raw.maxAgeDays) &&
+          raw.maxAgeDays >= 1 &&
+          raw.maxAgeDays <= 3650
+        ? raw.maxAgeDays
+        : null;
+  return { maxRuns, maxAgeDays };
+}
+
+function pruneExecutionList(
+  executions: Execution[],
+  retention: RetentionSettings,
+  nowMs: number,
+): { executions: Execution[]; removed: number } {
+  const cutoff = retention.maxAgeDays === null ? null : nowMs - retention.maxAgeDays * DAY_MS;
+  const timeOf = (execution: Execution): number => {
+    const parsed = Date.parse(execution.startedAt);
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  const kept = executions
+    .filter((execution) => {
+      if (cutoff === null) return true;
+      const started = Date.parse(execution.startedAt);
+      return !Number.isFinite(started) || started >= cutoff;
+    })
+    .sort((a, b) => timeOf(b) - timeOf(a))
+    .slice(0, retention.maxRuns);
+  return { executions: kept, removed: executions.length - kept.length };
+}
+
+function validateRetentionPatch(input: unknown, current: RetentionSettings): RetentionSettings {
+  if (!isRecord(input)) throw new InputError('Retention settings must be a JSON object.');
+  for (const key of Object.keys(input)) {
+    if (!RETENTION_KEYS.has(key)) throw new InputError(`Unknown retention setting: "${key}".`);
+  }
+  const next: RetentionSettings = { ...current };
+  if ('maxRuns' in input) {
+    const value = input.maxRuns;
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 10 || value > 5000) {
+      throw new InputError('maxRuns must be a whole number between 10 and 5,000.');
+    }
+    next.maxRuns = value;
+  }
+  if ('maxAgeDays' in input) {
+    const value = input.maxAgeDays;
+    if (value === null) {
+      next.maxAgeDays = null;
+    } else if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 3650) {
+      throw new InputError('maxAgeDays must be null or a whole number between 1 and 3,650.');
+    } else {
+      next.maxAgeDays = value;
+    }
+  }
+  return next;
+}
+
 function normalizeCredentialInput(input: unknown): {
   name: string;
   type: CredentialType;
@@ -357,6 +493,7 @@ export class Store {
   private folders: WorkflowFolder[] = [];
   private customNodes: CustomNodeDef[] = [];
   private scheduleState: Record<string, string> = {};
+  private retention: RetentionSettings = { ...DEFAULT_RETENTION };
   private key: Buffer | null = null;
 
   constructor(dataDir: string) {
@@ -383,6 +520,7 @@ export class Store {
       'folders.json',
       'custom-nodes.json',
       'schedules.json',
+      'retention.json',
       'secret.key',
     ];
     for (const name of files) {
@@ -431,6 +569,12 @@ export class Store {
           .map((e) => normalizeExecution(e as Execution))
       : [];
 
+    const retentionDoc = this.readJson<{ retention?: unknown }>('retention.json', {});
+    this.retention = normalizeRetention(retentionDoc.retention);
+    const prunedOnLoad = pruneExecutionList(this.executions, this.retention, Date.now());
+    this.executions = prunedOnLoad.executions;
+    if (prunedOnLoad.removed > 0) this.persistExecutions();
+
     const credentialDoc = this.readJson<{ credentials?: unknown[] }>('credentials.json', { credentials: [] });
     this.credentials = Array.isArray(credentialDoc.credentials)
       ? credentialDoc.credentials
@@ -467,8 +611,24 @@ export class Store {
     const apiKeyDoc = this.readJson<{ keys?: unknown[] }>('api-keys.json', { keys: [] });
     this.apiKeys = Array.isArray(apiKeyDoc.keys)
       ? apiKeyDoc.keys
-          .filter((k): k is StoredApiKey => isRecord(k) && isRecord(k.meta) && typeof k.hash === 'string' && typeof k.meta.id === 'string')
-          .map((k) => ({ meta: { ...(k.meta as ApiKeyMeta) }, hash: k.hash }))
+          .filter(
+            (k): k is { meta: Record<string, unknown>; hash: string } =>
+              isRecord(k) && isRecord(k.meta) && typeof k.hash === 'string' && typeof k.meta.id === 'string',
+          )
+          .map((k) => ({
+            meta: {
+              id: String(k.meta.id),
+              name: asString(k.meta.name),
+              prefix: asString(k.meta.prefix),
+              createdAt: asString(k.meta.createdAt) || new Date().toISOString(),
+              ...(typeof k.meta.lastUsedAt === 'string' && k.meta.lastUsedAt
+                ? { lastUsedAt: k.meta.lastUsedAt }
+                : {}),
+              scopes: normalizeApiKeyScopes(k.meta.scopes),
+              expiresAt: normalizeApiKeyExpiry(k.meta.expiresAt),
+            },
+            hash: k.hash,
+          }))
       : [];
 
     const folderDoc = this.readJson<{ folders?: unknown[] }>('folders.json', { folders: [] });
@@ -545,6 +705,10 @@ export class Store {
 
   private persistCustomNodes(): void {
     this.writeJson('custom-nodes.json', { nodes: this.customNodes });
+  }
+
+  private persistRetention(): void {
+    this.writeJson('retention.json', { retention: this.retention });
   }
 
   /* ------------------------------ Workflows ------------------------------ */
@@ -849,9 +1013,35 @@ export class Store {
 
   addExecution(execution: Execution): Execution {
     const normalized = normalizeExecution(execution);
-    this.executions = [normalized, ...this.executions.filter((e) => e.id !== normalized.id)].slice(0, 500);
+    this.executions = [normalized, ...this.executions.filter((e) => e.id !== normalized.id)];
+    this.pruneExecutionsInMemory(Date.now());
     this.persistExecutions();
     return normalized;
+  }
+
+  getRetention(): RetentionSettings {
+    return { ...this.retention };
+  }
+
+  /** Apply the current retention rules immediately and return how many runs were removed. */
+  pruneExecutions(now = Date.now()): number {
+    const removed = this.pruneExecutionsInMemory(now);
+    if (removed > 0) this.persistExecutions();
+    return removed;
+  }
+
+  saveRetention(input: unknown): { retention: RetentionSettings; removed: number } {
+    this.retention = validateRetentionPatch(input, this.retention);
+    this.persistRetention();
+    const removed = this.pruneExecutionsInMemory(Date.now());
+    if (removed > 0) this.persistExecutions();
+    return { retention: this.getRetention(), removed };
+  }
+
+  private pruneExecutionsInMemory(nowMs: number): number {
+    const result = pruneExecutionList(this.executions, this.retention, nowMs);
+    this.executions = result.executions;
+    return result.removed;
   }
 
   getExecution(id: string): Execution | undefined {
@@ -1071,14 +1261,16 @@ export class Store {
   listApiKeys(): ApiKeyMeta[] {
     return [...this.apiKeys]
       .sort((a, b) => (a.meta.createdAt < b.meta.createdAt ? 1 : a.meta.createdAt > b.meta.createdAt ? -1 : 0))
-      .map((k) => ({ ...k.meta }));
+      .map((k) => ({ ...cleanApiKeyMeta(k.meta), scopes: [...normalizeApiKeyScopes(k.meta.scopes)] }));
   }
 
   createApiKey(input: unknown): ApiKeyCreated {
     if (!isRecord(input)) throw new InputError('API key details are required.');
     const name = asString(input.name).trim();
     if (!name) throw new InputError('API key name is required.');
-    if (name.length > 80) throw new InputError('API key name must be 80 characters or fewer.');
+    if (name.length > 60) throw new InputError('API key name must be 60 characters or fewer.');
+    const scopes = parseApiKeyScopes(input.scopes);
+    const expiresAt = parseApiKeyExpiry(input.expiresInDays);
     if (this.apiKeys.length >= 20) throw new InputError('You can keep up to 20 API keys. Remove an old key first.');
     const secret = `trm_${randomBytes(24).toString('base64url')}`;
     const meta: ApiKeyMeta = {
@@ -1086,10 +1278,12 @@ export class Store {
       name,
       prefix: secret.slice(0, 12),
       createdAt: new Date().toISOString(),
+      scopes,
+      expiresAt,
     };
     this.apiKeys.push({ meta, hash: createHash('sha256').update(secret).digest('hex') });
     this.persistApiKeys();
-    return { key: secret, meta: { ...meta } };
+    return { key: secret, meta: { ...meta, scopes: [...meta.scopes] } };
   }
 
   deleteApiKey(id: string): boolean {
@@ -1100,23 +1294,35 @@ export class Store {
     return true;
   }
 
-  /** Return the key record for a raw secret, and record its last use. */
-  verifyApiKey(raw: string): ApiKeyMeta | undefined {
-    const value = raw.trim();
-    if (!value.startsWith('trm_')) return undefined;
+  /**
+   * Check a raw key. Returns the metadata for a valid, unexpired key, marks the
+   * key as expired when past expiresAt, and otherwise returns no metadata.
+   */
+  checkApiKey(raw: string): { meta?: ApiKeyMeta; expired: boolean } {
+    const value = (raw ?? '').trim();
+    if (!value.startsWith('trm_')) return { expired: false };
     const digest = createHash('sha256').update(value).digest();
     const found = this.apiKeys.find((k) => {
       const stored = Buffer.from(k.hash, 'hex');
       return stored.length === digest.length && timingSafeEqual(stored, digest);
     });
-    if (!found) return undefined;
+    if (!found) return { expired: false };
     const nowMs = Date.now();
+    if (isExpiredApiKey(found.meta, nowMs)) return { expired: true };
     const lastMs = found.meta.lastUsedAt ? Date.parse(found.meta.lastUsedAt) : 0;
     if (!Number.isFinite(lastMs) || nowMs - lastMs > 60_000) {
       found.meta.lastUsedAt = new Date(nowMs).toISOString();
       this.persistApiKeys();
     }
-    return { ...found.meta };
+    return {
+      meta: { ...cleanApiKeyMeta(found.meta), scopes: [...normalizeApiKeyScopes(found.meta.scopes)] },
+      expired: false,
+    };
+  }
+
+  /** Return the key record for a valid, unexpired raw secret, and record its last use. */
+  verifyApiKey(raw: string): ApiKeyMeta | undefined {
+    return this.checkApiKey(raw).meta;
   }
 
   /* ------------------------------- Schedules ------------------------------ */

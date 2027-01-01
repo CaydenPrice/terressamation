@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -10,6 +10,7 @@ import {
   FileJson,
   History,
   Keyboard,
+  ListChecks,
   LoaderCircle,
   Play,
   Redo2,
@@ -19,13 +20,17 @@ import {
   Workflow as WorkflowGlyph,
   X,
 } from 'lucide-react';
-import type { Execution, ExecutionSummary, Workflow, WorkflowVersionSummary } from '../../shared/types';
+import type { Execution, ExecutionSummary, Workflow, WorkflowVersion, WorkflowVersionSummary } from '../../shared/types';
 import { api, errorMessage } from '../lib/api';
 import { BROWSER_EDITION } from '../lib/edition';
 import { formatDuration, formatRelativeTime } from '../lib/workflow';
 import { useAppStore } from '../store/appStore';
 import { Logo } from '../components/Logo';
 import { ImportWorkflowButton } from '../components/ImportWorkflowButton';
+import { Modal } from '../components/Modal';
+import { LintPanel } from './LintPanel';
+import { VersionDiffModal } from './VersionDiffModal';
+import { lintWorkflow, summarizeLint } from '../../shared/lint';
 import '../styles/import-export.css';
 import type { SaveStatus } from './useEditor';
 import type { WorkflowFileFormat } from '../lib/n8n';
@@ -103,16 +108,70 @@ export function BuilderTopbar({
   const [confirmRestoreId, setConfirmRestoreId] = useState<string | null>(null);
   const versionsWrapRef = useRef<HTMLDivElement>(null);
 
+  const [diffVersion, setDiffVersion] = useState<WorkflowVersionSummary | null>(null);
+  const [diffData, setDiffData] = useState<WorkflowVersion | null>(null);
+  const [diffLoading, setDiffLoading] = useState(false);
+  const [diffError, setDiffError] = useState<string | null>(null);
+  const [diffRestoreError, setDiffRestoreError] = useState<string | null>(null);
+  const [diffRestoring, setDiffRestoring] = useState(false);
+  const diffRequestRef = useRef(0);
+
+  const [lintOpen, setLintOpen] = useState(false);
+  const [lintTick, setLintTick] = useState(0);
+  const [publishConfirmOpen, setPublishConfirmOpen] = useState(false);
+  const lintWrapRef = useRef<HTMLDivElement>(null);
+  const workflows = useAppStore((state) => state.workflows);
+  const loadWorkflows = useAppStore((state) => state.loadWorkflows);
+
+  const lintIssues = useMemo(
+    () => lintWorkflow(workflow, { otherWorkflows: workflows }),
+    [workflow, workflows, lintTick],
+  );
+  const lintSummary = useMemo(() => summarizeLint(lintIssues), [lintIssues]);
+  const lintErrors = useMemo(() => lintIssues.filter((issue) => issue.severity === 'error'), [lintIssues]);
+  const lintBadgeCount = lintSummary.errors + lintSummary.warnings;
+
+  useEffect(() => {
+    void loadWorkflows();
+  }, [loadWorkflows]);
+
   useEffect(() => {
     setHistoryOpen(false);
     setExportOpen(false);
     setVersionsOpen(false);
+    setLintOpen(false);
+    setPublishConfirmOpen(false);
     setRuns([]);
     setHistoryError(null);
     setVersions([]);
     setVersionsError(null);
     setConfirmRestoreId(null);
+    diffRequestRef.current += 1;
+    setDiffVersion(null);
+    setDiffData(null);
+    setDiffLoading(false);
+    setDiffError(null);
+    setDiffRestoreError(null);
+    setDiffRestoring(false);
   }, [workflow.id]);
+
+  useEffect(() => {
+    if (!lintOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (lintWrapRef.current && !lintWrapRef.current.contains(event.target as Node)) {
+        setLintOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLintOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [lintOpen]);
 
   useEffect(() => {
     if (!versionsOpen) return;
@@ -136,6 +195,7 @@ export function BuilderTopbar({
   const toggleVersions = async () => {
     setExportOpen(false);
     setHistoryOpen(false);
+    setLintOpen(false);
     if (versionsOpen) {
       setVersionsOpen(false);
       return;
@@ -173,6 +233,70 @@ export function BuilderTopbar({
       setVersionsError(errorMessage(err));
     } finally {
       setRestoringId(null);
+    }
+  };
+
+  const loadDiff = async (version: WorkflowVersionSummary) => {
+    const requestId = ++diffRequestRef.current;
+    setDiffVersion(version);
+    setDiffData(null);
+    setDiffError(null);
+    setDiffRestoreError(null);
+    setDiffLoading(true);
+    try {
+      await onBeforeNavigate();
+      const data = await api.getVersion(workflow.id, version.id);
+      if (requestId !== diffRequestRef.current) return;
+      setDiffData(data);
+    } catch (err) {
+      if (requestId !== diffRequestRef.current) return;
+      setDiffError(errorMessage(err));
+    } finally {
+      if (requestId === diffRequestRef.current) setDiffLoading(false);
+    }
+  };
+
+  const openDiff = (version: WorkflowVersionSummary) => {
+    if (diffRestoring) return;
+    setVersionsOpen(false);
+    setConfirmRestoreId(null);
+    setVersionsError(null);
+    void loadDiff(version);
+  };
+
+  const closeDiff = () => {
+    if (diffRestoring) return;
+    diffRequestRef.current += 1;
+    setDiffVersion(null);
+    setDiffData(null);
+    setDiffLoading(false);
+    setDiffError(null);
+    setDiffRestoreError(null);
+  };
+
+  const retryDiff = () => {
+    if (diffVersion) void loadDiff(diffVersion);
+  };
+
+  const restoreFromDiff = async (versionId: string): Promise<boolean> => {
+    if (!diffVersion || diffRestoring) return false;
+    setDiffRestoring(true);
+    setDiffRestoreError(null);
+    try {
+      await onBeforeNavigate();
+      await api.restoreVersion(workflow.id, versionId);
+      await onRestored();
+      toast(`Restored “${diffVersion.name}”. The state before restore is saved in Versions.`, 'success');
+      diffRequestRef.current += 1;
+      setDiffVersion(null);
+      setDiffData(null);
+      setDiffLoading(false);
+      return true;
+    } catch (err) {
+      setDiffRestoreError(errorMessage(err));
+      return false;
+    } finally {
+      setDiffRestoring(false);
     }
   };
 
@@ -215,6 +339,7 @@ export function BuilderTopbar({
   const toggleHistory = async () => {
     setExportOpen(false);
     setVersionsOpen(false);
+    setLintOpen(false);
     if (historyOpen) {
       setHistoryOpen(false);
       return;
@@ -253,6 +378,20 @@ export function BuilderTopbar({
     navigate('/executions');
   };
 
+  const lintLabel =
+    lintSummary.total === 0
+      ? 'Workflow checks: no issues found'
+      : `Workflow checks: ${lintSummary.errors} error${lintSummary.errors === 1 ? '' : 's'}, ${lintSummary.warnings} warning${lintSummary.warnings === 1 ? '' : 's'}, ${lintSummary.infos} note${lintSummary.infos === 1 ? '' : 's'}`;
+
+  const handleToggleActiveClick = () => {
+    if (!workflow.active && lintSummary.errors > 0) {
+      setLintOpen(false);
+      setPublishConfirmOpen(true);
+      return;
+    }
+    onToggleActive();
+  };
+
   const liveTitle = workflow.active
     ? BROWSER_EDITION
       ? 'Live: local form and chat links, the webhook tester, and schedules while this tab is open are active. Click to move to draft.'
@@ -262,6 +401,7 @@ export function BuilderTopbar({
       : 'Draft: triggers are paused. Publish to accept webhooks and schedules.';
 
   return (
+    <>
     <header className="builder-topbar">
       <div className="tb-left">
         <button
@@ -348,6 +488,7 @@ export function BuilderTopbar({
             onClick={() => {
               setHistoryOpen(false);
               setVersionsOpen(false);
+              setLintOpen(false);
               setExportOpen((open) => !open);
             }}
             title="Import or export workflow JSON"
@@ -572,6 +713,16 @@ export function BuilderTopbar({
                           </span>
                           <button
                             type="button"
+                            className="tb-version-compare"
+                            onClick={() => openDiff(version)}
+                            disabled={Boolean(restoringId) || diffRestoring}
+                            aria-label={`Compare ${version.label} with the current workflow`}
+                            title="Compare with the current workflow"
+                          >
+                            Compare
+                          </button>
+                          <button
+                            type="button"
                             className={`tb-version-restore${confirming ? ' is-confirm' : ''}`}
                             onClick={() => void restoreVersion(version)}
                             disabled={Boolean(restoringId)}
@@ -596,6 +747,42 @@ export function BuilderTopbar({
           )}
         </div>
 
+        <div className="tb-history-wrap tb-lint-wrap" ref={lintWrapRef}>
+          <button
+            type="button"
+            className={`tb-soft-btn tb-lint-btn ${lintOpen ? 'is-active' : ''}`}
+            onClick={() => {
+              setExportOpen(false);
+              setHistoryOpen(false);
+              setVersionsOpen(false);
+              setLintOpen((open) => !open);
+            }}
+            aria-label={lintLabel}
+            aria-haspopup="dialog"
+            aria-expanded={lintOpen}
+            title={lintLabel}
+          >
+            <ListChecks size={15} aria-hidden="true" />
+            <span className="tb-btn-label">Checks</span>
+            {lintBadgeCount > 0 && (
+              <span
+                className={`tb-lint-count ${lintSummary.errors > 0 ? 'is-error' : 'is-warning'}`}
+                aria-hidden="true"
+              >
+                {lintBadgeCount > 99 ? '99+' : lintBadgeCount}
+              </span>
+            )}
+          </button>
+          <LintPanel
+            open={lintOpen}
+            workflowName={workflow.name}
+            issues={lintIssues}
+            summary={lintSummary}
+            onClose={() => setLintOpen(false)}
+            onRecheck={() => setLintTick((tick) => tick + 1)}
+          />
+        </div>
+
         <button
           type="button"
           className="tb-icon-btn tb-shortcuts-btn"
@@ -612,7 +799,7 @@ export function BuilderTopbar({
           role="switch"
           aria-checked={workflow.active}
           aria-label={workflow.active ? 'Workflow is live. Click to move to draft.' : 'Workflow is a draft. Click to publish.'}
-          onClick={onToggleActive}
+          onClick={handleToggleActiveClick}
           title={liveTitle}
         >
           <span className="tb-live-dot" aria-hidden="true" />
@@ -643,5 +830,67 @@ export function BuilderTopbar({
         </button>
       </div>
     </header>
+
+    <Modal
+      open={publishConfirmOpen}
+      onClose={() => setPublishConfirmOpen(false)}
+      eyebrow="Publish preflight"
+      title="Fix these issues before publishing?"
+      width={520}
+    >
+      <p className="lint-confirm-copy">
+        This workflow has {lintErrors.length} error{lintErrors.length === 1 ? '' : 's'} that may stop it
+        from working when it is Live:
+      </p>
+      <ul className="lint-confirm-list">
+        {lintErrors.slice(0, 6).map((issue) => (
+          <li key={issue.id}>
+            {issue.message}
+            {issue.nodeName && <span className="lint-confirm-node">{issue.nodeName}</span>}
+          </li>
+        ))}
+      </ul>
+      {lintErrors.length > 6 && (
+        <p className="lint-confirm-more">and {lintErrors.length - 6} more in Checks.</p>
+      )}
+      <p className="lint-confirm-note">
+        You can publish anyway, or cancel and open Checks to fix the errors first.
+      </p>
+      <div className="lint-confirm-actions">
+        <button
+          type="button"
+          className="btn btn-ghost"
+          onClick={() => setPublishConfirmOpen(false)}
+          data-autofocus="true"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => {
+            setPublishConfirmOpen(false);
+            onToggleActive();
+          }}
+        >
+          Publish anyway
+        </button>
+      </div>
+    </Modal>
+
+    <VersionDiffModal
+      open={Boolean(diffVersion)}
+      workflow={workflow}
+      version={diffVersion}
+      versionData={diffData}
+      loading={diffLoading}
+      error={diffError}
+      restoreError={diffRestoreError}
+      restoring={diffRestoring}
+      onClose={closeDiff}
+      onRetry={retryDiff}
+      onRestore={restoreFromDiff}
+    />
+    </>
   );
 }

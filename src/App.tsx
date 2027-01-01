@@ -68,9 +68,12 @@ export default function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/templates" element={<Templates />} />
           <Route path="/executions" element={<Executions />} />
+          <Route path="/executions/:runId" element={<Executions />} />
           <Route path="/connections" element={<Connections />} />
           <Route path="/variables" element={<Variables />} />
           <Route path="/developers" element={<Developers />} />
+          <Route path="/api-keys" element={<Navigate to="/developers" replace />} />
+          <Route path="/keys" element={<Navigate to="/developers" replace />} />
           <Route path="/custom-api" element={<CustomApi />} />
           <Route path="/guide" element={<Guide />} />
           <Route path="/documentation" element={<Documentation />} />

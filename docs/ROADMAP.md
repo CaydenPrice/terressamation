@@ -4,34 +4,47 @@ This roadmap is directional, not a promise. Priorities can change based on feedb
 
 For the current status of every feature, see [`FEATURES.md`](FEATURES.md).
 
+## Recently shipped
+
+- **Schedules:** cron expressions (5 fields, or 6 with leading seconds; lists, ranges, steps, and names), an IANA workflow timezone setting, and DST-safe daily and cron runs. The timezone can be cleared again.
+- **Builder tools:** multi-select (Shift/Ctrl/Cmd-click or Shift-drag), copy/cut/paste/duplicate, a searchable Templates drawer that inserts steps with one undo step, and a Checks linter with Copy report and publish preflight.
+- **Versions and imports:** **Compare** shows a visual diff between a saved version and the current workflow (secret-looking values hidden; whole-version restore with confirmation), and imports show a summary preview with warnings before anything is created.
+- **Runs and outputs:** JSON / Table / Schema data views, shareable `/executions/<id>` run links with **Copy link**, and one-click **Open form**, **Open chat**, and **Test webhook** links on Live workflow cards.
+- **API and security:** REST API key scopes (`read`, `run`, `write`), optional expiry (1–3650 days or never), expired-key 401 and missing-scope 403 responses in both editions, and an OpenAPI 3.1 spec at `/openapi.yaml` (also linked from [API.md](API.md) and the Documentation tab).
+- **Connections and Variables:** the Variables page now uses app links to Connections and Developers (no 404), `/api-keys` and `/keys` go to Developers, and Connections links to Developers for REST API keys and explains browser-edition local-only storage.
+- **New nodes:** Stop and Error, GraphQL Request (with the shared outbound guard), and Markdown (safe Markdown to HTML and HTML to Markdown).
+- **CLI:** `npm run workflow -- run` and `test` for exported Terressamation or n8n workflows and cases files; see [CLI.md](CLI.md).
+- **Retention controls:** **Runs → Retention** keeps the last 10–5,000 runs (default 500) and can delete runs older than 1–3,650 days; cleanup applies immediately, on new runs, and on startup in both editions. The server policy is saved in `retention.json`.
+- **Expression helpers:** autocomplete inside `{{ }}` for built-in roots, workspace variables, and step names, plus a live sample preview in Inspector text fields using the safe expression interpreter.
+- **Webhook auth:** Header token, Basic auth, and HMAC-SHA256 signatures over the raw request body (no timestamp tolerance or replay protection yet), with signature redaction and export scrubbing.
+- **Workflow timeout:** optional 1–600 second limit in workflow settings, enforced across nodes, waits, retries, network calls, and sub-workflows in both editions.
+
+Some roadmap items below remain partly open: version compare restores whole versions (not single fields), and run links point to the same browser or server where the run exists (not signed or expiring links).
+
 ## Now (next stretch)
 
 ### Make the public surface safer and clearer
 
-- **SSRF and outbound host guard.** Optional allow/deny lists for HTTP Request, webhooks, Slack, Discord, and AI connections, with clear defaults for private networks.
-- **Workflow linter / preflight.** Catch unconnected required fields, missing webhook paths, duplicate form paths, dead ends, and likely secrets in ordinary fields before running or publishing.
+- **Custom outbound allow/deny lists.** The default outbound host guard is shipped; add optional per-instance allow and deny lists for HTTP Request, webhooks, Slack, Discord, and AI connections.
 - **Webhook request log.** Recent attempts per Live webhook, with auth failures, method mismatches, and one-click replay.
 - **Secret scanning in exports.** Extend scrubbing and warnings to look-alike keys typed into URLs, bodies, prompts, and Slack/Discord webhook URLs.
 
 ### Finish the everyday builder loop
 
-- **Cron expressions and timezone-aware schedules.** Add cron syntax, seconds, weekly schedules, and a workflow timezone that actually applies to daily triggers.
 - **Error output branch.** Let a node route failures separately instead of only stopping or continuing with an `error` field.
 - **Pin data.** Save sample output on a node for testing downstream steps without calling APIs.
-- **Version diff.** Compare two workflow versions and restore individual fields or nodes.
-- **Copy/paste, duplicate node, and multi-select** in the builder.
-- **In-canvas table and schema views** alongside the JSON view for step output.
+- **Version compare follow-ups.** Restore individual fields or nodes from a diff, show version diffs for runs, and export or share a saved version.
+- **Sticky notes and canvas annotations.** Free-floating sticky notes alongside the existing per-node notes.
+- **Expression picker follow-ups.** Add drag-to-map pills for fields and steps, and let the live preview use a real step output or test run instead of sample data only.
 
 ### Frictionless shareable automations
 
 - **Form improvements:** multi-field layout, select options editor, required markers, custom thank-you page, and per-form submission limits.
 - **Chat improvements:** streaming replies, conversation history sent to the model, and a small embeddable script tag.
 - **Expiring and revocable public links.** Optional expiry and submission caps for forms, chat, and webhooks.
-- **One-click "Try it" links** for Live forms and chat on the workflow card.
 
 ### Project polish
 
-- **OpenAPI document** generated from the REST v1 routes, plus a rendered reference.
 - **Dark mode and reduced-motion audit.** Keep the warm paper theme as default, add a dark counterpart, and verify WCAG 2.2 AA contrast and keyboard flows.
 - **Playwright end-to-end suite** in CI covering the core editor, run, webhook, form, chat, and API flows.
 
@@ -49,7 +62,7 @@ For the current status of every feature, see [`FEATURES.md`](FEATURES.md).
 
 ### More integrations, the careful way
 
-- **High-use app nodes:** email (SMTP/API), Google Sheets, Airtable, Notion, GitHub, Telegram, RSS, and generic GraphQL.
+- **High-use app nodes:** email (SMTP/API), Google Sheets, Airtable, Notion, GitHub, Telegram, and RSS.
 - **OAuth2 and API-key connection types** with a secure redirect flow.
 - **Polling trigger helper** for feeds and APIs without webhooks.
 - **Community nodes:** a signed manifest format, install-on-purpose flow, compatibility checks, and clear trust warnings.
@@ -57,11 +70,10 @@ For the current status of every feature, see [`FEATURES.md`](FEATURES.md).
 ### Teams and operations
 
 - **Users and roles:** owner, editor, viewer; workflow and credential sharing; audit log.
-- **API tokens with scopes** and optional expiry.
 - **SQLite storage backend** behind the same store interface, with a migration path from JSON files.
 - **Queue mode:** a worker process with Redis or a database-backed queue, concurrency limits, and graceful shutdown.
 - **Metrics and tracing:** Prometheus `/metrics`, OpenTelemetry spans per execution and node, structured JSON logs.
-- **Retention controls:** prune runs by age, count, or size; archive before delete.
+- **Retention follow-ups:** archive runs before delete, prune by total size, track storage use, and add schedule-based cleanup.
 - **Backup and restore command** for the data directory, with an integrity check.
 
 ## Later

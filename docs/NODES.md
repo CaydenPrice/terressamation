@@ -41,7 +41,7 @@ For service keys, OAuth scopes, and app-specific passwords, see [CONNECTIONS.md]
 | Trigger | Browser edition (GitHub Pages) | Server edition (self-hosted) |
 | --- | --- | --- |
 | Manual Trigger | Runs from the editor and tests. | Runs from the editor, API v1, and tests. |
-| Webhook Trigger | Local tester page `#/webhooks/<path>` calls the in-browser backend. External callers cannot reach a static site. | Public endpoint `/api/webhooks/<path>` with optional header-token auth. |
+| Webhook Trigger | Local tester page `#/webhooks/<path>` calls the in-browser backend. External callers cannot reach a static site. | Public endpoint `/api/webhooks/<path>` with optional header-token, Basic, or HMAC signature auth. |
 | Schedule Trigger | Runs while a tab with the site is open in this browser. State is saved in local storage. | Runs while the server process is up. State is saved in `schedules.json`. |
 | Form Trigger | Local form page `#/forms/<path>` works in this browser while the workflow is Live. | Public form page `/forms/<path>` and API `/api/forms/<path>`. |
 | Chat Trigger | Local chat page `#/chat/<path>` works in this browser while the workflow is Live. | Public chat page `/chat/<path>` and API `/api/chat/<path>`. |
@@ -81,9 +81,9 @@ In both editions, only workflows that are **Live** and have an enabled trigger w
 
 **What it does.** Run when an HTTP request hits the workflow webhook path.
 
-**How it works.** Emits one item with { body, query, headers, method }. When a request carries body, query, headers, or method fields, those become the trigger item. Optional header auth compares a shared secret in the chosen header. Headers and auth values are redacted before the run is saved. In the server edition the endpoint is /api/webhooks/<path>; in the browser edition a local tester page (#/webhooks/<path>) calls the in-browser backend, and external URLs need the server edition.
+**How it works.** Emits one item with { body, query, headers, method }. When a request carries body, query, headers, or method fields, those become the trigger item. Choose open access, a shared secret header, HTTP Basic auth with a username and password, or an HMAC-SHA256 signature of the raw request body. HMAC signatures are sent in a configurable header as sha256=<hex> or the plain hex digest, and they cover the exact bytes received, so send JSON with Content-Type: application/json. HMAC checks do not include a timestamp tolerance or replay protection. Headers and auth values are redacted before the run is saved. In the server edition the endpoint is /api/webhooks/<path>; in the browser edition a local tester page (#/webhooks/<path>) calls the in-browser backend, and external URLs need the server edition. The local tester signs the compact JSON body it sends.
 
-**In the code.** shared/catalog.ts defines path, method, sampleBody, auth, authHeader and authToken. server/engine.ts case "trigger.webhook" shapes the trigger item. server/app.ts handles /api/webhooks/:path: finds active workflows with a matching enabled node, checks method and safeEqual() header auth, then runs runWorkflowWithStore() with mode "webhook". The browser uses webhookRoutes() in src/lib/browser/backend.ts and src/pages/WebhookTester.tsx.
+**In the code.** shared/catalog.ts defines path, method, sampleBody, auth, authHeader, authToken, basicUsername, basicPassword, hmacSecret, and hmacHeader. shared/webhook-auth.ts provides verifyBasicAuth(), verifyHmacSignature(), hmacSha256Hex(), and normalizeHmacHeaderName() using Web Crypto only. server/engine.ts case "trigger.webhook" shapes the trigger item. server/app.ts handles /api/webhooks/:path: finds active workflows with a matching enabled node, checks method and the configured auth mode, then runs runWorkflowWithStore() with mode "webhook"; it captures the raw JSON body for HMAC checks. The browser uses webhookRoutes() in src/lib/browser/backend.ts and src/pages/WebhookTester.tsx with the same helper checks.
 
 **Settings.**
 
@@ -92,41 +92,59 @@ In both editions, only workflows that are **Live** and have an enabled trigger w
 | `path` | Webhook path | Your endpoint becomes /api/webhooks/<path>. Only published workflows accept requests. Required. |
 | `method` | Method |  |
 | `sampleBody` | Sample body | Used for manual test runs. Incoming requests arrive as { body, query, headers, method }. |
-| `auth` | Request auth | Require a secret header before this webhook accepts a request. |
-| `authHeader` | Header name |  |
+| `auth` | Request auth | None, shared secret header, Basic auth, or HMAC signature. |
+| `authHeader` | Header name | Header that carries the shared secret token (header auth only). |
 | `authToken` | Secret token | Stored in this workflow config. Exports remove it, and it is never shown to callers. |
+| `basicUsername` | Username | Callers send this username and password in an Authorization: Basic header. Required for Basic auth. |
+| `basicPassword` | Password | Stored in this workflow config. Exports remove it, and it is never shown to callers. Required for Basic auth. |
+| `hmacSecret` | HMAC secret | Signs the raw request body with HMAC-SHA256. Stored in this workflow config; exports remove it. Required for HMAC signature auth. |
+| `hmacHeader` | Signature header | Header name that carries the signature. Send sha256=<hex> or the plain hex digest of the raw body. |
 
 **Output.** main: one item with { body, query, headers, method }.
 
 **Tips.**
 
 - Flip Live in the top bar before sending requests.
-- Add header auth for a simple shared secret.
+- Use a long random value and store it in Connections or a password manager, not in chat or email.
+- HMAC signatures cover the raw body bytes. There is no replay protection, so use HTTPS and check timestamps in a first step if you need them.
 
 ### Schedule Trigger
 
 `trigger.schedule` · Triggers
 
-**What it does.** Run on a repeating interval or once a day at a set time.
+**What it does.** Run on a repeating interval, once a day at a set time, or on a cron schedule.
 
-**How it works.** Emits one item with executedAt and scheduledAt ISO times. The server edition polls active workflows every 15 seconds; the first time a trigger is seen its clock starts at now, then it runs when getNextScheduleRun() says it is due. The browser edition does the same while the site is open in a tab. Missed runs run once when the tab or server is available again.
+**How it works.** Emits one item with executedAt and scheduledAt ISO times. Simple modes add N minutes or hours or run daily at a 24h time. Custom cron mode accepts 5 fields (minute hour day-of-month month day-of-week) or 6 fields with leading seconds, with lists, ranges, steps, and month or weekday names. When day-of-month and day-of-week are both restricted, either match runs the workflow. Daily at-times and cron schedules use the workflow Timezone setting when it is a valid IANA name, and local time otherwise; daylight-saving gaps are skipped and repeated times run in order. The server edition polls active workflows every 15 seconds; the first time a trigger is seen its clock starts at now, then it runs when getNextScheduleRun() says it is due. The browser edition does the same while the site is open in a tab. Missed runs run once when the tab or server is available again.
 
-**In the code.** shared/schedule.ts exports getNextScheduleRun() and describeSchedule(). server/engine.ts case "trigger.schedule" builds the timestamp item. server/scheduler.ts startScheduler() drives the server edition (started in server/index.ts) and stores state in schedules.json. src/lib/browser/scheduler.ts startBrowserScheduler() drives the browser edition (started in src/main.tsx) and stores state in browser scheduleRuns.
+**In the code.** shared/schedule.ts exports parseCronExpression(), isValidCronExpression(), getNextCronRun(), getNextScheduleRun(), isValidTimeZone(), and describeSchedule(). It converts wall-clock times with Intl.DateTimeFormat and no dependencies. server/engine.ts case "trigger.schedule" builds the timestamp item. server/scheduler.ts startScheduler() drives the server edition (started in server/index.ts) and passes workflow.settings.timezone; it stores state in schedules.json. src/lib/browser/scheduler.ts startBrowserScheduler() drives the browser edition (started in src/main.tsx) with the same timezone argument and stores state in browser scheduleRuns.
 
 **Settings.**
 
 | Key | Label | Notes |
 | --- | --- | --- |
-| `frequency` | Repeat every |  |
-| `interval` | Interval | For minutes, use 1 or more. Schedules run while the Terressamation server is up. |
-| `atTime` | Time (24h) | Uses the server timezone. |
+| `frequency` | Repeat every | Minutes, Hours, Day at a time, or Custom (cron). |
+| `interval` | Interval | For minutes, use 1 or more. Schedules run while Terressamation is running. |
+| `atTime` | Time (24h) | Uses the workflow timezone, or server/browser local time when no timezone is set. |
+| `cronExpression` | Cron expression | 5 fields: minute hour day month weekday. Add a 6th field at the front for seconds. Use `*`, lists (`1,15`), ranges (`1-5`), steps (`*/15`), and names (`JAN-DEC`, `SUN-SAT`). Uses the workflow timezone. |
+
+**Cron examples.**
+
+| Expression | Meaning |
+| --- | --- |
+| `*/15 * * * *` | Every 15 minutes at second 0. |
+| `0 9 * * 1-5` | Weekdays at 09:00. |
+| `30 8 * * MON-FRI` | Weekdays at 08:30 using names. |
+| `0 0 1 * *` | Midnight on the first day of each month. |
+| `0 0 13 * 5` | The 13th of the month or any Friday (both day fields are restricted). |
+| `*/10 * * * * *` | Every 10 seconds (6 fields with leading seconds). |
 
 **Output.** main: one item with { executedAt, scheduledAt }.
 
 **Tips.**
 
 - Browser schedules run only while a tab with the site is open.
-- Times use the server local timezone for daily schedules.
+- Set Timezone in Workflow settings for daily and cron triggers; leave it blank to use local time.
+- Invalid cron expressions never run; fix them before publishing.
 
 ### Form Trigger
 
@@ -393,6 +411,35 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 - Use {{ $json.field }} inside the URL, headers, or body.
 - Pick a saved HTTP headers connection for tokens instead of typing them into the node.
 
+### GraphQL Request
+
+`core.graphql` · Core
+
+**What it does.** Run a GraphQL query or mutation and keep the data.
+
+**How it works.** For each item it resolves the endpoint URL, query, JSON variables, and headers with expressions, then sends a POST request with { query, variables }. A saved HTTP headers connection can add auth headers without pasting tokens. The output item is { data, errors, _http }. GraphQL errors in a 200 response stay in errors and add a log note; non-2xx responses or invalid JSON stop the node with the status and a short message. Requests use the outbound guard, timeout, and response size limit.
+
+**In the code.** shared/catalog.ts defines url, query, variables, headers, credentialId, timeout. server/engine.ts case "core.graphql" calls executeGraphql(), which merges credential headers, parses the variables object, and sends the request through fetchOutboundText() from server/outbound.ts.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `url` | GraphQL endpoint | Expressions are allowed in the endpoint, query, variables, and headers. Required. |
+| `query` | Query | A GraphQL query or mutation. Expressions like {{ $json.id }} are resolved first. Required. |
+| `variables` | Variables (JSON) | Optional JSON object of GraphQL variables. Expressions are resolved before parsing. |
+| `headers` | Headers |  |
+| `credentialId` | Header auth (optional) | Adds saved headers from an HTTP headers connection. Node headers take priority. |
+| `timeout` | Timeout (seconds) |  |
+
+**Output.** main: one item per input item with { data, errors, _http: { statusCode } }.
+
+**Tips.**
+
+- Store API tokens in an HTTP headers connection instead of typing them into the node.
+- Use variables instead of pasting values into the query text.
+- GraphQL errors with HTTP 200 stay in errors so the next step can check them.
+
 ### Edit Fields
 
 `core.set` · Core
@@ -440,6 +487,32 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 - Code is trusted JavaScript; only run workflows you wrote or reviewed. In the browser edition, Code runs in the page and can read data in this browser's storage and contact other sites. Workflows that contain Code steps ask for trust confirmation before import, and files over 2 MB are rejected.
 - Use all mode for sorting or grouping across every item.
+
+### Markdown
+
+`core.markdown` · Core
+
+**What it does.** Convert Markdown to safe HTML or HTML back to Markdown.
+
+**How it works.** Markdown to HTML escapes all raw HTML first, then turns headings, paragraphs, emphasis, inline and fenced code, lists, blockquotes, horizontal rules, and links into HTML. Links allow only http, https, mailto, and relative targets, so javascript, data, and vbscript links are dropped. HTML to Markdown removes script, style, and similar blocks, keeps safe links, drops unsafe link targets to plain text, and strips all remaining tags. Each output item keeps the input fields plus the converted text in outputField and a format value of html or markdown.
+
+**In the code.** shared/catalog.ts defines mode, text, outputField. shared/markdown.ts exports markdownToHtml(), htmlToMarkdown(), escapeHtml(), decodeHtmlEntities(), and sanitizeLinkUrl(). server/engine.ts case "core.markdown" resolves expressions with resolveText() and converts each item.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `mode` | Mode |  |
+| `text` | Text | Expressions are allowed. Markdown output escapes raw HTML; links allow only http, https, mailto, and relative targets. Required. |
+| `outputField` | Save result in field | The converted text is stored here. The format field records html or markdown. |
+
+**Output.** main: each input item plus outputField (default "output") and format (html or markdown).
+
+**Tips.**
+
+- Markdown to HTML escapes raw HTML so pasted text cannot inject tags.
+- Unsafe links such as javascript: are dropped; the link text stays.
+- Use HTML to Markdown to clean rich text before sending it to a text-only field.
 
 ### Merge
 
@@ -591,6 +664,29 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 - Use it on webhook workflows that expect JSON in reply.
 - Status 204 works for empty acknowledgements.
+
+### Stop and Error
+
+`core.stopError` · Core
+
+**What it does.** Stop the workflow and report an error.
+
+**How it works.** Resolves the error message with expressions and stops the run by throwing an error, so steps after it do not run. Node error settings still apply: retries can be configured, and when error handling is set to continue the run records the step error and passes the input items on with an error field.
+
+**In the code.** shared/catalog.ts defines message and one error output handle for continue mode. server/engine.ts case "core.stopError" resolves the message with resolveText() and throws an Error; the workflow runner catches it, marks the step and run as error, and stores the message.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `message` | Error message | Expressions are allowed. The run stops as an error with this message. Required. |
+
+**Output.** No items normally: the run stops with the rendered error message. With Continue error handling, input items pass on with an error field.
+
+**Tips.**
+
+- Use it inside an IF branch to reject bad input with a clear message.
+- Add expressions such as {{ $json.orderId }} so the error says which item failed.
 
 ## Logic
 

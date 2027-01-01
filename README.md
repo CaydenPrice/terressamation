@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-181914?style=flat-square" alt="License: MIT" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.8.0-0f9d7a?style=flat-square" alt="Version 1.8.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.9.0-0f9d7a?style=flat-square" alt="Version 1.9.0" /></a>
   <a href="https://caydenwolfe.github.io/terressamation/"><img src="https://img.shields.io/badge/browser_edition-live-d6fb5a?style=flat-square&labelColor=181914" alt="Browser edition is live" /></a>
   <a href="package.json"><img src="https://img.shields.io/badge/node-%E2%89%A520.19-0f9d7a?style=flat-square" alt="Node.js 20.19 or newer" /></a>
   <a href="mailto:kidder797@gmail.com?subject=Terressamation%20sponsorship"><img src="https://img.shields.io/badge/sponsorship-contact-ff6b45?style=flat-square" alt="Contact for sponsorship" /></a>
@@ -45,17 +45,19 @@ No download, no account, and no API key. Workflows, runs, variables, folders, cu
 ## Why Terressamation
 
 - **Free and open source (MIT).** No open-core paywall and no license key. Every feature in this repository is available to everyone.
-- **An n8n alternative without the bill.** Covers the core workflow loop: visual canvas, branches, expressions, retries, sub-workflows, webhooks, schedules, forms, chat, version history, and a REST API, under a plain MIT license instead of a fair-code license.
+- **An n8n alternative without the bill.** Covers the core workflow loop: visual canvas, branches, expressions, retries, sub-workflows, webhooks, cron and timezone schedules, forms, chat, version history with visual compare, builder checks, and a REST API, under a plain MIT license instead of a fair-code license.
 - **Works in the browser.** The published site is the real studio, not a landing page. The workflow engine and Demo AI run in your browser, so there is nothing to install to start automating.
 - **Folders, downloads, and custom nodes.** Group saved workflows in folders you can rename, move workflows between folders, download any workflow as JSON, and build your own nodes for any HTTP API on the **Custom API** page. Saved workflows, folders, and custom nodes stay in this browser's local storage on this device. Cookies are not used for work data: they are too small (about 4 KB), travel with every request, and would not hide data from other users of the same browser. See [docs/USAGE.md](docs/USAGE.md#privacy-cookies-and-shared-computers) and [docs/PRIVACY.md](docs/PRIVACY.md).
-- **Local demo without a server.** The browser edition now has local versions of saved provider keys and connections, API keys with a **Try it locally** API console, a local webhook tester, local form and chat pages, and schedules that run while the site is open in a tab. Keys and local trigger data stay in this browser and are never uploaded. External webhook URLs, public form or chat links for other people, always-on schedules, and REST API keys for outside apps need the server edition.
-- **Documentation tab and node guide.** The site has a **Documentation** tab with a searchable reference for every node, how each node works in code, local demo steps, privacy, and setup links. The same node reference lives in [docs/NODES.md](docs/NODES.md), and every service setup step is in [docs/CONNECTIONS.md](docs/CONNECTIONS.md).
+- **Local demo without a server.** The browser edition has local versions of saved provider keys and connections, API keys with `read` / `run` / `write` scopes, optional expiry, and a **Try it locally** API console, a local webhook tester, local form and chat pages, and cron or daily schedules that run while the site is open in a tab. Saved data stays in this browser on this device and is never uploaded; open **Connections** to see the local-only notice and manage provider connections, or **Developers** for REST API keys. External webhook URLs, public form or chat links for other people, always-on schedules, and REST API keys for outside apps need the server edition.
+- **Documentation tab and node guide.** The site has a **Documentation** tab with a searchable reference for every node, how each node works in code, local demo steps, privacy, setup links, and the OpenAPI spec. The same node reference lives in [docs/NODES.md](docs/NODES.md), every service setup step is in [docs/CONNECTIONS.md](docs/CONNECTIONS.md), the REST API and [OpenAPI specification](https://caydenwolfe.github.io/terressamation/openapi.yaml) are documented in [docs/API.md](docs/API.md), and the workflow CLI is in [docs/CLI.md](docs/CLI.md).
 - **Sponsors tab.** The hamburger menu has a dedicated **Sponsors** page (`#/sponsors`) with sponsor slots, suggested support levels, what sponsorship pays for, what it never buys (no access to user data, no tracking, no paywall), and an email contact button. No payment is taken on the website.
 - **Legal and accessibility pages.** Plain-language **Privacy**, **Terms**, **Cookies**, **Accessibility**, and **Licenses** pages are linked in the hamburger menu and in public form and chat footers. The site aims for WCAG 2.2 AA: skip link, keyboard access, visible focus, route titles, focus handling, reduced motion support, and labelled forms. Read the [Accessibility Statement](docs/ACCESSIBILITY.md).
-- **Security hardening.** Expressions run in a safe interpreter with no arbitrary JavaScript. Outbound requests block cloud metadata and private networks by default, exports scrub secrets where detectable, public trigger errors are generic, the dev server binds localhost and blocks `.data`, and the server sends frame, origin, and transport headers. See [SECURITY.md](SECURITY.md).
+- **Security hardening.** Expressions run in a safe interpreter with no arbitrary JavaScript. Outbound requests block cloud metadata and private networks by default, webhooks can require a header token, Basic auth, or an HMAC-SHA256 signature over the raw body, REST API keys can be limited by scope and expiry, exports scrub secrets where detectable, public trigger errors are generic, the dev server binds localhost and blocks `.data`, and the server sends frame, origin, and transport headers. See [SECURITY.md](SECURITY.md).
 - **AI without a bill to start.** Demo AI works offline and needs no key. The browser edition can also save your own Ollama or OpenAI-compatible connection in this browser when the provider allows browser calls. The server edition adds always-on local Ollama, OpenAI-compatible endpoints, AI Horde, and encrypted connections.
-- **Optional server edition.** The same repository includes a Node.js server for public webhooks, hosted forms and chat pages, always-on scheduled runs, encrypted saved connections, API keys for outside apps, and a shared access key.
+- **Optional server edition.** The same repository includes a Node.js server for public webhooks, hosted forms and chat pages, always-on scheduled runs, encrypted saved connections, scoped API keys with optional expiry for outside apps, and a shared access key.
 - **Phone ready.** Responsive studio and builder layouts, a web app manifest, and a Home Screen web clip for iPhone and iPad.
+- **Faster, safer builder tools.** Multi-select steps with Shift/Ctrl/Cmd-click or Shift-drag, copy/cut/paste/duplicate with `Ctrl/⌘+C/X/V/D`, and a **Templates** drawer that adds a template's steps to the current workflow. **Checks** flags missing triggers, missing or clashing public paths, missing required fields, disconnected or dead-end steps, and likely secrets; publishing a draft with errors asks for confirmation first. Compare a saved version with the current workflow before restoring, and review a summary preview of an imported file before anything is created. In Inspector text fields, expression suggestions open inside `{{ ... }}` (or with `Ctrl/⌘+Space`), and a **Live preview** shows the result with sample data using the same safe interpreter as runs.
+- **Run links, new nodes, and data views.** Opening a run updates the URL so `/executions/<id>` works on refresh and can be copied with **Copy link**. Live workflow cards show one-click **Open form**, **Open chat**, and **Test webhook** links. New core nodes cover **Stop and Error**, **GraphQL Request** (with the same outbound guard as HTTP Request), and **Markdown** (safe Markdown to HTML and HTML to Markdown). Step output can be viewed as JSON, a table, or an inferred schema tree. Use **Retention** on the Runs page to keep the last 10–5,000 runs (default 500) and delete runs older than a chosen number of days in either edition. Set an optional **Workflow timeout** (1–600 seconds) to stop long runs across waits, retries, network calls, and sub-workflows. A workflow CLI test runner runs exported workflows and cases files offline against the same engine; see [docs/CLI.md](docs/CLI.md).
 - **Inspectable by default.** Every run shows each step's input, output, timing, logs, and error. Export and import use plain JSON.
 
 ## Browser edition vs server edition
@@ -64,17 +66,18 @@ No download, no account, and no API key. Workflows, runs, variables, folders, cu
 | --- | --- | --- |
 | Install | Nothing. Open the URL. | Node.js 20.19+ or Docker Compose |
 | AI | Demo AI, free and offline; local demo connections for Ollama and OpenAI-compatible endpoints when the browser allows | Demo AI, Ollama, OpenAI-compatible, AI Horde |
-| Visual builder, 12 templates, expressions | Yes | Yes |
-| Runs, step inspector, retry, history | Yes | Yes |
-| Version history and restore | Yes | Yes |
+| Visual builder, multi-select and clipboard, templates drawer, 12 templates, expressions | Yes | Yes |
+| Runs, step inspector (JSON / Table / Schema), retry, deep links, history, retention controls | Yes | Yes |
+| Version history, visual compare, and restore | Yes | Yes |
+| Checks linter, import preview, OpenAPI spec | Yes | Yes |
 | Variables and import / export | Yes | Yes |
 | Folders, workflow download, custom API nodes | Yes, in this browser's local storage | Yes, in your data folder |
 | Documentation tab and node guide | Yes, including the full node reference | Yes |
 | Where data lives | This browser's local storage (no cookies for work data) | Your data folder (`./.data` or `/data`) |
 | Webhooks, forms and chat | Local demo: webhook tester and local form/chat pages on this device only | Public URLs while the workflow is Live |
-| Scheduled runs | Local demo while this site is open in a tab | Always on while the server runs |
+| Scheduled runs | Local demo while this site is open in a tab; cron expressions and workflow timezone supported | Always on while the server runs; cron expressions and workflow timezone supported |
 | Saved connections and provider keys | Local demo, kept in this browser only | Encrypted at rest on your server |
-| REST API keys (`/api/v1`) | Local demo keys and a **Try it locally** console in this browser | Yes, for outside apps and scripts |
+| REST API keys (`/api/v1`) | Local demo keys with `read` / `run` / `write` scopes, optional expiry, and a **Try it locally** console in this browser | Yes, scoped keys with optional expiry for outside apps and scripts |
 | Studio access key | Not needed | Yes, in production |
 
 Both editions run the same code. Import and export files move workflows between them.
@@ -83,7 +86,7 @@ Both editions run the same code. Import and export files move workflows between 
 
 The browser edition is static files on GitHub Pages (free plan, public repository). GitHub's [Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) list a 1 GB published site limit, a recommended repository size under 1 GB, a soft bandwidth limit of 100 GB per month, a soft limit of 10 builds per hour from a branch, a 10-minute deployment timeout, and possible HTTP 429 rate limiting. GitHub Pages is not allowed for commercial transactions, e-commerce, or SaaS.
 
-This project keeps the site tiny: the whole `docs/` folder (built studio plus guides) is about 2.2 MB, there is no analytics or third-party script, and there is no GitHub Actions Pages workflow. Nothing from your browser is written to GitHub servers or to the `terressamation` repository. Only normal page loads reach GitHub Pages, like any website. See [docs/PRIVACY.md](docs/PRIVACY.md#github-pages-limits) for details and for running the server edition if you want zero GitHub hosting.
+This project keeps the site tiny: the whole `docs/` folder (built studio plus guides) is about 2.4 MB, there is no analytics or third-party script, and there is no GitHub Actions Pages workflow. Nothing from your browser is written to GitHub servers or to the `terressamation` repository. Only normal page loads reach GitHub Pages, like any website. See [docs/PRIVACY.md](docs/PRIVACY.md#github-pages-limits) for details and for running the server edition if you want zero GitHub hosting.
 
 ## Screenshots
 
@@ -125,15 +128,15 @@ Twelve editable, runnable blueprints. Every one runs right away with Demo AI.
 
 ### Node library
 
-60+ built-in node types over six categories, plus your own custom API nodes under **Actions**. Every node processes a list of items, like n8n.
+60+ built-in node types over six categories, plus your own custom API nodes under **Actions**. Every node processes a list of items, like n8n. New core nodes include **GraphQL Request**, **Markdown**, and **Stop and Error**.
 
 | Category | Nodes |
 | --- | --- |
-| **Triggers** | Manual Trigger, Webhook Trigger (optional header-token auth), Schedule Trigger, Form Trigger, Chat Trigger |
+| **Triggers** | Manual Trigger, Webhook Trigger (open, header token, Basic auth, or HMAC-SHA256 signature), Schedule Trigger, Form Trigger, Chat Trigger |
 | **AI** | AI Agent, AI Summarizer, AI Classifier, AI Extract, AI Sentiment, AI Translate |
 | **Logic** | IF, Filter, Switch |
 | **Data** | Split Out, Aggregate, Limit, Sort, Remove Duplicates, JSON, CSV |
-| **Core** | HTTP Request, Edit Fields, Code, Merge, Wait, Date & Time, Crypto, Sub-workflow, Respond to Webhook |
+| **Core** | HTTP Request, GraphQL Request, Markdown, Edit Fields, Code, Merge, Wait, Date & Time, Crypto, Sub-workflow, Respond to Webhook, Stop and Error |
 | **Actions** | Slack, Discord, plus 31 app and integration nodes (see below) |
 
 Branches use named outputs (`true` / `false`, `kept` / `discarded`, `case1`–`case3` / `no match`). Merge joins two inputs. Code runs JavaScript with `$input.all()`, `$json`, `$itemIndex`, `$now`, top-level `await`, and captured `console.log`.
@@ -182,11 +185,19 @@ Need a key, token, or scope? See **[docs/CONNECTIONS.md](docs/CONNECTIONS.md)** 
 
 ### Editor and runtime
 
-- **Visual builder:** click-to-add or drag-and-drop, typed ports, loop and duplicate-link prevention, undo/redo, autosave, minimap, fit-to-view, node search (`N` / `/`), and a shortcuts panel (`?`).
-- **Step testing:** run the whole workflow or inspect any step's input, output, logs, and timing. Skipped and failed nodes are marked on the canvas.
+- **Visual builder:** click-to-add or drag-and-drop, typed ports, loop and duplicate-link prevention, undo/redo, autosave, minimap, fit-to-view, node search (`N` / `/`), and a shortcuts panel (`?`). Shift/Ctrl/Cmd-click or Shift-drag selects several nodes; `Ctrl/⌘+C/X/V/D` copy, cut, paste, and duplicate selected steps in one undo step, and **Delete** removes the selection.
+- **Templates drawer:** open **Templates** from the node library or canvas, search templates, and click **Insert template** to add its steps and connections to the current workflow. Nothing is replaced, the insert is one undo step, and the inserted steps are selected.
+- **Checks and publish preflight:** the **Checks** button counts errors, warnings, and notes for empty workflows, missing or disabled triggers, missing or duplicate public paths (including Live path clashes with other workflows), missing required fields, disconnected or dead-end steps, and likely secrets in ordinary fields. Copy the report, or fix issues before going Live; publishing a draft with errors asks for confirmation with **Cancel** or **Publish anyway**.
+- **Step testing and data views:** run the whole workflow or inspect any step's input, output, logs, and timing. Inspect input, output, and final results as **JSON**, **Table**, or **Schema** tabs in the Inspector, run panel, and run detail modal. Skipped and failed nodes are marked on the canvas.
 - **Reliability:** per-node **retry on fail**, per-node **continue on error**, workflow error mode, and an error workflow setting.
-- **Version history:** every meaningful save snapshots the previous version. Browse and restore earlier versions from the builder.
-- **Expressions:** `{{ $json.email }}`, `{{ $node["Read the lead"].json.data.name }}`, `{{ $now }}`, `{{ $today }}`, `{{ $itemIndex }}`, `{{ $workflow.name }}`, `{{ $execution.id }}`, and `{{ $vars.COMPANY_NAME }}`.
+- **Version history, compare, and restore:** every meaningful save snapshots the previous version. Click **Compare** next to a version to see a visual diff of details, settings, steps, field changes, and connections against the current workflow; secret-looking values are hidden. Restore replaces the whole version and asks for confirmation first.
+- **Import preview:** importing a Terressamation or n8n JSON file shows a summary preview first (source, file name, workflow name, step/connection/trigger counts, warnings, and skipped items). Files with Code steps keep the explicit trust confirmation. Nothing is created until you confirm; files over 2 MB are rejected.
+- **Run links and Try-it links:** opening a run updates the address to `/executions/<id>` (browser edition: `#/executions/<id>`), so the link can be refreshed, shared, or copied with **Copy link** on the same browser or server. Live workflow cards show **Open form**, **Open chat**, and **Test webhook** links for active triggers with paths.
+- **Cron and timezone schedules:** the Schedule Trigger supports minutes, hours, daily at a 24h time, or custom cron (5 fields, or 6 with leading seconds; lists, ranges, steps, and month/weekday names). Set an IANA **Timezone** in workflow settings to apply to daily and cron runs; blank uses server/browser local time, and daylight saving changes are handled safely.
+- **New core nodes:** **Stop and Error** stops a run with an expression-aware error message; **GraphQL Request** sends queries and variables with headers, an optional saved Header auth connection, a timeout, and the shared outbound guard; **Markdown** converts Markdown to safe HTML or HTML to Markdown, escaping raw HTML and dropping unsafe links and script/style blocks.
+- **CLI workflow runner:** `npm run workflow -- run my-workflow.json --offline` runs exported Terressamation or n8n workflows locally; `test` runs cases files with input and output assertions. See [docs/CLI.md](docs/CLI.md).
+- **Expression helpers:** `{{ $json.email }}`, `{{ $node["Read the lead"].json.data.name }}`, `{{ $now }}`, `{{ $today }}`, `{{ $itemIndex }}`, `{{ $workflow.name }}`, `{{ $execution.id }}`, and `{{ $vars.COMPANY_NAME }}` work anywhere. Text and textarea fields in the Inspector suggest built-in roots, workspace variables, and step names inside `{{ ... }}`; use Arrow keys and Enter/Tab to accept, Escape to close, or `Ctrl/⌘+Space` to open suggestions anywhere. A **Live preview** under the field evaluates expressions with sample data using the safe interpreter and shows syntax or evaluation errors.
+- **Run retention:** open **Retention** on the Runs page to set **Keep last** runs (10–5,000; default 500) and **Delete runs older than** Forever or 1–3,650 days. Saving removes matching runs immediately, and new runs follow the policy. In the browser edition the setting and cleanup stay local; on the server the policy is saved in `retention.json`.
 - **In-app Guide:** a built-in handbook with a quick start, node library, and an honest n8n feature comparison.
 
 ### Expressions
@@ -259,7 +270,8 @@ src/                    React 19 + Vite UI
   lib/browser/          Browser edition backend, local store, crypto stand-in
   pages/                Studio, Templates, Runs, Connections, Variables, Developers, Custom API, Guide, Documentation, Sponsors, Legal, Webhook tester, public form and chat
   builder/              Canvas, nodes, palette, inspector, run panel
-docs/                   Browser edition build (GitHub Pages) + privacy, node, service setup, feature, API, architecture, and usage guides
+docs/                   Browser edition build (GitHub Pages) + privacy, node, service setup, feature, API, CLI, architecture, and usage guides
+scripts/                Self-check, production smoke test, dev/build helpers, and the workflow CLI runner
 assets/                 Repository logo, banner, and social preview image
 tests/                  Vitest suites for engine, AI, API, store, browser edition, templates
 ```
@@ -276,6 +288,8 @@ tests/                  Vitest suites for engine, AI, API, store, browser editio
 - [Feature map](docs/FEATURES.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [API reference](docs/API.md)
+- [OpenAPI specification](https://caydenwolfe.github.io/terressamation/openapi.yaml)
+- [Workflow CLI test runner](docs/CLI.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Changelog](CHANGELOG.md)
 - In-app **Documentation** tab: <https://caydenwolfe.github.io/terressamation/#/documentation>

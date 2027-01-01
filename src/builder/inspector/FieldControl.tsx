@@ -1,5 +1,6 @@
-import { useId, useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { AlertCircle, ArrowUpRight, Check, Plus, Trash2 } from 'lucide-react';
+import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { AlertCircle, ArrowUpRight, Check, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
+import { ExpressionField } from './ExpressionField';
 import {
   AI_PROVIDER_OPTIONS,
   CONDITION_OPERATORS,
@@ -503,6 +504,57 @@ function CredentialField({
   );
 }
 
+/* ----------------------------- Secret field ------------------------------ */
+
+function SecretConfigField({
+  field,
+  value,
+  inputId,
+  helpId,
+  onChange,
+}: {
+  field: FieldDef;
+  value: unknown;
+  inputId: string;
+  helpId?: string;
+  onChange: (key: string, value: unknown) => void;
+}) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="insp-field">
+      <FieldLabel htmlFor={inputId} required={field.required}>
+        {field.label}
+      </FieldLabel>
+      <div className="insp-secret-field">
+        <input
+          id={inputId}
+          className="insp-input insp-secret-input"
+          type={shown ? 'text' : 'password'}
+          value={String(value ?? '')}
+          placeholder={field.placeholder}
+          onChange={(event) => onChange(field.key, event.target.value)}
+          autoComplete="new-password"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          aria-describedby={helpId}
+        />
+        <button
+          type="button"
+          className="insp-secret-toggle"
+          onClick={() => setShown((current) => !current)}
+          aria-label={shown ? `Hide ${field.label}` : `Show ${field.label}`}
+          title={shown ? 'Hide value' : 'Show value'}
+          aria-pressed={shown}
+        >
+          {shown ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+        </button>
+      </div>
+      <HelpText id={helpId}>{field.help}</HelpText>
+    </div>
+  );
+}
+
 /* ------------------------------ Main control ----------------------------- */
 
 export interface FieldControlProps {
@@ -557,6 +609,18 @@ export function FieldControl({
 
   if (field.type === 'code') {
     return <CodeConfigField field={field} value={value} onChange={onChange} />;
+  }
+
+  if (field.secret) {
+    return (
+      <SecretConfigField
+        field={field}
+        value={value}
+        inputId={inputId}
+        helpId={helpId}
+        onChange={onChange}
+      />
+    );
   }
 
   if (field.type === 'keyvalue') {
@@ -654,17 +718,16 @@ export function FieldControl({
         <FieldLabel htmlFor={inputId} required={field.required}>
           {field.label}
         </FieldLabel>
-        <textarea
-          id={inputId}
-          className={`insp-textarea${mono ? ' insp-mono' : ''}`}
+        <ExpressionField
+          field={field}
+          node={node}
+          value={value}
+          inputId={inputId}
+          helpId={helpId}
+          onChange={onChange}
+          multiline
+          mono={mono}
           rows={field.rows ?? 4}
-          value={String(value ?? '')}
-          placeholder={field.placeholder}
-          onChange={(event) => onChange(field.key, event.target.value)}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          aria-describedby={helpId}
         />
         <HelpText id={helpId}>{field.help}</HelpText>
       </div>
@@ -676,17 +739,13 @@ export function FieldControl({
       <FieldLabel htmlFor={inputId} required={field.required}>
         {field.label}
       </FieldLabel>
-      <input
-        id={inputId}
-        className="insp-input"
-        type="text"
-        value={String(value ?? '')}
-        placeholder={field.placeholder}
-        onChange={(event) => onChange(field.key, event.target.value)}
-        spellCheck={false}
-        autoCapitalize="off"
-        autoCorrect="off"
-        aria-describedby={helpId}
+      <ExpressionField
+        field={field}
+        node={node}
+        value={value}
+        inputId={inputId}
+        helpId={helpId}
+        onChange={onChange}
       />
       <HelpText id={helpId}>{field.help}</HelpText>
     </div>

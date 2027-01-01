@@ -740,6 +740,29 @@ export function Documentation() {
                   </a>
                 ))}
               </div>
+
+              <h3 className="docs-subtitle docs-subtitle--plain">API specification</h3>
+              <div className="docs-link-grid">
+                <a
+                  className="docs-link-card"
+                  href="./openapi.yaml"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <span className="docs-link-icon" aria-hidden="true">
+                    <Braces size={18} />
+                  </span>
+                  <span className="docs-link-copy">
+                    <strong>OpenAPI specification</strong>
+                    <span>
+                      Machine-readable OpenAPI 3.1 document for REST API v1. Import it into Postman,
+                      Insomnia, or Swagger Editor.
+                    </span>
+                    <code className="docs-link-file">openapi.yaml</code>
+                  </span>
+                  <ArrowUpRight size={16} className="docs-link-arrow" aria-hidden="true" />
+                </a>
+              </div>
             </section>
           </div>
         </div>

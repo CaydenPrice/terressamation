@@ -16,6 +16,7 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  ClipboardList,
   Clock3,
   Copy,
   Download,
@@ -32,6 +33,7 @@ import {
   Layers,
   Library,
   Loader2,
+  MessagesSquare,
   MousePointerClick,
   Pencil,
   Play,
@@ -40,6 +42,7 @@ import {
   Sparkles,
   Trash2,
   TrendingUp,
+  Webhook,
   X,
   XCircle,
   Zap,
@@ -56,6 +59,7 @@ import { useAppStore } from '../store/appStore';
 import { HOW_TO_STEPS } from '../lib/howTo';
 import { BROWSER_EDITION } from '../lib/edition';
 import { downloadWorkflowFile } from '../lib/download';
+import { publicTriggerRoute, triggerPublicPaths } from '../lib/runLinks';
 import { SPONSOR_CTA_LABEL, SPONSOR_OFFER_URL, safeExternalUrl, sponsorBoard } from '../lib/sponsors';
 import {
   formatDuration,
@@ -354,6 +358,8 @@ function WorkflowCard({
 }) {
   const trigger = workflow.nodes.find((node) => getNodeType(node.type)?.trigger);
   const triggerDef = trigger ? getNodeType(trigger.type) : undefined;
+  const livePaths = workflow.active ? triggerPublicPaths(workflow) : { forms: [], chats: [], webhooks: [] };
+  const liveLinkCount = livePaths.forms.length + livePaths.chats.length + livePaths.webhooks.length;
   const description =
     workflow.description?.trim() ||
     `${workflow.nodes.length} step${workflow.nodes.length === 1 ? '' : 's'} ready to shape. Open it and make it yours.`;
@@ -379,6 +385,53 @@ function WorkflowCard({
           <p className="wf-desc">{description}</p>
         </div>
       </Link>
+
+      {liveLinkCount > 0 ? (
+        <div className="wf-try-row" role="group" aria-label={`Try live triggers for ${workflow.name}`}>
+          <span className="wf-try-label">
+            <Zap size={12} strokeWidth={2.4} aria-hidden="true" />
+            Try it
+          </span>
+          <div className="wf-try-links">
+            {livePaths.forms.map((path) => (
+              <Link
+                key={`form-${path}`}
+                to={publicTriggerRoute('forms', path)}
+                className="wf-try-link"
+                aria-label={`Open live form ${path} for ${workflow.name}`}
+                title={`/forms/${path}`}
+              >
+                <ClipboardList size={13} strokeWidth={2.2} aria-hidden="true" />
+                Open form
+              </Link>
+            ))}
+            {livePaths.chats.map((path) => (
+              <Link
+                key={`chat-${path}`}
+                to={publicTriggerRoute('chats', path)}
+                className="wf-try-link"
+                aria-label={`Open live chat ${path} for ${workflow.name}`}
+                title={`/chat/${path}`}
+              >
+                <MessagesSquare size={13} strokeWidth={2.2} aria-hidden="true" />
+                Open chat
+              </Link>
+            ))}
+            {livePaths.webhooks.map((path) => (
+              <Link
+                key={`webhook-${path}`}
+                to={publicTriggerRoute('webhooks', path)}
+                className="wf-try-link"
+                aria-label={`Test live webhook ${path} for ${workflow.name}`}
+                title={`/webhooks/${path}`}
+              >
+                <Webhook size={13} strokeWidth={2.2} aria-hidden="true" />
+                Test webhook
+              </Link>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       {folders.length > 0 ? (
         <div className="wf-folder-row">

@@ -1,6 +1,6 @@
+import { API_KEY_SCOPES, DEFAULT_RETENTION, type ApiKeyCreated, type ApiKeyMeta, type ApiKeyScope } from '../../../shared/types';
 import type {
-  ApiKeyCreated,
-  ApiKeyMeta,
+  RetentionSettings,
   CredentialData,
   CredentialMeta,
   CredentialSecret,
@@ -15,6 +15,7 @@ import type {
   WorkflowFolder,
   WorkflowInput,
   WorkflowNode,
+  WorkflowVersion,
   WorkflowVersionSummary,
 } from '../../../shared/types';
 import { getNodeType, newId } from '../../../shared/catalog';
@@ -74,15 +75,18 @@ interface BrowserState {
   credentials: StoredCredential[];
   apiKeys: StoredApiKey[];
   scheduleRuns: Record<string, string>;
+  retention: RetentionSettings;
 }
 
 const STORAGE_KEY = 'terressamation.browser.v1';
 const VERSION_LIMIT = 30;
-const EXECUTION_LIMIT = 500;
 const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const RETENTION_KEYS = new Set(['maxRuns', 'maxAgeDays']);
+const DAY_MS = 86_400_000;
 const CREDENTIAL_TYPES: CredentialType[] = ['ai-openai', 'ai-ollama', 'http'];
 const CREDENTIAL_LIMIT = 20;
 const API_KEY_LIMIT = 20;
+const API_KEY_MAX_EXPIRY_DAYS = 3650;
 
 function emptyState(): BrowserState {
   return {
@@ -97,6 +101,7 @@ function emptyState(): BrowserState {
     credentials: [],
     apiKeys: [],
     scheduleRuns: {},
+    retention: { ...DEFAULT_RETENTION },
   };
 }
 
@@ -208,6 +213,57 @@ function clone<T>(value: T): T {
   return structuredClone(value);
 }
 
+function normalizeApiKeyScopes(raw: unknown): ApiKeyScope[] {
+  if (!Array.isArray(raw)) return [...API_KEY_SCOPES];
+  const scopes = API_KEY_SCOPES.filter((scope) => raw.includes(scope));
+  return scopes.length > 0 ? [...scopes] : [...API_KEY_SCOPES];
+}
+
+function normalizeApiKeyExpiry(raw: unknown): string | null {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  const ms = Date.parse(raw);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+}
+
+function isExpiredApiKey(meta: ApiKeyMeta, nowMs: number): boolean {
+  if (!meta.expiresAt) return false;
+  const ms = Date.parse(meta.expiresAt);
+  return Number.isFinite(ms) && ms <= nowMs;
+}
+
+function parseApiKeyScopes(raw: unknown): ApiKeyScope[] {
+  if (raw === undefined || raw === null) return [...API_KEY_SCOPES];
+  if (!Array.isArray(raw)) {
+    throw new BrowserInputError('Scopes must be an array of "read", "run", or "write".');
+  }
+  const scopes: ApiKeyScope[] = [];
+  for (const value of raw) {
+    if (typeof value !== 'string' || !API_KEY_SCOPES.includes(value as ApiKeyScope)) {
+      throw new BrowserInputError('Scopes must be "read", "run", or "write".');
+    }
+    const scope = value as ApiKeyScope;
+    if (!scopes.includes(scope)) scopes.push(scope);
+  }
+  if (scopes.length === 0) throw new BrowserInputError('Pick at least one scope: read, run, or write.');
+  return API_KEY_SCOPES.filter((scope) => scopes.includes(scope));
+}
+
+function parseApiKeyExpiry(raw: unknown): string | null {
+  if (raw === undefined || raw === null) return null;
+  if (
+    typeof raw !== 'number' ||
+    !Number.isFinite(raw) ||
+    !Number.isInteger(raw) ||
+    raw < 1 ||
+    raw > API_KEY_MAX_EXPIRY_DAYS
+  ) {
+    throw new BrowserInputError(
+      `Expiry must be a whole number of days from 1 to ${API_KEY_MAX_EXPIRY_DAYS}, or null for no expiry.`,
+    );
+  }
+  return new Date(Date.now() + raw * 86_400_000).toISOString();
+}
+
 function normalizeSettings(raw: unknown): Workflow['settings'] {
   if (!isRecord(raw)) return { errorMode: 'stop' };
   const settings: Workflow['settings'] = {
@@ -216,6 +272,14 @@ function normalizeSettings(raw: unknown): Workflow['settings'] {
   if (typeof raw.timezone === 'string' && raw.timezone.trim()) settings.timezone = raw.timezone.trim();
   if (typeof raw.errorWorkflowId === 'string' && raw.errorWorkflowId.trim()) {
     settings.errorWorkflowId = raw.errorWorkflowId.trim();
+  }
+  if (
+    typeof raw.timeoutMs === 'number' &&
+    Number.isFinite(raw.timeoutMs) &&
+    raw.timeoutMs >= 1000 &&
+    raw.timeoutMs <= 600000
+  ) {
+    settings.timeoutMs = Math.trunc(raw.timeoutMs);
   }
   return settings;
 }
@@ -403,6 +467,74 @@ function normalizeExecution(raw: Execution): Execution {
   };
 }
 
+function normalizeRetention(raw: unknown): RetentionSettings {
+  if (!isRecord(raw)) return { ...DEFAULT_RETENTION };
+  const maxRuns =
+    typeof raw.maxRuns === 'number' &&
+    Number.isInteger(raw.maxRuns) &&
+    raw.maxRuns >= 10 &&
+    raw.maxRuns <= 5000
+      ? raw.maxRuns
+      : DEFAULT_RETENTION.maxRuns;
+  const maxAgeDays =
+    raw.maxAgeDays === null || raw.maxAgeDays === undefined
+      ? null
+      : typeof raw.maxAgeDays === 'number' &&
+          Number.isInteger(raw.maxAgeDays) &&
+          raw.maxAgeDays >= 1 &&
+          raw.maxAgeDays <= 3650
+        ? raw.maxAgeDays
+        : null;
+  return { maxRuns, maxAgeDays };
+}
+
+function pruneExecutionList(
+  executions: Execution[],
+  retention: RetentionSettings,
+  nowMs: number,
+): { executions: Execution[]; removed: number } {
+  const cutoff = retention.maxAgeDays === null ? null : nowMs - retention.maxAgeDays * DAY_MS;
+  const timeOf = (execution: Execution): number => {
+    const parsed = Date.parse(execution.startedAt);
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  const kept = executions
+    .filter((execution) => {
+      if (cutoff === null) return true;
+      const started = Date.parse(execution.startedAt);
+      return !Number.isFinite(started) || started >= cutoff;
+    })
+    .sort((a, b) => timeOf(b) - timeOf(a))
+    .slice(0, retention.maxRuns);
+  return { executions: kept, removed: executions.length - kept.length };
+}
+
+function validateRetentionPatch(input: unknown, current: RetentionSettings): RetentionSettings {
+  if (!isRecord(input)) throw new BrowserInputError('Retention settings must be a JSON object.');
+  for (const key of Object.keys(input)) {
+    if (!RETENTION_KEYS.has(key)) throw new BrowserInputError(`Unknown retention setting: "${key}".`);
+  }
+  const next: RetentionSettings = { ...current };
+  if ('maxRuns' in input) {
+    const value = input.maxRuns;
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 10 || value > 5000) {
+      throw new BrowserInputError('maxRuns must be a whole number between 10 and 5,000.');
+    }
+    next.maxRuns = value;
+  }
+  if ('maxAgeDays' in input) {
+    const value = input.maxAgeDays;
+    if (value === null) {
+      next.maxAgeDays = null;
+    } else if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 3650) {
+      throw new BrowserInputError('maxAgeDays must be null or a whole number between 1 and 3,650.');
+    } else {
+      next.maxAgeDays = value;
+    }
+  }
+  return next;
+}
+
 function cleanVariable(input: { name?: unknown; value?: unknown }, allowMissingValue = false): { name: string; value: string } {
   const name = asString(input.name).trim();
   if (!name) throw new BrowserInputError('Variable name is required.');
@@ -538,6 +670,8 @@ export class BrowserStore {
             prefix: asString(meta.prefix),
             createdAt: asString(meta.createdAt) || new Date().toISOString(),
             ...(typeof meta.lastUsedAt === 'string' && meta.lastUsedAt ? { lastUsedAt: meta.lastUsedAt } : {}),
+            scopes: normalizeApiKeyScopes(meta.scopes),
+            expiresAt: normalizeApiKeyExpiry(meta.expiresAt),
           },
           hash: entry.hash.toLowerCase(),
         });
@@ -548,11 +682,13 @@ export class BrowserStore {
           if (typeof value === 'string' && value) scheduleRuns[key] = value;
         }
       }
+      const retention = normalizeRetention(source.retention);
+      const pruned = pruneExecutionList(executions, retention, Date.now());
       return {
         version: 1,
         seeded: source.seeded === true,
         workflows,
-        executions,
+        executions: pruned.executions,
         versions,
         variables,
         folders,
@@ -560,6 +696,7 @@ export class BrowserStore {
         credentials: credentials.slice(0, CREDENTIAL_LIMIT),
         apiKeys: apiKeys.slice(0, API_KEY_LIMIT),
         scheduleRuns,
+        retention,
       };
     } catch {
       return emptyState();
@@ -814,6 +951,12 @@ export class BrowserStore {
       .map(versionSummary);
   }
 
+  getVersion(workflowId: string, versionId: string): WorkflowVersion | undefined {
+    const found = this.state.versions.find((v) => v.workflowId === workflowId && v.id === versionId);
+    if (!found) return undefined;
+    return { ...versionSummary(found), workflow: clone(found.workflow) };
+  }
+
   restoreVersion(workflowId: string, versionId: string): Workflow | undefined {
     const index = this.state.workflows.findIndex((w) => w.id === workflowId);
     const version = this.state.versions.find((v) => v.workflowId === workflowId && v.id === versionId);
@@ -885,12 +1028,34 @@ export class BrowserStore {
 
   addExecution(execution: Execution): Execution {
     const normalized = normalizeExecution(execution);
-    this.state.executions = [normalized, ...this.state.executions.filter((e) => e.id !== normalized.id)].slice(
-      0,
-      EXECUTION_LIMIT,
-    );
+    this.state.executions = [normalized, ...this.state.executions.filter((e) => e.id !== normalized.id)];
+    this.pruneExecutionsInMemory(Date.now());
     this.persist();
     return clone(normalized);
+  }
+
+  getRetention(): RetentionSettings {
+    return { ...this.state.retention };
+  }
+
+  /** Apply the current retention rules immediately and return how many runs were removed. */
+  pruneExecutions(now = Date.now()): number {
+    const removed = this.pruneExecutionsInMemory(now);
+    if (removed > 0) this.persist();
+    return removed;
+  }
+
+  saveRetention(input: unknown): { retention: RetentionSettings; removed: number } {
+    this.state.retention = validateRetentionPatch(input, this.state.retention);
+    const removed = this.pruneExecutionsInMemory(Date.now());
+    this.persist();
+    return { retention: this.getRetention(), removed };
+  }
+
+  private pruneExecutionsInMemory(nowMs: number): number {
+    const result = pruneExecutionList(this.state.executions, this.state.retention, nowMs);
+    this.state.executions = result.executions;
+    return result.removed;
   }
 
   getExecution(id: string): Execution | undefined {
@@ -1044,7 +1209,11 @@ export class BrowserStore {
     return clone(
       [...this.state.apiKeys]
         .sort((a, b) => (a.meta.createdAt < b.meta.createdAt ? 1 : a.meta.createdAt > b.meta.createdAt ? -1 : 0))
-        .map((entry) => entry.meta),
+        .map((entry) => ({
+          ...entry.meta,
+          scopes: normalizeApiKeyScopes(entry.meta.scopes),
+          expiresAt: normalizeApiKeyExpiry(entry.meta.expiresAt),
+        })),
     );
   }
 
@@ -1052,7 +1221,9 @@ export class BrowserStore {
     if (!isRecord(input)) throw new BrowserInputError('API key details are required.');
     const name = asString(input.name).trim();
     if (!name) throw new BrowserInputError('API key name is required.');
-    if (name.length > 80) throw new BrowserInputError('API key name must be 80 characters or fewer.');
+    if (name.length > 60) throw new BrowserInputError('API key name must be 60 characters or fewer.');
+    const scopes = parseApiKeyScopes(input.scopes);
+    const expiresAt = parseApiKeyExpiry(input.expiresInDays);
     if (this.state.apiKeys.length >= API_KEY_LIMIT) {
       throw new BrowserInputError(`You can keep up to ${API_KEY_LIMIT} API keys. Remove an old key first.`);
     }
@@ -1062,6 +1233,8 @@ export class BrowserStore {
       name,
       prefix: secret.slice(0, 12),
       createdAt: new Date().toISOString(),
+      scopes,
+      expiresAt,
     };
     this.state.apiKeys.push({ meta, hash: createHash('sha256').update(secret).digest('hex') });
     this.persist();
@@ -1076,9 +1249,10 @@ export class BrowserStore {
     return true;
   }
 
-  verifyApiKey(raw: string): ApiKeyMeta | undefined {
-    const value = raw.trim();
-    if (!value.startsWith('trm_')) return undefined;
+  /** Check a raw key; returns metadata for a valid, unexpired key and flags expired keys. */
+  checkApiKey(raw: string): { meta?: ApiKeyMeta; expired: boolean } {
+    const value = (raw ?? '').trim();
+    if (!value.startsWith('trm_')) return { expired: false };
     const digest = createHash('sha256').update(value).digest('hex');
     const found = this.state.apiKeys.find((entry) => {
       if (entry.hash.length !== digest.length) return false;
@@ -1086,14 +1260,26 @@ export class BrowserStore {
       for (let i = 0; i < digest.length; i += 1) diff |= entry.hash.charCodeAt(i) ^ digest.charCodeAt(i);
       return diff === 0;
     });
-    if (!found) return undefined;
+    if (!found) return { expired: false };
     const nowMs = Date.now();
+    if (isExpiredApiKey(found.meta, nowMs)) return { expired: true };
     const lastMs = found.meta.lastUsedAt ? Date.parse(found.meta.lastUsedAt) : 0;
     if (!Number.isFinite(lastMs) || nowMs - lastMs > 60_000) {
       found.meta.lastUsedAt = new Date(nowMs).toISOString();
       this.persist();
     }
-    return clone(found.meta);
+    return {
+      meta: clone({
+        ...found.meta,
+        scopes: normalizeApiKeyScopes(found.meta.scopes),
+        expiresAt: normalizeApiKeyExpiry(found.meta.expiresAt),
+      }),
+      expired: false,
+    };
+  }
+
+  verifyApiKey(raw: string): ApiKeyMeta | undefined {
+    return this.checkApiKey(raw).meta;
   }
 
   /* ------------------------------ Schedules ------------------------------ */

@@ -48,6 +48,7 @@ export function pageTitleForPath(pathname: string): string {
   const clean = pathname.replace(/\/+$/, '') || '/';
   const known = PAGE_TITLES[clean];
   if (known) return `${known} · Terressamation`;
+  if (clean.startsWith('/executions/')) return 'Run details · Terressamation';
   if (clean.startsWith('/workflows/')) return 'Workflow builder · Terressamation';
   if (clean.startsWith('/webhooks/')) return 'Local webhook tester · Terressamation';
   if (clean.startsWith('/forms/')) return 'Form · Terressamation';

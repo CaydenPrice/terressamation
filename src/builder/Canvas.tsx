@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { DragEvent as ReactDragEvent, MouseEvent as ReactMouseEvent } from 'react';
+import type { DragEvent as ReactDragEvent } from 'react';
 import {
   Background,
   BackgroundVariant,
@@ -15,7 +15,7 @@ import {
   type OnConnect,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Maximize2, Minus, Plus, Sparkles, Webhook } from 'lucide-react';
+import { LayoutTemplate, Maximize2, Minus, Plus, Sparkles, Webhook } from 'lucide-react';
 import type { WorkflowEdge, WorkflowNode } from '../../shared/types';
 import { getNodeDefFor, getNodeType } from '../../shared/catalog';
 import { FlowNode, type RunStatus, type TerressamationFlowNode } from './FlowNode';
@@ -41,13 +41,16 @@ export interface CanvasProps {
   workflowId: string;
   nodes: WorkflowNode[];
   edges: WorkflowEdge[];
-  selectedNodeId: string | null;
+  selectedNodeIds: string[];
   selectedEdgeId: string | null;
   runStatusByNode: Record<string, RunStatus>;
   running: boolean;
-  onSelectNode: (nodeId: string | null) => void;
-  onSelectEdge: (edgeId: string | null) => void;
+  /** Called when React Flow selection changes from clicks or a Shift+drag box. */
+  onSelectionChange: (nodeIds: string[], edgeIds: string[]) => void;
   onAddNode: (type: string, position?: { x: number; y: number }) => void;
+  onOpenTemplates: () => void;
+  /** Increment to fit the whole workflow into view (for example after inserting a template). */
+  fitSignal: number;
   onConnect: (connection: Connection) => void;
   onApplyPositions: (positions: Record<string, { x: number; y: number }>) => void;
   onBeginDrag: () => void;
@@ -98,13 +101,14 @@ function CanvasInner({
   workflowId,
   nodes,
   edges,
-  selectedNodeId,
+  selectedNodeIds,
   selectedEdgeId,
   runStatusByNode,
   running,
-  onSelectNode,
-  onSelectEdge,
+  onSelectionChange,
   onAddNode,
+  onOpenTemplates,
+  fitSignal,
   onConnect,
   onApplyPositions,
   onBeginDrag,
@@ -130,12 +134,12 @@ function CanvasInner({
         type: 'terressamation' as const,
         position: node.position,
         data: { domain: node, runStatus: runStatusByNode[node.id] },
-        selected: node.id === selectedNodeId,
+        selected: selectedNodeIds.includes(node.id),
         draggable: true,
         connectable: true,
         deletable: true,
       })),
-    [nodes, runStatusByNode, selectedNodeId],
+    [nodes, runStatusByNode, selectedNodeIds],
   );
 
   const rfEdges: Edge[] = useMemo(
@@ -211,6 +215,15 @@ function CanvasInner({
     return () => window.clearTimeout(timer);
   }, [paletteOpen, hasNodes, fitWithChrome]);
 
+  // Fit the flow after an explicit request, such as inserting a template.
+  useEffect(() => {
+    if (!fitSignal || !hasNodes) return;
+    const timer = window.setTimeout(() => {
+      void fitWithChrome(320);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [fitSignal, hasNodes, fitWithChrome]);
+
   const handleNodesChange = useCallback(
     (changes: ChangeSetLike) => {
       const positions: Record<string, { x: number; y: number }> = {};
@@ -233,18 +246,17 @@ function CanvasInner({
     [onConnect],
   );
 
-  const handleNodeClick = useCallback(
-    (_event: ReactMouseEvent, node: { id: string }) => {
-      onSelectNode(node.id);
+  const handleSelectionChange = useCallback(
+    ({ nodes: selectedNodes, edges: selectedEdges }: { nodes: TerressamationFlowNode[]; edges: Edge[] }) => {
+      const nodeIds = selectedNodes.map((node) => node.id);
+      const edgeIds = selectedEdges.map((edge) => edge.id);
+      const sameNodes =
+        nodeIds.length === selectedNodeIds.length && nodeIds.every((id) => selectedNodeIds.includes(id));
+      const nextEdgeId = edgeIds.length > 0 ? edgeIds[edgeIds.length - 1] : null;
+      if (sameNodes && nextEdgeId === selectedEdgeId) return;
+      onSelectionChange(nodeIds, edgeIds);
     },
-    [onSelectNode],
-  );
-
-  const handleEdgeClick = useCallback(
-    (_event: ReactMouseEvent, edge: { id: string }) => {
-      onSelectEdge(edge.id);
-    },
-    [onSelectEdge],
+    [onSelectionChange, selectedEdgeId, selectedNodeIds],
   );
 
   const handleDragOver = (event: ReactDragEvent<HTMLDivElement>) => {
@@ -306,16 +318,18 @@ function CanvasInner({
         edges={rfEdges}
         nodeTypes={nodeTypes}
         onNodesChange={handleNodesChange}
-        onNodeClick={handleNodeClick}
-        onEdgeClick={handleEdgeClick}
+        onSelectionChange={handleSelectionChange}
         onPaneClick={() => {
-          onSelectNode(null);
-          onSelectEdge(null);
+          if (selectedNodeIds.length > 0 || selectedEdgeId) onSelectionChange([], []);
         }}
         onConnect={handleConnect}
         onNodeDragStart={onBeginDrag}
-        onNodeDragStop={(_event, node) => {
-          onApplyPositions({ [node.id]: node.position });
+        onNodeDragStop={(_event, node, draggedNodes) => {
+          const positions: Record<string, { x: number; y: number }> = {};
+          for (const dragged of draggedNodes?.length ? draggedNodes : [node]) {
+            positions[dragged.id] = dragged.position;
+          }
+          onApplyPositions(positions);
           onEndDrag();
         }}
         minZoom={0.25}
@@ -326,8 +340,8 @@ function CanvasInner({
         connectionLineStyle={{ stroke: '#181914', strokeWidth: 2, strokeDasharray: '6 6' }}
         connectionRadius={28}
         deleteKeyCode={null}
-        multiSelectionKeyCode={null}
-        selectionKeyCode={null}
+        multiSelectionKeyCode={['Shift', 'Meta', 'Control']}
+        selectionKeyCode="Shift"
         panOnScroll={false}
         zoomOnScroll
         zoomOnPinch
@@ -357,7 +371,25 @@ function CanvasInner({
         />
       </ReactFlow>
 
-      <NodePalette open={paletteOpen} onToggle={handleTogglePalette} onAddNode={handlePaletteAdd} />
+      <NodePalette
+        open={paletteOpen}
+        onToggle={handleTogglePalette}
+        onAddNode={handlePaletteAdd}
+        onOpenTemplates={onOpenTemplates}
+      />
+
+      {!paletteOpen && (
+        <button
+          type="button"
+          className="tpl-open-btn"
+          onClick={onOpenTemplates}
+          aria-label="Browse workflow templates"
+          title="Browse workflow templates"
+        >
+          <LayoutTemplate size={15} aria-hidden="true" />
+          <span>Templates</span>
+        </button>
+      )}
 
       <div className="canvas-meta" aria-live="polite">
         {running && (
@@ -373,6 +405,12 @@ function CanvasInner({
         <span className="canvas-meta-count">
           {edges.length} link{edges.length === 1 ? '' : 's'}
         </span>
+        {selectedNodeIds.length > 1 && (
+          <>
+            <span className="canvas-meta-sep" aria-hidden="true" />
+            <span className="canvas-meta-count canvas-meta-selected">{selectedNodeIds.length} selected</span>
+          </>
+        )}
       </div>
 
       {nodes.length === 0 && (
@@ -399,6 +437,10 @@ function CanvasInner({
                 <Sparkles size={15} />
                 AI Agent
               </button>
+              <button type="button" className="canvas-empty-btn" onClick={onOpenTemplates}>
+                <LayoutTemplate size={15} />
+                Templates
+              </button>
             </div>
           </div>
         </div>
@@ -407,7 +449,8 @@ function CanvasInner({
       <CanvasZoomControls onFit={() => void fitWithChrome(320)} />
 
       <div className="canvas-hint" aria-hidden="true">
-        Drag to pan <span>·</span> Scroll to zoom <span>·</span> <kbd>N</kbd> nodes
+        Drag to pan <span>·</span> Scroll to zoom <span>·</span> Shift-drag to select <span>·</span> <kbd>N</kbd>
+        nodes
       </div>
     </div>
   );

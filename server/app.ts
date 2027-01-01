@@ -8,7 +8,13 @@ import { runWorkflowWithStore } from './runner';
 import { completeChat } from './ai';
 import { blankWorkflow, getTemplate, instantiateTemplate, TEMPLATES } from '../shared/templates';
 import { NODE_TYPES, newId } from '../shared/catalog';
-import type { Execution, FormFieldDef, FormFieldType, Workflow, WorkflowInput, WorkflowNode } from '../shared/types';
+import {
+  DEFAULT_HMAC_HEADER,
+  normalizeHmacHeaderName,
+  verifyBasicAuth,
+  verifyHmacSignature,
+} from '../shared/webhook-auth';
+import type { ApiKeyScope, Execution, FormFieldDef, FormFieldType, Workflow, WorkflowInput, WorkflowNode } from '../shared/types';
 
 export interface AppOptions {
   /** Serve a built SPA from this directory (production). */
@@ -32,6 +38,7 @@ const SENSITIVE_HEADER_EXACT = new Set([
   'x-api-key',
   'x-terressamation-key',
   'x-webhook-token',
+  'x-terressamation-signature',
 ]);
 const SENSITIVE_NAME_PATTERN = /(auth|token|secret|api[-_]?key|cookie|session|password|passwd|passphrase|credential)/i;
 const SENSITIVE_SEGMENTS = new Set([
@@ -343,14 +350,37 @@ function validatePatch(store: Store, raw: Record<string, unknown>): Partial<Work
       }
       settings.errorMode = raw.settings.errorMode;
     }
-    if (typeof raw.settings.timezone === 'string' && raw.settings.timezone.trim()) {
-      settings.timezone = raw.settings.timezone.trim();
+    if ('timezone' in raw.settings) {
+      if (raw.settings.timezone === null) {
+        settings.timezone = '';
+      } else if (typeof raw.settings.timezone === 'string') {
+        settings.timezone = raw.settings.timezone.trim().slice(0, 64);
+      } else {
+        throw new InputError('settings.timezone must be an IANA timezone name or blank.');
+      }
     }
     if ('errorWorkflowId' in raw.settings) {
       if (typeof raw.settings.errorWorkflowId !== 'string') {
         throw new InputError('settings.errorWorkflowId must be a workflow id.');
       }
       settings.errorWorkflowId = raw.settings.errorWorkflowId.trim().slice(0, 80);
+    }
+    if ('timeoutMs' in raw.settings) {
+      const value = raw.settings.timeoutMs;
+      if (value === null || value === '' || value === 0) {
+        settings.timeoutMs = 0;
+      } else if (
+        typeof value === 'number' &&
+        Number.isInteger(value) &&
+        value >= 1000 &&
+        value <= 600000
+      ) {
+        settings.timeoutMs = value;
+      } else {
+        throw new InputError(
+          'settings.timeoutMs must be a whole number of milliseconds between 1,000 and 600,000, or 0 to clear.',
+        );
+      }
     }
     patch.settings = settings;
   }
@@ -365,6 +395,17 @@ function clampLimit(value: unknown, fallback: number): number {
   const num = Number(value);
   if (!Number.isFinite(num)) return fallback;
   return Math.min(200, Math.max(1, Math.trunc(num)));
+}
+
+/** Map an /api/v1 request (path relative to the mount) to the scope it needs. */
+function requiredV1Scope(method: string, pathname: string): ApiKeyScope {
+  const upper = method.toUpperCase();
+  if (upper === 'GET' || upper === 'HEAD') return 'read';
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  if (upper === 'POST' && (/^\/workflows\/[^/]+\/run$/.test(clean) || /^\/executions\/[^/]+\/retry$/.test(clean))) {
+    return 'run';
+  }
+  return 'write';
 }
 
 function errorText(error: unknown): string {
@@ -393,7 +434,10 @@ function safeEqual(a: string, b: string): boolean {
 
 function allowCors(res: Response): void {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-API-Key');
+  res.setHeader(
+    'Access-Control-Allow-Headers',
+    'Content-Type, Authorization, X-API-Key, X-Webhook-Token, X-Terressamation-Signature',
+  );
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
 }
 
@@ -671,7 +715,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
 
   /* -------------------------------- Health ------------------------------- */
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'terressamation', version: '1.8.0', time: new Date().toISOString() });
+    res.json({ ok: true, service: 'terressamation', version: '1.9.0', time: new Date().toISOString() });
   });
 
   /* ------------------------------- Session ------------------------------- */
@@ -728,7 +772,13 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
   });
 
   // Public trigger bodies are unauthenticated and small. Keep a lower cap than studio requests.
-  const publicJson = express.json({ limit: '512kb' });
+  // Keep the raw JSON bytes for webhook HMAC signature checks.
+  const publicJson = express.json({
+    limit: '512kb',
+    verify: (req, _res, buf) => {
+      (req as Request & { rawBody?: Buffer }).rawBody = Buffer.from(buf);
+    },
+  });
   app.use('/api/webhooks', publicJson);
   app.use('/api/forms', publicJson);
   app.use('/api/chat', publicJson);
@@ -796,6 +846,19 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
     res.json({ versions: store.listVersions(param(req, 'id')) });
   });
 
+  app.get('/api/workflows/:id/versions/:versionId', (req, res) => {
+    if (!store.getWorkflow(param(req, 'id'))) {
+      res.status(404).json({ error: 'Workflow not found.' });
+      return;
+    }
+    const version = store.getVersion(param(req, 'id'), param(req, 'versionId'));
+    if (!version) {
+      res.status(404).json({ error: 'Version not found.' });
+      return;
+    }
+    res.json({ version });
+  });
+
   app.post('/api/workflows/:id/versions/:versionId/restore', (req, res) => {
     if (!store.getWorkflow(param(req, 'id'))) {
       res.status(404).json({ error: 'Workflow not found.' });
@@ -858,6 +921,18 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
     store.clearExecutions(param(req, 'id'));
     res.json({ ok: true });
   });
+
+  /* ------------------------------ Retention ------------------------------ */
+  app.get('/api/retention', (_req, res) => {
+    res.json({ retention: store.getRetention() });
+  });
+
+  app.put(
+    '/api/retention',
+    wrap((req, res) => {
+      res.json(store.saveRetention(bodyOf(req)));
+    }),
+  );
 
   /* ------------------------------ Executions ----------------------------- */
   app.get('/api/executions', (req, res) => {
@@ -1018,7 +1093,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
   });
 
   /* -------------------------------- Webhooks ----------------------------- */
-  app.use('/api/webhooks', (req, res) => {
+  app.use('/api/webhooks', async (req, res) => {
     allowCors(res);
     if (req.method === 'OPTIONS') {
       res.status(204).end();
@@ -1043,6 +1118,10 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
       auth: string;
       authHeader: string;
       authToken: string;
+      basicUsername: string;
+      basicPassword: string;
+      hmacSecret: string;
+      hmacHeader: string;
     }[] = [];
     for (const workflow of store.listWorkflows()) {
       if (!workflow.active) continue;
@@ -1056,6 +1135,10 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
           auth: String(node.config.auth ?? 'none'),
           authHeader: String(node.config.authHeader ?? 'X-Webhook-Token'),
           authToken: String(node.config.authToken ?? ''),
+          basicUsername: String(node.config.basicUsername ?? ''),
+          basicPassword: String(node.config.basicPassword ?? ''),
+          hmacSecret: String(node.config.hmacSecret ?? ''),
+          hmacHeader: String(node.config.hmacHeader ?? DEFAULT_HMAC_HEADER),
         });
       }
     }
@@ -1085,8 +1168,48 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
         });
         return;
       }
+    } else if (match.auth === 'basic') {
+      if (!match.basicUsername || !match.basicPassword) {
+        res.status(401).json({
+          error: 'This webhook requires Basic auth, but no username and password are configured in the workflow.',
+        });
+        return;
+      }
+      const rawAuthorization = req.headers.authorization;
+      const supplied = Array.isArray(rawAuthorization) ? rawAuthorization[0] ?? '' : rawAuthorization ?? '';
+      const verified = await verifyBasicAuth({
+        username: match.basicUsername,
+        password: match.basicPassword,
+        headerValue: supplied,
+      });
+      if (!verified.ok) {
+        res.setHeader('WWW-Authenticate', 'Basic realm="Terressamation webhook"');
+        res.status(401).json({ error: 'Webhook authentication failed.' });
+        return;
+      }
+    } else if (match.auth === 'hmac') {
+      if (!match.hmacSecret) {
+        res.status(401).json({
+          error: 'This webhook requires an HMAC signature, but no secret is configured in the workflow.',
+        });
+        return;
+      }
+      const signatureHeader = normalizeHmacHeaderName(match.hmacHeader).toLowerCase();
+      const rawSignature = req.headers[signatureHeader];
+      const supplied = Array.isArray(rawSignature) ? rawSignature[0] ?? '' : rawSignature ?? '';
+      const rawBody = (req as Request & { rawBody?: Buffer }).rawBody ?? Buffer.alloc(0);
+      const verified = await verifyHmacSignature({
+        secret: match.hmacSecret,
+        rawBody,
+        headerValue: supplied,
+      });
+      if (!verified.ok) {
+        res.status(401).json({ error: 'Webhook signature verification failed.' });
+        return;
+      }
     }
 
+    const hmacHeaderName = normalizeHmacHeaderName(match.hmacHeader);
     void (async () => {
       try {
         const workflow = store.getWorkflow(match.workflowId);
@@ -1100,7 +1223,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
           triggerData: {
             body: req.body ?? {},
             query: redactHeaders({ ...(req.query as Record<string, unknown>) }),
-            headers: redactHeaders({ ...req.headers }, [match.authHeader]),
+            headers: redactHeaders({ ...req.headers }, [match.authHeader, hmacHeaderName]),
             method,
           },
         });
@@ -1264,12 +1387,21 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
       const header = req.headers['x-api-key'];
       raw = Array.isArray(header) ? header[0] ?? '' : header ?? '';
     }
-    const meta = store.verifyApiKey(raw);
-    if (!meta) {
+    const auth = store.checkApiKey(raw);
+    if (!auth.meta) {
+      if (auth.expired) {
+        res.status(401).json({ error: 'This API key has expired.' });
+        return;
+      }
       res.status(401).json({ error: 'Missing or invalid API key. Create a key under Developers.' });
       return;
     }
-    res.locals.apiKey = meta;
+    const scope = requiredV1Scope(req.method, req.path);
+    if (!auth.meta.scopes.includes(scope)) {
+      res.status(403).json({ error: `This API key does not have the "${scope}" scope.` });
+      return;
+    }
+    res.locals.apiKey = auth.meta;
     next();
   });
 

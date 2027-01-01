@@ -19,7 +19,7 @@ import {
   Trash2,
   Webhook,
 } from 'lucide-react';
-import type { ApiKeyCreated, ApiKeyMeta } from '../../shared/types';
+import type { ApiKeyCreated, ApiKeyMeta, ApiKeyScope } from '../../shared/types';
 import { AppShell } from '../components/AppShell';
 import { PrivacyNotice } from '../components/PrivacyNotice';
 import { CopyButton } from '../components/ui';
@@ -27,6 +27,32 @@ import { api, errorMessage } from '../lib/api';
 import { BROWSER_EDITION } from '../lib/edition';
 import { formatRelativeTime } from '../lib/workflow';
 import { useAppStore } from '../store/appStore';
+
+const SCOPE_OPTIONS: { value: ApiKeyScope; label: string; description: string }[] = [
+  { value: 'read', label: 'Read', description: 'View workflows, runs, templates, and nodes' },
+  { value: 'run', label: 'Run', description: 'Trigger workflows and retry runs' },
+  { value: 'write', label: 'Write', description: 'Create, edit, delete, and publish workflows' },
+];
+const EXPIRY_OPTIONS: { value: string; label: string }[] = [
+  { value: 'never', label: 'Never expires' },
+  { value: '1', label: '1 day' },
+  { value: '7', label: '7 days' },
+  { value: '30', label: '30 days' },
+  { value: '90', label: '90 days' },
+  { value: '365', label: '365 days' },
+];
+
+function formatKeyDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function keyIsExpired(item: ApiKeyMeta, nowMs = Date.now()): boolean {
+  if (!item.expiresAt) return false;
+  const ms = Date.parse(item.expiresAt);
+  return Number.isFinite(ms) && ms <= nowMs;
+}
 
 const ENDPOINTS: { method: string; path: string; note: string }[] = [
   { method: 'GET', path: '/api/v1/workflows', note: 'List every workflow' },
@@ -59,6 +85,8 @@ function KeyCard({
   onCancelDelete: () => void;
   onDelete: () => void;
 }) {
+  const expired = keyIsExpired(item);
+  const scopes = item.scopes && item.scopes.length > 0 ? item.scopes : ['read', 'run', 'write'];
   return (
     <article className="dev-key-card">
       <span className="dev-key-icon" aria-hidden="true">
@@ -68,11 +96,42 @@ function KeyCard({
         <div className="dev-key-top">
           <strong>{item.name}</strong>
           <code className="dev-key-prefix">{item.prefix}…</code>
+          {expired && (
+            <span
+              className="dev-key-prefix"
+              style={{ borderColor: 'var(--danger)', color: 'var(--danger)' }}
+            >
+              Expired
+            </span>
+          )}
+        </div>
+        <div
+          className="dev-key-scopes"
+          aria-label={`Scopes: ${scopes.map((scope) => SCOPE_OPTIONS.find((option) => option.value === scope)?.label ?? scope).join(', ')}`}
+          style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}
+        >
+          {scopes.map((scope) => {
+            const meta = SCOPE_OPTIONS.find((option) => option.value === scope);
+            return (
+              <span
+                key={scope}
+                className="dev-key-prefix"
+                title={meta?.description}
+                style={{ fontFamily: 'inherit', textTransform: 'uppercase', letterSpacing: '0.04em' }}
+              >
+                {meta?.label ?? scope}
+              </span>
+            );
+          })}
         </div>
         <p className="dev-key-meta">
           Created {formatRelativeTime(item.createdAt)}
           <span aria-hidden="true"> · </span>
           {item.lastUsedAt ? `Last used ${formatRelativeTime(item.lastUsedAt)}` : 'Not used yet'}
+          <span aria-hidden="true"> · </span>
+          {item.expiresAt
+            ? `${expired ? 'Expired' : 'Expires'} ${formatKeyDate(item.expiresAt)}`
+            : 'Never expires'}
         </p>
         {confirming && (
           <div className="dev-key-confirm" role="alert">
@@ -108,6 +167,8 @@ export function Developers() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [name, setName] = useState('');
+  const [scopes, setScopes] = useState<ApiKeyScope[]>(['read', 'run', 'write']);
+  const [expiryDays, setExpiryDays] = useState('never');
   const [creating, setCreating] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [created, setCreated] = useState<ApiKeyCreated | null>(null);
@@ -161,14 +222,24 @@ export function Developers() {
       setFormError('Give this key a name so you know where it is used.');
       return;
     }
+    if (scopes.length === 0) {
+      setFormError('Pick at least one scope: read, run, or write.');
+      return;
+    }
     setCreating(true);
     try {
-      const result = await api.createApiKey(trimmed);
+      const orderedScopes = SCOPE_OPTIONS.map((option) => option.value).filter((scope) => scopes.includes(scope));
+      const result = await api.createApiKey(trimmed, {
+        scopes: orderedScopes,
+        expiresInDays: expiryDays === 'never' ? null : Number(expiryDays),
+      });
       setCreated(result);
       setConsoleKey(result.key);
       setConsoleResult(null);
       setKeys((previous) => [result.meta, ...previous]);
       setName('');
+      setScopes(['read', 'run', 'write']);
+      setExpiryDays('never');
       toast(`API key “${result.meta.name}” created`, 'success');
     } catch (err) {
       setFormError(errorMessage(err));
@@ -296,32 +367,94 @@ export function Developers() {
                   <p>Use a separate key for each app or script so you can revoke one without breaking the rest.</p>
                 </div>
               </div>
-              <form className="dev-create-form" onSubmit={(event) => void handleCreate(event)} noValidate>
-                <label className="sr-only" htmlFor="api-key-name">
-                  Key name
-                </label>
-                <input
-                  id="api-key-name"
-                  className="input"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder="e.g. CI deploy script"
-                  maxLength={80}
-                  autoComplete="off"
-                />
-                <button type="submit" className="btn btn-primary" disabled={creating}>
-                  {creating ? (
-                    <>
-                      <span className="spinner spinner-sm" aria-hidden="true" />
-                      Creating…
-                    </>
-                  ) : (
-                    <>
-                      <Plus size={16} aria-hidden="true" />
-                      Create key
-                    </>
-                  )}
-                </button>
+              <form
+                className="dev-create-form"
+                onSubmit={(event) => void handleCreate(event)}
+                noValidate
+                style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}
+              >
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+                    <label className="field-help" htmlFor="api-key-name" style={{ display: 'block', marginBottom: 4 }}>
+                      Key name
+                    </label>
+                    <input
+                      id="api-key-name"
+                      className="input"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      placeholder="e.g. CI deploy script"
+                      maxLength={60}
+                      autoComplete="off"
+                    />
+                  </div>
+                  <div style={{ flex: '0 1 170px', minWidth: 0 }}>
+                    <label className="field-help" htmlFor="api-key-expiry" style={{ display: 'block', marginBottom: 4 }}>
+                      Expiry
+                    </label>
+                    <select
+                      id="api-key-expiry"
+                      className="select"
+                      value={expiryDays}
+                      onChange={(event) => setExpiryDays(event.target.value)}
+                    >
+                      {EXPIRY_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <fieldset style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+                  <legend className="field-help" style={{ padding: 0, marginBottom: 4 }}>
+                    Scopes
+                  </legend>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 18px' }}>
+                    {SCOPE_OPTIONS.map((option) => {
+                      const checked = scopes.includes(option.value);
+                      return (
+                        <label
+                          key={option.value}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer' }}
+                          title={option.description}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              setScopes((previous) =>
+                                checked ? previous.filter((scope) => scope !== option.value) : [...previous, option.value],
+                              )
+                            }
+                          />
+                          <span>
+                            {option.label}{' '}
+                            <span className="field-help">— {option.description}</span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <p className="field-help" style={{ marginTop: 6, marginBottom: 0 }}>
+                    Each key can only do what its scopes allow. A key that expires stops working after its expiry date.
+                  </p>
+                </fieldset>
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button type="submit" className="btn btn-primary" disabled={creating}>
+                    {creating ? (
+                      <>
+                        <span className="spinner spinner-sm" aria-hidden="true" />
+                        Creating…
+                      </>
+                    ) : (
+                      <>
+                        <Plus size={16} aria-hidden="true" />
+                        Create key
+                      </>
+                    )}
+                  </button>
+                </div>
               </form>
               {formError && (
                 <div className="form-error" role="alert">
@@ -357,7 +490,7 @@ export function Developers() {
 
             <div className="section-row dev-keys-row">
               <div className="section-heading">
-                <h2 className="section-title">Active keys</h2>
+                <h2 className="section-title">API keys</h2>
                 <span className="count-badge">{keys.length}</span>
               </div>
               <span className="dev-keys-note">Up to 20 keys</span>

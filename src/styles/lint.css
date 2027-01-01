@@ -1,0 +1,445 @@
+/* Workflow linter panel and publish preflight dialog. */
+
+.tb-lint-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.tb-lint-btn {
+  position: relative;
+}
+
+.tb-lint-count {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  color: #fffdf8;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.tb-lint-count.is-error {
+  background: var(--danger);
+}
+
+.tb-lint-count.is-warning {
+  background: var(--warning);
+}
+
+.lint-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: 376px;
+  max-width: calc(100vw - 24px);
+  max-height: min(72vh, 600px);
+  overflow: hidden;
+  color: var(--ink);
+  text-align: left;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow-lg);
+  animation: lint-pop 0.16s var(--ease);
+}
+
+@keyframes lint-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.lint-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 12px 8px 16px;
+}
+
+.lint-eyebrow {
+  display: block;
+  margin: 0 0 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.lint-head strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 23px;
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.lint-close {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+
+.lint-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px 12px;
+}
+
+.lint-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.lint-pill.is-ok {
+  background: var(--teal-soft);
+  color: var(--teal-ink);
+}
+
+.lint-pill.is-error {
+  background: var(--danger-soft);
+  color: #7a1f18;
+}
+
+.lint-pill.is-warning {
+  background: var(--warning-soft);
+  color: var(--amber-ink);
+}
+
+.lint-pill.is-info {
+  background: var(--iris-soft);
+  color: var(--iris-ink);
+}
+
+.lint-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: 0 12px 10px;
+  overflow-y: auto;
+}
+
+.lint-group {
+  padding-bottom: 4px;
+}
+
+.lint-group-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 4px 6px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lint-group.is-error .lint-group-title {
+  color: #8f2a22;
+}
+
+.lint-group.is-warning .lint-group-title {
+  color: #7a5405;
+}
+
+.lint-group-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-dim);
+  color: var(--ink-soft);
+  font-size: 9.5px;
+  letter-spacing: 0;
+}
+
+.lint-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lint-item {
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-left-width: 3px;
+  border-radius: 12px;
+  background: var(--surface-dim);
+}
+
+.lint-group.is-error .lint-item {
+  border-left-color: var(--danger);
+}
+
+.lint-group.is-warning .lint-item {
+  border-left-color: var(--warning);
+}
+
+.lint-group.is-info .lint-item {
+  border-left-color: var(--iris);
+}
+
+.lint-item-message {
+  margin: 0;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.lint-item-node {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.lint-item-hint {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.lint-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 22px 22px;
+  text-align: center;
+}
+
+.lint-empty-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 10px;
+  border-radius: 16px;
+  background: var(--lime-soft);
+  color: var(--lime-ink);
+  border: 1px solid var(--line);
+}
+
+.lint-empty p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.lint-empty strong {
+  color: var(--ink);
+}
+
+.lint-empty .lint-empty-note {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.lint-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.lint-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-raised);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.16s var(--ease),
+    border-color 0.16s var(--ease),
+    color 0.16s var(--ease);
+}
+
+.lint-btn:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.lint-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.lint-btn-primary {
+  margin-left: auto;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fbf8f1;
+}
+
+.lint-btn-primary:hover {
+  border-color: var(--ink);
+  background: #2b2c25;
+  color: #fffdf8;
+}
+
+/* Publish preflight dialog */
+
+.lint-confirm-copy {
+  margin: 0 0 10px;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.lint-confirm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lint-confirm-list li {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--danger);
+  border-radius: 10px;
+  background: var(--surface-dim);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.lint-confirm-node {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+}
+
+.lint-confirm-more,
+.lint-confirm-note {
+  margin: 9px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.lint-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+@media (max-width: 620px) {
+  .lint-panel {
+    position: fixed;
+    top: 62px;
+    right: 8px;
+    left: 8px;
+    z-index: 80;
+    width: auto;
+    max-width: none;
+    max-height: calc(100vh - 78px);
+  }
+}
+
+@media (max-width: 1180px) {
+  .tb-lint-count {
+    top: -4px;
+    right: -4px;
+    min-width: 15px;
+    height: 15px;
+    font-size: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lint-panel {
+    animation: none;
+  }
+
+  .lint-btn {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .lint-panel,
+  .lint-item,
+  .lint-btn,
+  .lint-confirm-list li {
+    border-color: CanvasText;
+  }
+
+  .tb-lint-count {
+    border: 1px solid CanvasText;
+  }
+}

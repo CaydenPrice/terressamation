@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
+  Archive,
   ArrowRight,
   ArrowUpRight,
   CalendarClock,
+  Check,
   CheckCircle2,
   ChevronRight,
+  Copy,
   ClipboardList,
   FlaskConical,
   History,
@@ -22,11 +25,14 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import type { Execution, ExecutionMode, ExecutionSummary, StepStatus } from '../../shared/types';
+import type { Execution, ExecutionMode, ExecutionSummary, RetentionSettings, StepStatus } from '../../shared/types';
 import { AppShell } from '../components/AppShell';
+import { DataViews } from '../components/DataViews';
 import { Modal } from '../components/Modal';
-import { CopyButton } from '../components/ui';
+import { CopyButton, copyToClipboard } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
+import { BROWSER_EDITION } from '../lib/edition';
+import { runDetailPath, runDetailUrl } from '../lib/runLinks';
 import { formatDateTime, formatDuration, formatRelativeTime, prettyJson, truncate } from '../lib/workflow';
 import { useAppStore } from '../store/appStore';
 
@@ -146,8 +152,16 @@ function DetailSkeleton() {
   );
 }
 
+interface ExecutionsLocationState {
+  filters?: { query?: string; status?: string; mode?: string };
+}
+
 export function Executions() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { runId } = useParams<{ runId?: string }>();
+  const detailId = runId || null;
+  const detailOpen = Boolean(detailId);
 
   const executions = useAppStore((state) => state.executions);
   const executionsLoading = useAppStore((state) => state.executionsLoading);
@@ -155,13 +169,13 @@ export function Executions() {
   const recordExecution = useAppStore((state) => state.recordExecution);
   const toast = useAppStore((state) => state.toast);
 
-  const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [status, setStatus] = useState('all');
-  const [mode, setMode] = useState('all');
+  const incomingFilters = (location.state as ExecutionsLocationState | null)?.filters;
+  const initialQuery = typeof incomingFilters?.query === 'string' ? incomingFilters.query : '';
+  const [query, setQuery] = useState(initialQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery.trim());
+  const [status, setStatus] = useState(typeof incomingFilters?.status === 'string' ? incomingFilters.status : 'all');
+  const [mode, setMode] = useState(typeof incomingFilters?.mode === 'string' ? incomingFilters.mode : 'all');
 
-  const [detailOpen, setDetailOpen] = useState(false);
-  const [detailId, setDetailId] = useState<string | null>(null);
   const [detailNonce, setDetailNonce] = useState(0);
   const [detail, setDetail] = useState<Execution | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -169,6 +183,31 @@ export function Executions() {
   const [selectedKey, setSelectedKey] = useState('final');
   const [detailTab, setDetailTab] = useState<DetailTab>('output');
   const [rerunning, setRerunning] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const copyTimer = useRef<number | null>(null);
+
+  const [retentionOpen, setRetentionOpen] = useState(false);
+  const [retention, setRetention] = useState<RetentionSettings>({ maxRuns: 500, maxAgeDays: null });
+  const [retentionRuns, setRetentionRuns] = useState('500');
+  const [retentionAge, setRetentionAge] = useState('');
+  const [retentionSaving, setRetentionSaving] = useState(false);
+  const [retentionError, setRetentionError] = useState<string | null>(null);
+  const [retentionLoaded, setRetentionLoaded] = useState(false);
+
+  useEffect(
+    () => () => {
+      if (copyTimer.current) window.clearTimeout(copyTimer.current);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    setLinkCopied(false);
+    if (copyTimer.current) {
+      window.clearTimeout(copyTimer.current);
+      copyTimer.current = null;
+    }
+  }, [detailId]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 260);
@@ -190,7 +229,30 @@ export function Executions() {
   }, [filters, loadExecutions]);
 
   useEffect(() => {
-    if (!detailOpen || !detailId) return;
+    let cancelled = false;
+    api
+      .getRetention()
+      .then((saved) => {
+        if (!cancelled) setRetention(saved);
+      })
+      .catch(() => {
+        // Keep the documented defaults if the setting cannot be read; saving will try again.
+      })
+      .finally(() => {
+        if (!cancelled) setRetentionLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!detailId) {
+      setDetail(null);
+      setDetailError(null);
+      setDetailLoading(false);
+      return;
+    }
     let cancelled = false;
     setDetail(null);
     setDetailError(null);
@@ -213,7 +275,7 @@ export function Executions() {
     return () => {
       cancelled = true;
     };
-  }, [detailOpen, detailId, detailNonce]);
+  }, [detailId, detailNonce]);
 
   const hasFilters = Boolean(query.trim() || status !== 'all' || mode !== 'all');
   const hasAppliedFilters = Boolean(debouncedQuery || status !== 'all' || mode !== 'all');
@@ -250,17 +312,34 @@ export function Executions() {
     void loadExecutions(filters);
   };
 
+  const filterState = { filters: { query, status, mode } };
+
   const openDetail = (id: string) => {
-    setDetailId(id);
-    setDetailOpen(true);
+    navigate(runDetailPath(id), { state: filterState });
   };
 
   const closeDetail = () => {
     if (rerunning) return;
-    setDetailOpen(false);
-    setDetailId(null);
-    setDetail(null);
-    setDetailError(null);
+    navigate('/executions', { state: filterState });
+  };
+
+  const copyDetailLink = async () => {
+    if (!detail) return;
+    const url = runDetailUrl(detail.id, {
+      browserEdition: BROWSER_EDITION,
+      origin: typeof window !== 'undefined' ? window.location.origin : '',
+      pathname: typeof window !== 'undefined' ? window.location.pathname : '/',
+      search: typeof window !== 'undefined' ? window.location.search : '',
+    });
+    const ok = await copyToClipboard(url);
+    if (!ok) {
+      toast('Could not copy the run link.', 'error');
+      return;
+    }
+    setLinkCopied(true);
+    toast('Run link copied', 'success');
+    if (copyTimer.current) window.clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => setLinkCopied(false), 1800);
   };
 
   const selectStep = (key: string) => {
@@ -278,7 +357,7 @@ export function Executions() {
         execution.status === 'success' ? 'Workflow ran successfully' : 'Workflow finished with an error',
         execution.status === 'success' ? 'success' : 'error',
       );
-      setDetailId(execution.id);
+      navigate(runDetailPath(execution.id), { replace: true, state: filterState });
       setDetailNonce((value) => value + 1);
       void loadExecutions(filters);
     } catch (err) {
@@ -290,11 +369,69 @@ export function Executions() {
 
   const openWorkflow = () => {
     if (!detail) return;
-    const id = detail.workflowId;
-    setDetailOpen(false);
-    setDetailId(null);
-    navigate(`/workflows/${id}`);
+    navigate(`/workflows/${detail.workflowId}`);
   };
+
+  const openRetention = () => {
+    setRetentionRuns(String(retention.maxRuns));
+    setRetentionAge(retention.maxAgeDays === null ? '' : String(retention.maxAgeDays));
+    setRetentionError(null);
+    setRetentionOpen(true);
+  };
+
+  const closeRetention = () => {
+    if (retentionSaving) return;
+    setRetentionOpen(false);
+    setRetentionError(null);
+  };
+
+  const saveRetention = async () => {
+    if (retentionSaving) return;
+    setRetentionError(null);
+    const maxRuns = Number(retentionRuns);
+    if (!Number.isInteger(maxRuns) || maxRuns < 10 || maxRuns > 5000) {
+      setRetentionError('Keep last must be a whole number between 10 and 5,000.');
+      return;
+    }
+    let maxAgeDays: number | null = null;
+    if (retentionAge !== '') {
+      const parsed = Number(retentionAge);
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 3650) {
+        setRetentionError('Delete runs older than must be a whole number of days between 1 and 3,650, or Forever.');
+        return;
+      }
+      maxAgeDays = parsed;
+    }
+    setRetentionSaving(true);
+    try {
+      const result = await api.updateRetention({ maxRuns, maxAgeDays });
+      setRetention(result.retention);
+      setRetentionOpen(false);
+      toast(
+        result.removed > 0
+          ? `Retention saved. Removed ${result.removed} old run${result.removed === 1 ? '' : 's'}.`
+          : 'Retention saved.',
+        'success',
+      );
+      void loadExecutions(filters);
+      if (result.removed > 0 && detailId) {
+        try {
+          await api.getExecution(detailId);
+          setDetailNonce((value) => value + 1);
+        } catch {
+          navigate('/executions', { replace: true, state: filterState });
+        }
+      }
+    } catch (err) {
+      setRetentionError(errorMessage(err));
+    } finally {
+      setRetentionSaving(false);
+    }
+  };
+
+  const retentionAgeOptions = Array.from(
+    new Set([7, 30, 90, 180, 365, ...(retention.maxAgeDays !== null ? [retention.maxAgeDays] : [])]),
+  ).sort((a, b) => a - b);
 
   const failedStepCount = detail ? detail.steps.filter((step) => step.status === 'error').length : 0;
 
@@ -312,8 +449,17 @@ export function Executions() {
             </h1>
             <p className="page-lede">
               Search every execution, inspect each step’s input and output, and read the full error text.
-              No paywall, no seat limits. History stays on your server.
+              No paywall, no seat limits.{' '}
+              {BROWSER_EDITION
+                ? 'History stays in this browser on this device.'
+                : 'History stays on your server.'}
             </p>
+          </div>
+          <div className="page-head-actions">
+            <button type="button" className="btn btn-outline" onClick={openRetention}>
+              <Archive size={16} aria-hidden="true" />
+              Retention
+            </button>
           </div>
         </header>
 
@@ -391,12 +537,20 @@ export function Executions() {
         </div>
 
         <div className="runs-meta-bar">
-          <p className="results-meta">
-            <strong>{executions.length}</strong>{' '}
-            {hasAppliedFilters
-              ? `run${executions.length === 1 ? '' : 's'} found`
-              : `run${executions.length === 1 ? '' : 's'} in history`}
-          </p>
+          <div className="runs-meta-left">
+            <p className="results-meta">
+              <strong>{executions.length}</strong>{' '}
+              {hasAppliedFilters
+                ? `run${executions.length === 1 ? '' : 's'} found`
+                : `run${executions.length === 1 ? '' : 's'} in history`}
+            </p>
+            {retentionLoaded && (
+              <p className="retention-summary">
+                Keeping the last {retention.maxRuns} run{retention.maxRuns === 1 ? '' : 's'}
+                {retention.maxAgeDays !== null ? ` · deleting runs older than ${retention.maxAgeDays} days` : ''}
+              </p>
+            )}
+          </div>
           {executionsLoading && executions.length > 0 && (
             <span className="refreshing">
               <span className="spinner spinner-sm" aria-hidden="true" />
@@ -485,6 +639,25 @@ export function Executions() {
                 </span>
               </div>
               <div className="run-summary-actions">
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => void copyDetailLink()}
+                  aria-label={linkCopied ? 'Run link copied' : 'Copy link to this run'}
+                  title="Copy a shareable link to this run"
+                >
+                  {linkCopied ? (
+                    <>
+                      <Check size={14} aria-hidden="true" />
+                      <span aria-live="polite">Link copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={14} aria-hidden="true" />
+                      <span>Copy link</span>
+                    </>
+                  )}
+                </button>
                 <button
                   type="button"
                   className="btn btn-outline btn-sm"
@@ -630,10 +803,24 @@ export function Executions() {
                     <p>No console output for this step.</p>
                     <span>Use console.log() inside a Code node to see messages here.</span>
                   </div>
-                ) : (
+                ) : showingLogs ? (
                   <pre className="json-view" tabIndex={0} aria-label={ariaViewLabel}>
-                    {showingLogs ? logsText : prettyJson(displayedJson)}
+                    {logsText}
                   </pre>
+                ) : (
+                  <DataViews
+                    value={displayedJson}
+                    label={ariaViewLabel}
+                    showCopy={false}
+                    maxHeight={336}
+                    emptyText={
+                      selectedStep
+                        ? detailTab === 'input'
+                          ? 'No input items reached this step.'
+                          : 'This step returned no output.'
+                        : 'This run returned no items.'
+                    }
+                  />
                 )}
               </section>
             </div>
@@ -641,6 +828,99 @@ export function Executions() {
             <p className="run-id-line mono">Run ID · {detail.id}</p>
           </div>
         )}
+      </Modal>
+
+      <Modal open={retentionOpen} onClose={closeRetention} eyebrow="Automatic cleanup" title="Run retention" width={520}>
+        <form
+          className="retention-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void saveRetention();
+          }}
+          noValidate
+        >
+          <p className="retention-intro">
+            Keep your run history small. Cleanup runs after each new run and when you save.
+          </p>
+          <div className="field">
+            <label className="label" htmlFor="retention-max-runs">
+              Keep last
+            </label>
+            <div className="retention-input-row">
+              <input
+                id="retention-max-runs"
+                className="input"
+                type="number"
+                min={10}
+                max={5000}
+                step={1}
+                inputMode="numeric"
+                value={retentionRuns}
+                onChange={(event) => setRetentionRuns(event.target.value)}
+                aria-describedby="retention-max-runs-help"
+                data-autofocus="true"
+              />
+              <span className="retention-unit">runs</span>
+            </div>
+            <p className="field-help" id="retention-max-runs-help">
+              Between 10 and 5,000 runs. Oldest runs are removed first.
+            </p>
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="retention-max-age">
+              Delete runs older than
+            </label>
+            <select
+              id="retention-max-age"
+              className="select"
+              value={retentionAge}
+              onChange={(event) => setRetentionAge(event.target.value)}
+              aria-describedby="retention-max-age-help"
+            >
+              <option value="">Forever</option>
+              {retentionAgeOptions.map((days) => (
+                <option key={days} value={String(days)}>
+                  {days} days
+                </option>
+              ))}
+            </select>
+            <p className="field-help" id="retention-max-age-help">
+              Age is counted from when the run started.
+            </p>
+          </div>
+          <div className="modal-note">
+            <Archive size={15} aria-hidden="true" />
+            <span>
+              {BROWSER_EDITION
+                ? 'Saved in this browser on this device. Old runs are removed from local storage.'
+                : 'Saved on this server. Old runs are removed from the data folder.'}
+            </span>
+          </div>
+          {retentionError && (
+            <div className="form-error" role="alert">
+              <AlertTriangle size={16} aria-hidden="true" />
+              <span>{retentionError}</span>
+            </div>
+          )}
+          <div className="modal-actions">
+            <button type="button" className="btn btn-ghost" onClick={closeRetention} disabled={retentionSaving}>
+              Cancel
+            </button>
+            <button type="submit" className="btn btn-primary" disabled={retentionSaving}>
+              {retentionSaving ? (
+                <>
+                  <span className="spinner spinner-sm" aria-hidden="true" />
+                  Saving…
+                </>
+              ) : (
+                <>
+                  <Archive size={16} aria-hidden="true" />
+                  Save retention
+                </>
+              )}
+            </button>
+          </div>
+        </form>
       </Modal>
     </AppShell>
   );

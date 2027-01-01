@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   Braces,
@@ -16,6 +17,7 @@ import type { Variable } from '../../shared/types';
 import { AppShell } from '../components/AppShell';
 import { CopyButton } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
+import { BROWSER_EDITION } from '../lib/edition';
 import { formatRelativeTime } from '../lib/workflow';
 import { useAppStore } from '../store/appStore';
 
@@ -158,9 +160,10 @@ export function Variables() {
         <div className="ws-callout ws-callout--warn" role="note">
           <ShieldAlert size={17} aria-hidden="true" />
           <p>
-            <strong>Variables are for settings, not secrets.</strong> Values are stored as plain text in
-            your Terressamation data folder. Keep API keys, passwords, and tokens in{' '}
-            <a href="/connections">Connections</a>, where they are encrypted.
+            <strong>Variables are for settings, not secrets.</strong> Values are stored as plain text{' '}
+            {BROWSER_EDITION ? 'in this browser on this device.' : 'in your Terressamation data folder.'}{' '}
+            Keep passwords, tokens, and provider keys in <Link to="/connections">Connections</Link>. REST API
+            keys are managed in <Link to="/developers">Developers</Link>.
           </p>
         </div>
 
@@ -236,7 +239,7 @@ export function Variables() {
                       {secretish && (
                         <p className="var-secret-note">
                           <ShieldAlert size={13} aria-hidden="true" />
-                          This name looks like a secret. Move it to Connections.
+                          This name looks like a secret. Move it to Connections (or Developers for REST API keys).
                         </p>
                       )}
                       {confirmId === variable.id && (
@@ -315,7 +318,11 @@ export function Variables() {
               {nameLooksSecret && !formError && (
                 <div className="ws-form-warn" role="note">
                   <ShieldAlert size={15} aria-hidden="true" />
-                  <span>This looks like a secret. Use Connections instead so it stays encrypted.</span>
+                  <span>
+                    {BROWSER_EDITION
+                      ? 'This looks like a secret. Use Connections or Developers instead. In this browser edition, secrets stay only in this browser on this device.'
+                      : 'This looks like a secret. Use Connections instead so it stays encrypted.'}
+                  </span>
                 </div>
               )}
 

@@ -16,6 +16,7 @@ import { getNodeType } from '../../shared/catalog';
 import type { Execution, StepStatus } from '../../shared/types';
 import { formatClock, formatDuration, prettyJson } from '../lib/workflow';
 import { CopyButton, JsonView } from './inspector/JsonView';
+import { DataViews } from '../components/DataViews';
 import type { RunPanelProps } from './types';
 import './inspector.css';
 
@@ -419,8 +420,9 @@ export function RunPanel({
                     emptyText="No logs were written by this step."
                   />
                 ) : (
-                  <JsonView
+                  <DataViews
                     value={activeTab === 'input' ? selectedStep.input ?? [] : selectedStep.output ?? {}}
+                    label={`${selectedStep.nodeName} ${activeTab}`}
                     showCopy={false}
                     maxHeight={225}
                     emptyText={
@@ -428,6 +430,7 @@ export function RunPanel({
                         ? 'No input items reached this step.'
                         : 'This step returned no output.'
                     }
+                    compact
                   />
                 )}
               </>
@@ -442,11 +445,13 @@ export function RunPanel({
                     </span>
                   </div>
                 )}
-                <JsonView
+                <DataViews
                   value={execution.output}
+                  label="Final output"
                   showCopy={false}
                   maxHeight={235}
                   emptyText="This run returned no items."
+                  compact
                 />
               </>
             )}

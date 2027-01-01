@@ -29,25 +29,33 @@ Express 5 server (server/index.ts, server/app.ts)
 
 | Path | Responsibility |
 | --- | --- |
-| `shared/types.ts` | Contracts shared by client, server, engine, and tests: workflows, nodes, executions, credentials, variables, versions, API keys, AI requests |
+| `shared/types.ts` | Contracts shared by client, server, engine, and tests: workflows, nodes, executions, retention settings and defaults, credentials, variables, versions, API key scopes, AI requests |
 | `shared/catalog.ts` | Node definitions, field metadata, defaults, defaults factory, node summaries, search matching |
 | `shared/templates.ts` | Built-in blueprints and instantiation |
-| `shared/schedule.ts` | Schedule config and next-run math |
-| `server/engine.ts` | Item-array DAG runner and node handlers |
+| `shared/schedule.ts` | Schedule config, cron parser (5 or 6 fields, lists/ranges/steps/names), timezone-aware next-run math with DST handling |
+| `shared/lint.ts` | Workflow linter and preflight rules shared by the builder Checks panel |
+| `shared/markdown.ts` | Safe Markdown to HTML and HTML to Markdown conversion used by the Markdown node |
+| `server/engine.ts` | Item-array DAG runner and node handlers, including Stop and Error, GraphQL Request, and Markdown |
 | `server/expression.ts` | `{{ ... }}` expression context and safe expression interpreter (no dynamic code execution) |
 | `shared/outbound-url.ts` | Outbound URL checks shared by server and browser: http/https only, metadata always blocked, private network opt-in, URL redaction |
 | `server/outbound.ts` | Server outbound fetch with DNS checks, redirect re-validation, timeout covering body read, and response size cap |
 | `server/ai.ts` | Demo AI, Ollama, OpenAI-compatible, and AI Horde clients |
-| `server/store.ts` | Persistence, workflow versions, execution history, variables, API key hashes, encrypted credentials |
+| `server/store.ts` | Persistence, workflow versions, execution history and retention pruning, variables, API key hashes with scopes/expiry, encrypted credentials |
 | `server/app.ts` | Routes, validation, webhooks, forms, chat, versioned API, error handler |
 | `server/scheduler.ts` | In-process polling scheduler for Live schedule triggers |
 | `server/index.ts` | Startup, seeding, production static mode, graceful shutdown |
 | `src/lib/n8n.ts` | Terressamation/n8n JSON conversion, export scrubbing, and import limits |
-| `src/builder/*` | Canvas, nodes, library, inspector, top bar, run panel, editor state and undo/redo |
+| `src/lib/workflowDiff.ts`, `src/lib/importPreview.ts` | Pure version-diff logic and import summary preview data |
+| `src/lib/dataView.ts`, `src/components/DataViews.tsx` | Row flattening, schema inference, and accessible JSON / Table / Schema output tabs |
+| `src/lib/runLinks.ts` | Run deep-link URLs and public trigger path helpers |
+| `src/builder/inspector/expressionAssist.ts`, `ExpressionField.tsx` | Suggestion engine and preview wrapper for Inspector text fields; suggestions use built-in roots, workflow variables, and step names, and previews use the safe expression interpreter with sample data |
+| `src/builder/*` | Canvas, multi-select and clipboard, templates drawer, Checks panel, version diff modal, nodes, library, inspector (including expression suggestions and live preview), top bar, run panel, editor state and undo/redo |
 | `src/pages/*` | Studio, Templates, Runs, Connections, Variables, Developers, Guide, public Form/Chat |
-| `tests/*` | Vitest suites for engine, AI, expressions, API, store, scheduler, n8n conversion, template quality, contracts |
+| `public/openapi.yaml` | OpenAPI 3.1 document for the `/api/v1` REST API, copied to the built site at `/openapi.yaml` |
+| `tests/*` | Vitest suites for engine, AI, expressions, API, store, scheduler, n8n conversion, template quality, contracts, lint, version diff, clipboard, data views, CLI |
 | `scripts/self-check.mjs` | Typecheck → tests → production build → production smoke test |
 | `scripts/smoke-api.mjs` | Boots the production server on a temporary data directory and checks real HTTP behavior |
+| `scripts/workflow-cli.ts` | In-memory CLI runner for exported workflows and cases files (`npm run workflow --`) |
 
 ## Data model
 
@@ -55,7 +63,7 @@ A workflow is a named graph:
 
 - **Nodes** have `id`, `type`, `name`, `position`, `config`, optional `notes`, `disabled`, and reliability `settings` (`retryOnFail`, `maxTries`, `retryWaitMs`, `onError`).
 - **Edges** connect a `source` node and `sourceHandle` to a `target` node and `targetHandle`.
-- **Settings** hold `errorMode`, optional `errorWorkflowId`, and optional `timezone`.
+- **Settings** hold `errorMode`, optional `errorWorkflowId`, and optional `timezone` (IANA name applied to daily and cron schedules; blank or invalid falls back to local time, and an explicit empty string clears a saved timezone).
 - **Active** is the Live/draft flag. Only Live workflows are reachable from webhooks, forms, chat, and schedules.
 
 Workflows are saved as complete snapshots. Each save pushes the previous snapshot into the workflow's version history (capped at 30). Restoring saves the current state as a version first, then applies the selected snapshot.
@@ -73,6 +81,8 @@ Every step works on an array of items: `{ json: Record<string, unknown> }[]`. Ha
 7. **Collect output and persist.** Terminal nodes' non-reject outputs become the execution output. The execution is added to history, together with retry input (without headers) and any custom webhook response set by Respond to Webhook.
 
 Each run records per-step input, output, status (`success`, `error`, `skipped`), timing, attempt count, logs from Code nodes, and any error. Logical failures are returned as execution records with `status: "error"`; they do not throw out of the engine.
+
+Stop and Error throws with its rendered message so the run ends as an error; in Continue mode the normal error-field path passes items on. GraphQL Request uses the shared outbound guard, sends `{ query, variables }` as JSON, and returns `{ data, errors, _http }` per item. Markdown converts with the dependency-free `shared/markdown.ts` helpers, escaping raw HTML and dropping unsafe link schemes and script/style blocks.
 
 ### Triggers
 
@@ -92,7 +102,7 @@ A Sub-workflow node resolves another workflow by exact id or name, passes the cu
 
 ## Expressions and Code
 
-Expressions are evaluated by a small, safe interpreter in `server/expression.ts`. It parses a limited expression language and walks the syntax tree against a fixed context: `$json`, `$node`, `$now`, `$today`, `$itemIndex`, `$workflow`, `$execution`, and `$vars`. It supports literals, property and index reads, array and object literals, arithmetic, comparisons, logic, ternary expressions, and a short list of pure helpers such as `String`, `Number`, `Boolean`, and safe string, array, and number methods.
+Expressions are evaluated by a small, safe interpreter in `server/expression.ts`. It parses a limited expression language and walks the syntax tree against a fixed context: `$json`, `$node`, `$now`, `$today`, `$itemIndex`, `$workflow`, `$execution`, and `$vars`. It supports literals, property and index reads, array and object literals, arithmetic, comparisons, logic, ternary expressions, and a short list of pure helpers such as `String`, `Number`, `Boolean`, and safe string, array, and number methods. The Inspector's expression suggestions come from `expressionAssist.ts` (built-in roots, workspace variables, and step names); its **Live preview** calls the same safe interpreter with sample data and never evaluates JavaScript.
 
 The interpreter never compiles or runs dynamic code. It only reads own properties, blocks dangerous names (`constructor`, `__proto__`, `prototype`, `caller`, `callee`, and similar), never calls functions stored in workflow data, and enforces limits on expression length, tokens, syntax nodes, nesting depth, string size, array size, and evaluation steps. Expressions cannot reach `process`, `globalThis`, `fetch`, the DOM, or browser storage. A string that is exactly one `{{ ... }}` expression keeps its raw type; mixed strings are interpolated. Errors include a short form of the expression source.
 
@@ -105,13 +115,14 @@ The Code node compiles user JavaScript with an async function constructor and pa
 | File | Contents |
 | --- | --- |
 | `workflows.json` | Workflow definitions |
-| `executions.json` | Latest 500 full executions |
+| `executions.json` | Full executions, pruned by the retention policy (default: latest 500, no age limit) |
+| `retention.json` | Run retention policy: `maxRuns` (10–5,000, default 500) and `maxAgeDays` (`null` or 1–3,650) |
 | `credentials.json` | Credential metadata plus AES-256-GCM ciphertext, IV, and auth tag |
 | `secret.key` | Generated 32-byte key file (mode 600) when `TERRESSAMATION_ENCRYPTION_KEY` is not set |
 | `schedules.json` | Last scheduler tick timestamp per workflow trigger |
 | `variables.json` | Instance variables (plain values) |
 | `versions.json` | Per-workflow version snapshots (latest 30 each) |
-| `api-keys.json` | API key metadata and SHA-256 hashes; never the raw key |
+| `api-keys.json` | API key metadata (name, scopes, expiry, timestamps) and SHA-256 hashes; never the raw key |
 | `access-key.txt` | Generated studio access key in production (mode `600`) when `TERRESSAMATION_ACCESS_KEY` is not set |
 
 Data files are written with mode `600` and the data directory is created with mode `700`. All records live in memory for fast reads and are persisted on change. The store is process-local: run one Terressamation instance per data directory. Replacing the store with SQLite or Postgres would not change the engine contract.
@@ -122,7 +133,7 @@ Credential values are serialized to JSON and encrypted with AES-256-GCM using a 
 
 ### API keys
 
-`POST /api/api-keys` generates a random key with a `trm_` prefix, returns the raw key once, and stores a SHA-256 hash plus metadata. `/api/v1` middleware hashes the presented key and compares it with stored hashes. Revoking a key removes its record immediately. API keys are workspace-admin level: they can read and change every workflow, and workflow responses include tokens or URLs typed directly into node fields. Use Connections for secrets, and treat API keys as confidential admin credentials. In the browser edition, local API keys only gate the in-browser demo API and are not a security boundary.
+`POST /api/api-keys` generates a random key with a `trm_` prefix, returns the raw key once, and stores a SHA-256 hash plus metadata: name, `scopes` (`read`, `run`, `write`), and optional `expiresAt`. Keys loaded from older data without scopes get all three scopes and no expiry. `/api/v1` middleware hashes the presented key, rejects expired keys with 401 `This API key has expired.`, and checks the route's required scope (GET routes need `read`; workflow run and execution retry need `run`; other mutations need `write`), returning 403 `This API key does not have the "<scope>" scope.` when it is missing. Scope checks run in both the server and browser backends. Revoking a key removes its record immediately. API keys are workspace-admin level within their scopes: they can read or change workflows the key's scopes allow, and workflow responses include tokens or URLs typed directly into node fields. Use Connections for secrets, and treat API keys as confidential admin credentials. In the browser edition, local API keys only gate the in-browser demo API and are not a security boundary.
 
 ## HTTP and UI layers
 
@@ -135,10 +146,17 @@ Credential values are serialized to JSON and encrypted with AES-256-GCM using a 
 - **Editor hook** (`src/builder/useEditor.ts`) owns workflow loading, immutable node/edge edits, drag transactions, undo/redo history, dirty tracking, debounced autosave, and flushing before runs or navigation.
 - **Builder** wires the canvas, library, inspector, top bar, and run panel. Run results come either from the live run API or from the global runs list.
 - **Public pages** (`/forms/:path`, `/chat/:path`) read the same SPA bundle and call the public form/chat APIs. They do not require an API key or the app shell.
+- **Builder tools:** `src/builder/clipboard.ts` and `templateInsert.ts` hold pure copy/paste/duplicate and template insertion helpers; `useEditor.ts` adds bulk `insertNodes` and `deleteNodes` actions with one undo snapshot. `LintPanel.tsx` renders `shared/lint.ts` results, `VersionDiffModal.tsx` renders `src/lib/workflowDiff.ts` output for the `GET /api/workflows/:id/versions/:versionId` endpoint, and `TemplateDrawer.tsx` lists templates for insertion.
+- **Run views and links:** `src/lib/dataView.ts` flattens output items into tables and infers schema trees for `DataViews`, used in the Inspector, run panel, and run detail modal. `src/lib/runLinks.ts` builds `/executions/:runId` paths and browser-edition hash URLs; App routes the deep link to the Executions page, which reads the `:runId` parameter and updates the URL on open/close. Live workflow cards on the Studio page use the same module to link to forms, chat, and the webhook tester.
+- **Import preview and version compare:** `importWorkflowJson` stays pure; `src/lib/importPreview.ts` summarizes source, name, counts, warnings, and Code steps before the import modal creates anything. `ImportWorkflowButton` keeps the 2 MB cap and the explicit Code-step trust button.
+- **CLI:** `scripts/workflow-cli.ts` loads an exported workflow or template, runs the shared engine in memory with Demo AI by default, supports input and expected-output assertions, and can block network access with `--offline`. It never reads or writes the app data folder.
+- **OpenAPI spec:** `public/openapi.yaml` documents the REST v1 routes, auth schemes, scopes, and error responses; Vite copies it to `/openapi.yaml` for both static and server builds, and [API.md](API.md) and the Documentation tab link to it.
+- **Run retention:** `GET /api/retention` and `PUT /api/retention` (studio-authenticated) read and update the policy in both server and browser backends. The server store persists `retention.json`, validates `maxRuns` 10–5,000 and `maxAgeDays` `null` or 1–3,650, prunes on save, on new runs, and on load, and returns `{ retention, removed }` from a save. The browser store keeps the policy inside its local-storage state and prunes the same way. The Runs page **Retention** dialog edits it and refreshes the list after cleanup.
+- **Expression assistant:** `ExpressionField` wraps text and textarea fields in the Inspector. It computes suggestions inside an unclosed `{{ ... }}` (or anywhere with Ctrl/Cmd+Space) from `expressionAssist.ts`, exposes listbox/option ARIA attributes with arrow-key, Enter/Tab, and Escape handling, and shows a polite live preview below the field when `{{` is present. Preview evaluation uses the same safe interpreter and sample context as workflow runs, never JavaScript `eval`.
 
 ## Scheduler
 
-The scheduler polls every 15 seconds (configurable in tests). For each Live schedule trigger it stores the current time on first sight, computes the next run from the schedule config, and fires when that time has passed. State is persisted so restarts do not replay missed runs or fire every schedule at once. Each scheduled run uses the same run/persist path as manual runs, including error workflows.
+The scheduler polls every 15 seconds (configurable in tests). For each Live schedule trigger it stores the current time on first sight, computes the next run from the schedule config, and fires when that time has passed. It passes `workflow.settings?.timezone` to the shared schedule helper, which handles 5- and 6-field cron expressions, local wall-clock daily times, and daylight saving transitions with `Intl.DateTimeFormat` only. An invalid cron expression gets a far-future fallback date instead of running every minute. State is persisted so restarts do not replay missed runs or fire every schedule at once. Each scheduled run uses the same run/persist path as manual runs, including error workflows. The browser scheduler uses the same helper and schedule state in local storage.
 
 ## Security boundaries
 
@@ -147,7 +165,7 @@ The scheduler polls every 15 seconds (configurable in tests). For each Live sche
 | Credentials at rest | AES-256-GCM; key from env or mode-600 file |
 | Credential exposure | Metadata-only API; masked hints; stripped from exports |
 | Export files | Secret-named fields, credential ids, webhook URLs, sensitive URL query/userinfo values, and detectable secrets in custom-node header/query/body templates removed. Free-text fields (code, notes, prompts, arbitrary body text) are exported as written, so review exports before sharing |
-| Public REST API | Hashed API keys via Bearer or `X-API-Key`; `/api/v1` only; keys are admin-level and workflow responses include literal tokens typed into node fields |
+| Public REST API | Hashed API keys via Bearer or `X-API-Key`; `/api/v1` only; scopes (`read`, `run`, `write`) and optional expiry enforced in server and browser backends; expired keys get 401, missing scopes get 403; keys are admin-level within their scopes and workflow responses include literal tokens typed into node fields |
 | Webhooks | Live-only, method check, optional header-token check, CORS enabled |
 | Forms and chat | Live-only, required-field validation, public by design |
 | Public trigger failures | Webhook, form, and chat routes return generic errors plus `executionId`; full errors stay in studio run history |
@@ -155,10 +173,10 @@ The scheduler polls every 15 seconds (configurable in tests). For each Live sche
 | Access-key transport | `Authorization: Bearer` or `X-Terressamation-Key`; the UI keeps it in session storage |
 | Cross-origin writes | `Origin` scheme + host check or `Sec-Fetch-Site` on studio routes; `X-Forwarded-Host` trusted only from a configured proxy; public trigger routes keep open CORS with `OPTIONS` preflight |
 | Request limits | Per-IP in-memory rate limits on API, webhooks, forms, chat, and API v1, using `TERRESSAMATION_TRUST_PROXY` when set; 2 MB studio/v1 body cap and 512 KB public trigger cap; 300 nodes / 600 connections per workflow; imports capped at 200 nodes, 500 edges, depth 64, and file size (2 MB in the app, 5 MB in the parser) |
-| Run history secrets | Sensitive headers and query values (auth, token, key, secret, password, signature, session, cookie, and similar) are redacted before an execution is saved |
+| Run history secrets | Sensitive headers and query values (auth, token, key, secret, password, signature, session, cookie, and similar) are redacted before an execution is saved. Run retention (count and age limits) can shorten how long runs stay stored in both editions; no size-based pruning or archive step exists yet |
 | Browser hardening | `nosniff`, referrer and permissions policies, JSON escaping, `Cache-Control: no-store`; strict CSP on production pages. GitHub Pages cannot send response headers, so the static build adds a frame-bust script and referrer meta as best-effort clickjacking protection |
 | Custom responses | Respond-to-Webhook header names and values are validated; hop-by-hop headers are dropped |
-| API keys | SHA-256 hashes with constant-time comparison; last-use writes throttled; admin-level access |
+| API keys | SHA-256 hashes with constant-time comparison; last-use writes throttled; scoped `read` / `run` / `write` access; optional expiry; legacy keys get full scopes; scope and expiry checks mirror in the browser backend |
 | Expression evaluation | Safe interpreter, no dynamic code, blocked prototype/constructor properties, length/token/depth/size/step limits |
 | Code node | In-process, trusted code only; not a sandbox. In the browser edition it runs in the page with access to origin storage; workflows with Code steps need confirmation before import |
 | Outbound HTTP | http/https only; cloud metadata and link-local always blocked; loopback/private networks blocked unless `TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1`; server checks DNS answers and re-validates every redirect (max 5); timeout covers the whole body; 10 MB response cap; URLs in errors redact credentials and queries; iCloud Calendar limited to `https://*.icloud.com` |
@@ -167,7 +185,7 @@ See [`SECURITY.md`](../SECURITY.md) and [`USAGE.md`](USAGE.md) for security and 
 
 ## Testing strategy
 
-- **Unit and integration tests (Vitest, Supertest):** engine branches, retries, sub-workflows, new nodes, expressions, AI providers with mocked fetch, import/export security, API validation, API v1 auth, studio access key, rate limits, CSRF checks, header redaction, security headers, store persistence, scheduler ticks, catalog contracts, template quality.
+- **Unit and integration tests (Vitest, Supertest):** engine branches, retries, sub-workflows, new nodes (Stop and Error, GraphQL Request, Markdown), expressions and expression suggestions/preview (`tests/expression-ux.test.ts`), AI providers with mocked fetch, import/export security and preview, version diff, import preview, API validation, API v1 auth with scopes and expiry (`tests/api-key-scopes.test.ts`), studio access key, rate limits, CSRF checks, header redaction, security headers, store persistence, run retention (`tests/retention.test.ts`), cron/timezone scheduler ticks (`tests/schedule-cron.test.ts`), workflow linter rules, builder clipboard and template insertion, run links, data views, workflow CLI, local links/timezone clearing, catalog contracts, template quality.
 - **Contract tests:** every node has valid fields, defaults, ports, icon in both icon registries, and a non-empty summary; every template is acyclic, wired, and has a trigger and AI step.
 - **Self-check:** `npm run check` runs typecheck, all tests, a Vite production build, and a smoke test against a freshly booted production server with a temporary data directory.
 - **Manual browser checks:** Chromium preview checks cover the main pages and builder flows. There is no committed cross-browser end-to-end suite yet; see the roadmap.

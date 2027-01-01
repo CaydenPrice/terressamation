@@ -17,6 +17,7 @@ import type {
   WorkflowNode,
 } from '../shared/types';
 import { getNodeType, newId } from '../shared/catalog';
+import { htmlToMarkdown, markdownToHtml } from '../shared/markdown';
 import { completeChat, parseJsonLoose } from './ai';
 import { executeIntegration } from './integrations';
 import { executeCustomNode } from './custom-nodes';
@@ -55,6 +56,10 @@ export interface RunState {
   runDate: Date;
   logs: string[];
   fetchImpl: typeof fetch;
+  /** Absolute timestamp (ms) when this run must stop, if a workflow timeout is set. */
+  deadlineAt?: number;
+  /** Configured workflow timeout in milliseconds. */
+  timeoutMs?: number;
 }
 
 const DEFAULT_FIRST_INPUT = { id: 'main', label: 'Input' };
@@ -85,6 +90,51 @@ function typeName(value: unknown): string {
 
 function sleepReal(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+class WorkflowTimeoutError extends Error {
+  readonly timeoutMs: number;
+
+  constructor(timeoutMs: number) {
+    super(formatWorkflowTimeoutMessage(timeoutMs));
+    this.name = 'WorkflowTimeoutError';
+    this.timeoutMs = timeoutMs;
+  }
+}
+
+function formatWorkflowTimeoutMessage(timeoutMs: number): string {
+  const seconds = Math.max(0, timeoutMs) / 1000;
+  const label = Number.isInteger(seconds) ? String(seconds) : String(Number(seconds.toFixed(3)));
+  return `Workflow timed out after ${label} seconds.`;
+}
+
+function workflowTimeoutLimit(workflow: Workflow): number | undefined {
+  const raw = workflow.settings?.timeoutMs;
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw <= 0) return undefined;
+  return Math.max(1, Math.floor(raw));
+}
+
+function outboundTimeoutFor(
+  state: RunState,
+  requestedMs: number,
+  requestedMessage: string,
+): { timeoutMs: number; timeoutMessage: string } {
+  if (state.deadlineAt === undefined) return { timeoutMs: requestedMs, timeoutMessage: requestedMessage };
+  const remaining = state.deadlineAt - Date.now();
+  if (remaining <= 0) throw new WorkflowTimeoutError(state.timeoutMs ?? 0);
+  if (remaining < requestedMs) {
+    return {
+      timeoutMs: Math.max(1, remaining),
+      timeoutMessage: formatWorkflowTimeoutMessage(state.timeoutMs ?? 0),
+    };
+  }
+  return { timeoutMs: requestedMs, timeoutMessage: requestedMessage };
+}
+
+function rethrowIfWorkflowTimedOut(state: RunState): void {
+  if (state.deadlineAt !== undefined && Date.now() >= state.deadlineAt) {
+    throw new WorkflowTimeoutError(state.timeoutMs ?? 0);
+  }
 }
 
 /* --------------------------- Config helpers --------------------------- */
@@ -1392,11 +1442,14 @@ async function executeHttp(state: RunState): Promise<Item[]> {
     try {
       const init: RequestInit = { method, headers };
       if (requestBody !== undefined) init.body = requestBody;
-      result = await fetchOutboundText(state.fetchImpl, url.toString(), init, {
-        timeoutMs: timeoutSec * 1000,
-        timeoutMessage: `HTTP ${method} ${url.host} timed out after ${timeoutSec}s.`,
-      });
+      const timeout = outboundTimeoutFor(
+        state,
+        timeoutSec * 1000,
+        `HTTP ${method} ${url.host} timed out after ${timeoutSec}s.`,
+      );
+      result = await fetchOutboundText(state.fetchImpl, url.toString(), init, timeout);
     } catch (err) {
+      rethrowIfWorkflowTimedOut(state);
       if (err instanceof OutboundError) {
         if (err.kind === 'timeout' || err.kind === 'blocked') throw new Error(err.message);
         throw new Error(`HTTP ${method} ${url.host} failed: ${err.message}`);
@@ -1429,9 +1482,139 @@ async function executeHttp(state: RunState): Promise<Item[]> {
   return results;
 }
 
+async function executeGraphql(state: RunState): Promise<Item[]> {
+  const results: Item[] = [];
+  const timeoutSec = Math.min(120, Math.max(1, cfgNumber(state, 'timeout', 20)));
+  const credentialId = cfgString(state, 'credentialId', '').trim();
+  const credentialHeaders: Record<string, string> = {};
+  if (credentialId) {
+    const credential = state.options.credentials?.[credentialId];
+    if (!credential) {
+      throw new Error(
+        `Connection not found for "${state.node.name}". Pick a saved connection in the node settings, or add one under Connections.`,
+      );
+    }
+    if (isPlainObject(credential.data.headers)) {
+      for (const [key, value] of Object.entries(credential.data.headers)) {
+        if (key.trim()) credentialHeaders[key.trim()] = String(value);
+      }
+    }
+  }
+  const rawHeaders = normalizeKv(configValue(state, 'headers'));
+  const rawUrl = cfgString(state, 'url', '');
+  const rawQuery = configValue(state, 'query') ?? '';
+  const rawVariables = configValue(state, 'variables') ?? '';
+
+  for (let i = 0; i < state.inputItems.length; i += 1) {
+    const item = state.inputItems[i];
+    const ctx = ctxFor(state, item, i);
+    const urlText = resolveText(rawUrl, ctx).trim();
+    if (!urlText) throw new Error('GraphQL Request needs an endpoint URL.');
+    if (!/^https?:\/\//i.test(urlText)) {
+      throw new Error(`GraphQL endpoint must start with http:// or https:// (got "${redactUrl(urlText)}").`);
+    }
+    let url: URL;
+    try {
+      url = new URL(urlText);
+    } catch {
+      throw new Error(`GraphQL endpoint is not valid: "${redactUrl(urlText)}".`);
+    }
+    const query = resolveText(rawQuery, ctx).trim();
+    if (!query) throw new Error('GraphQL Request needs a query.');
+
+    let variables: Record<string, unknown> | undefined;
+    const variablesText = resolveText(rawVariables, ctx).trim();
+    if (variablesText) {
+      let parsedVariables: unknown;
+      try {
+        parsedVariables = JSON.parse(variablesText);
+      } catch (err) {
+        throw new Error(`GraphQL variables are not valid JSON: ${errorToMessage(err)}`);
+      }
+      if (!isPlainObject(parsedVariables)) throw new Error('GraphQL variables must be a JSON object.');
+      variables = parsedVariables;
+    }
+
+    const headers: Record<string, string> = { ...credentialHeaders };
+    for (const entry of rawHeaders) {
+      const name = entry.name.trim();
+      if (!name) continue;
+      const value = resolveValue(entry.value, ctx);
+      headers[name] = value === undefined || value === null ? '' : stringifyValue(value);
+    }
+    const hasHeader = (name: string) => Object.keys(headers).some((key) => key.toLowerCase() === name.toLowerCase());
+    if (!hasHeader('content-type')) headers['Content-Type'] = 'application/json';
+    if (!hasHeader('accept')) headers.Accept = 'application/json';
+
+    const body: Record<string, unknown> = { query };
+    if (variables !== undefined) body.variables = variables;
+
+    let result: OutboundFetchResult;
+    try {
+      const timeout = outboundTimeoutFor(
+        state,
+        timeoutSec * 1000,
+        `GraphQL ${url.host} timed out after ${timeoutSec}s.`,
+      );
+      result = await fetchOutboundText(
+        state.fetchImpl,
+        url.toString(),
+        { method: 'POST', headers, body: JSON.stringify(body) },
+        timeout,
+      );
+    } catch (err) {
+      rethrowIfWorkflowTimedOut(state);
+      if (err instanceof OutboundError) {
+        if (err.kind === 'timeout' || err.kind === 'blocked') throw new Error(err.message);
+        throw new Error(`GraphQL ${url.host} failed: ${err.message}`);
+      }
+      throw new Error(`GraphQL ${url.host} failed: ${errorToMessage(err)}`);
+    }
+
+    let parsed: unknown = null;
+    if (result.text.trim()) {
+      try {
+        parsed = JSON.parse(result.text);
+      } catch {
+        parsed = null;
+      }
+    }
+    if (!result.ok) {
+      const graphqlErrors =
+        isPlainObject(parsed) && Array.isArray(parsed.errors)
+          ? parsed.errors
+              .map((entry) => (isPlainObject(entry) && typeof entry.message === 'string' ? entry.message : ''))
+              .filter(Boolean)
+              .join('; ')
+          : '';
+      const parsedMessage = isPlainObject(parsed) && typeof parsed.message === 'string' ? parsed.message : '';
+      const detail = graphqlErrors || parsedMessage || clipText(result.text, 240) || result.statusText || 'Request failed';
+      throw new Error(`GraphQL request failed (HTTP ${result.status}): ${detail}`);
+    }
+    if (!isPlainObject(parsed)) {
+      throw new Error(`GraphQL response was not a JSON object (HTTP ${result.status}).`);
+    }
+    const errors = Array.isArray(parsed.errors) ? parsed.errors : [];
+    if (errors.length > 0) {
+      const first = errors[0];
+      const firstMessage = isPlainObject(first) && typeof first.message === 'string' ? first.message : 'Unknown GraphQL error';
+      state.logs.push(`GraphQL returned ${errors.length} error${errors.length === 1 ? '' : 's'}: ${clipText(firstMessage, 200)}`);
+    }
+    results.push({
+      json: {
+        data: parsed.data === undefined ? null : parsed.data,
+        errors,
+        _http: { statusCode: result.status },
+      },
+    });
+  }
+  return results;
+}
+
 async function postJson(state: RunState, url: string, body: unknown, label: string): Promise<void> {
   let result: OutboundFetchResult;
   try {
+    const timeout = outboundTimeoutFor(state, 30_000, `${label} timed out after 30s.`);
     result = await fetchOutboundText(
       state.fetchImpl,
       url,
@@ -1440,9 +1623,10 @@ async function postJson(state: RunState, url: string, body: unknown, label: stri
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       },
-      { timeoutMs: 30_000, timeoutMessage: `${label} timed out after 30s.` },
+      timeout,
     );
   } catch (err) {
+    rethrowIfWorkflowTimedOut(state);
     if (err instanceof OutboundError) {
       if (err.kind === 'timeout' || err.kind === 'blocked') throw new Error(err.message);
       throw new Error(`${label} request failed: ${err.message}`);
@@ -1854,6 +2038,39 @@ async function executeNode(state: RunState): Promise<ItemsByHandle> {
     case 'core.code':
       return { main: await executeCode(state) };
 
+    case 'core.graphql':
+      return { main: await executeGraphql(state) };
+
+    case 'core.markdown': {
+      const mode = cfgString(state, 'mode', 'markdownToHtml');
+      if (mode !== 'markdownToHtml' && mode !== 'htmlToMarkdown') {
+        throw new Error(`Unknown Markdown mode "${mode}". Use markdownToHtml or htmlToMarkdown.`);
+      }
+      const rawText = configValue(state, 'text') ?? '';
+      const outputKey = outField(state, 'output');
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const text = resolveText(rawText, ctxFor(state, item, i));
+        const converted = mode === 'markdownToHtml' ? markdownToHtml(text) : htmlToMarkdown(text);
+        output.push({
+          json: {
+            ...item.json,
+            [outputKey]: converted,
+            format: mode === 'markdownToHtml' ? 'html' : 'markdown',
+          },
+        });
+      }
+      return { main: output };
+    }
+
+    case 'core.stopError': {
+      const raw = configValue(state, 'message');
+      const item = inputItems[0] ?? { json: {} };
+      const rendered = raw === undefined || raw === null ? '' : resolveText(raw, ctxFor(state, item, 0)).trim();
+      throw new Error(rendered || 'Workflow stopped by Stop and Error node.');
+    }
+
     case 'core.merge': {
       const input1 = inputByHandle.input1 ?? [];
       const input2 = inputByHandle.input2 ?? [];
@@ -2151,8 +2368,19 @@ async function executeNode(state: RunState): Promise<ItemsByHandle> {
       if (child.id === state.workflow.id) throw new Error('A workflow cannot call itself as a sub-workflow.');
       const waitForResult = cfgBool(state, 'waitForResult', true);
       const output: Item[] = [];
+      const parentRemaining =
+        state.deadlineAt !== undefined ? Math.max(1, state.deadlineAt - Date.now()) : undefined;
+      const childLimit = child.settings?.timeoutMs;
+      const childForRun: Workflow =
+        parentRemaining !== undefined &&
+        (typeof childLimit !== 'number' || !Number.isFinite(childLimit) || childLimit <= 0 || parentRemaining < childLimit)
+          ? {
+              ...child,
+              settings: { ...(child.settings ?? {}), timeoutMs: parentRemaining },
+            }
+          : child;
       for (const item of inputItems) {
-        const childRun = await runWorkflow(child, {
+        const childRun = await runWorkflow(childForRun, {
           mode: 'test',
           triggerData: item.json,
           credentials: state.options.credentials,
@@ -2400,6 +2628,49 @@ export async function runWorkflow(workflow: Workflow, options: RunOptions = {}):
   const executionId = newId('exec');
   // Wrap the global fetch so browsers keep `this` bound to the global object.
   const fetchImpl: typeof fetch = options.fetchImpl ?? ((input, init) => fetch(input, init));
+  const timeoutMs = workflowTimeoutLimit(workflow);
+  const deadlineAt = timeoutMs !== undefined ? startedMs + timeoutMs : undefined;
+  const timeoutMessage = timeoutMs !== undefined ? formatWorkflowTimeoutMessage(timeoutMs) : undefined;
+  const makeTimeoutError = () => new WorkflowTimeoutError(timeoutMs ?? 0);
+  const deadlinePassed = () => deadlineAt !== undefined && Date.now() >= deadlineAt;
+  const raceDeadline = <T,>(promise: Promise<T>): Promise<T> => {
+    if (deadlineAt === undefined) return promise;
+    const remaining = deadlineAt - Date.now();
+    if (remaining <= 0) {
+      promise.catch(() => undefined);
+      return Promise.reject(makeTimeoutError());
+    }
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => reject(makeTimeoutError()), remaining);
+      promise.then(
+        (value) => {
+          clearTimeout(timer);
+          resolve(value);
+        },
+        (err) => {
+          clearTimeout(timer);
+          reject(err);
+        },
+      );
+    });
+  };
+  const sleepUntilDeadline = async (ms: number): Promise<void> => {
+    const sleepFn = options.sleep;
+    if (deadlineAt === undefined) {
+      await (sleepFn ?? sleepReal)(ms);
+      return;
+    }
+    const remaining = deadlineAt - Date.now();
+    if (remaining <= 0) throw makeTimeoutError();
+    const waitMs = Math.max(0, Math.min(ms, remaining));
+    if (sleepFn) {
+      await raceDeadline(Promise.resolve(sleepFn(waitMs)));
+    } else {
+      await sleepReal(waitMs);
+    }
+    if (deadlinePassed() || waitMs >= remaining) throw makeTimeoutError();
+  };
+  const runOptions: RunOptions = deadlineAt === undefined ? options : { ...options, sleep: sleepUntilDeadline };
   const steps: StepRun[] = [];
   let triggerNodeId: string | undefined;
   let terminalOutput: Item[] = [];
@@ -2487,6 +2758,11 @@ export async function runWorkflow(workflow: Workflow, options: RunOptions = {}):
     };
 
     while (queue.length > 0 && !aborted) {
+      if (deadlinePassed()) {
+        aborted = true;
+        abortError = timeoutMessage ?? 'Workflow timed out.';
+        break;
+      }
       const nodeId = queue.shift() as string;
       const node = nodeMap.get(nodeId);
       if (!node) continue;
@@ -2537,12 +2813,14 @@ export async function runWorkflow(workflow: Workflow, options: RunOptions = {}):
         config: isPlainObject(node.config) ? node.config : {},
         inputItems: stepInput,
         inputByHandle,
-        options,
+        options: runOptions,
         namedOutputs,
         executionMeta,
         runDate,
         logs: [],
         fetchImpl,
+        deadlineAt,
+        timeoutMs,
       };
 
       const nodeSettings = node.settings ?? {};
@@ -2558,20 +2836,61 @@ export async function runWorkflow(workflow: Workflow, options: RunOptions = {}):
       let outputs: ItemsByHandle | null = null;
       let lastError: unknown;
 
+      let timedOut = false;
+      const timeoutFailure = () => {
+        timedOut = true;
+        lastError = makeTimeoutError();
+      };
       while (attempts < maxTries) {
+        if (deadlinePassed()) {
+          timeoutFailure();
+          break;
+        }
         attempts += 1;
         try {
-          outputs = await executeNode(state);
+          outputs = await raceDeadline(executeNode(state));
           lastError = undefined;
           break;
         } catch (err) {
           lastError = err;
+          if (err instanceof WorkflowTimeoutError || deadlinePassed()) {
+            timeoutFailure();
+            break;
+          }
           if (attempts < maxTries) {
             // Fresh logs for the next try so messages are not repeated.
             state.logs = [];
-            if (retryWaitMs > 0) await (options.sleep ?? sleepReal)(retryWaitMs);
+            if (retryWaitMs > 0) {
+              try {
+                await sleepUntilDeadline(retryWaitMs);
+              } catch (waitErr) {
+                if (waitErr instanceof WorkflowTimeoutError || deadlinePassed()) {
+                  timeoutFailure();
+                  break;
+                }
+                throw waitErr;
+              }
+            }
           }
         }
+      }
+      if (!timedOut && outputs && deadlinePassed()) {
+        outputs = null;
+        timeoutFailure();
+      }
+
+      if (timedOut) {
+        if (attempts > 0) {
+          const step = makeStep(node, 'error', startedStepMs, stepInput, {}, {
+            error: timeoutMessage ?? errorToMessage(lastError),
+            logs: state.logs,
+            attempts,
+          });
+          steps.push(step);
+        }
+        aborted = true;
+        abortError = timeoutMessage ?? errorToMessage(lastError);
+        break;
       }
 
       if (outputs) {

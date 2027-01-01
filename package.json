@@ -1,6 +1,6 @@
 {
   "name": "terressamation",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "homepage": "https://caydenwolfe.github.io/terressamation/",
   "repository": {
     "type": "git",
@@ -21,6 +21,7 @@
     "start": "tsx server/index.ts --prod",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "workflow": "tsx scripts/workflow-cli.ts",
     "check": "node scripts/self-check.mjs"
   },
   "dependencies": {

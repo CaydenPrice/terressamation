@@ -54,7 +54,7 @@ export function startScheduler(store: Store, options: SchedulerOptions = {}): Sc
             changed = true;
             continue;
           }
-          const next = getNextScheduleRun(node.config as ScheduleConfig, last);
+          const next = getNextScheduleRun(node.config as ScheduleConfig, last, workflow.settings?.timezone);
           if (next.getTime() > current.getTime()) continue;
 
           state[key] = current.toISOString();

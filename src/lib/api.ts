@@ -1,6 +1,7 @@
 import type {
   ApiKeyCreated,
   ApiKeyMeta,
+  ApiKeyScope,
   CredentialData,
   CredentialMeta,
   CredentialType,
@@ -8,10 +9,12 @@ import type {
   Execution,
   ExecutionSummary,
   FormFieldDef,
+  RetentionSettings,
   Variable,
   Workflow,
   WorkflowFolder,
   WorkflowInput,
+  WorkflowVersion,
   WorkflowVersionSummary,
 } from '../../shared/types';
 import { BROWSER_EDITION } from './edition';
@@ -253,6 +256,13 @@ export const api = {
     return res.versions;
   },
 
+  async getVersion(id: string, versionId: string): Promise<WorkflowVersion> {
+    const res = await request<{ version: WorkflowVersion }>(
+      `/api/workflows/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}`,
+    );
+    return res.version;
+  },
+
   async restoreVersion(id: string, versionId: string): Promise<Workflow> {
     const res = await request<{ workflow: Workflow }>(
       `/api/workflows/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}/restore`,
@@ -342,6 +352,20 @@ export const api = {
     return res.execution;
   },
 
+  async getRetention(): Promise<RetentionSettings> {
+    const res = await request<{ retention: RetentionSettings }>('/api/retention');
+    return res.retention;
+  },
+
+  async updateRetention(
+    patch: Partial<RetentionSettings>,
+  ): Promise<{ retention: RetentionSettings; removed: number }> {
+    return request<{ retention: RetentionSettings; removed: number }>('/api/retention', {
+      method: 'PUT',
+      ...jsonBody(patch),
+    });
+  },
+
   async listCredentials(): Promise<CredentialMeta[]> {
     const res = await request<{ credentials: CredentialMeta[] }>('/api/credentials');
     return res.credentials;
@@ -397,8 +421,14 @@ export const api = {
     return res.keys;
   },
 
-  async createApiKey(name: string): Promise<ApiKeyCreated> {
-    return request<ApiKeyCreated>('/api/api-keys', { method: 'POST', ...jsonBody({ name }) });
+  async createApiKey(
+    name: string,
+    options: { scopes?: ApiKeyScope[]; expiresInDays?: number | null } = {},
+  ): Promise<ApiKeyCreated> {
+    const payload: Record<string, unknown> = { name };
+    if (options.scopes !== undefined) payload.scopes = options.scopes;
+    if (options.expiresInDays !== undefined) payload.expiresInDays = options.expiresInDays;
+    return request<ApiKeyCreated>('/api/api-keys', { method: 'POST', ...jsonBody(payload) });
   },
 
   async deleteApiKey(id: string): Promise<void> {

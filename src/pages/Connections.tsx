@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AlertCircle,
+  ArrowRight,
   Check,
   CheckCircle2,
   Cpu,
@@ -500,15 +502,18 @@ export function Connections() {
               <p>
                 {BROWSER_EDITION ? (
                   <>
-                    <strong>Private by default.</strong> Saved connections stay in this browser's local
-                    storage. They are never uploaded to GitHub or any server, never encrypted with a server
-                    key, and never written into downloaded workflows. Use test or limited keys on a shared
-                    computer.
+                    <strong>Local to this browser.</strong> Saved connections and REST API keys stay in this
+                    browser on this device. Other browsers and devices cannot see them. Anyone who uses this
+                    browser profile on this device can open them, so use test or limited keys on a shared
+                    computer and clear this site's browser data to remove them. They are never uploaded to
+                    GitHub or any server, never encrypted with a server key, and never written into
+                    downloaded workflows.
                   </>
                 ) : (
                   <>
                     <strong>Private by default.</strong> Secrets are encrypted with AES-256-GCM before they touch
-                    disk. They stay on this server and are never written into exported workflows.
+                    disk. They stay on this server and are never written into exported workflows. Only people
+                    who can unlock this server can open them.
                   </>
                 )}
               </p>
@@ -516,6 +521,25 @@ export function Connections() {
           </section>
 
           <aside className="connections-side" aria-label="How free AI works">
+            <div className="card conn-keys-card">
+              <p className="eyebrow">
+                <KeyRound size={14} aria-hidden="true" />
+                REST API keys
+              </p>
+              <h2 className="conn-keys-title">
+                API keys, <em>kept separate.</em>
+              </h2>
+              <p className="conn-keys-lede">
+                {BROWSER_EDITION
+                  ? 'REST API keys are managed in Developers. They stay in this browser on this device, so other browsers and devices cannot see or use them.'
+                  : 'REST API keys are managed in Developers. They stay on this server, and each key can be limited by scope and expiry.'}
+              </p>
+              <Link to="/developers" className="btn btn-outline btn-sm">
+                Open Developers
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
+
             <div className="card free-ai-card">
               <div className="free-ai-glow" aria-hidden="true" />
               <p className="eyebrow">

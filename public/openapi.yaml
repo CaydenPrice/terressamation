@@ -1,0 +1,1406 @@
+openapi: 3.1.0
+info:
+  title: Terressamation API
+  version: 1.9.0
+  summary: REST API v1 for Terressamation workflows, runs, templates, and nodes.
+  description: |
+    Terressamation is a free, self-hosted AI automation studio. This document
+    describes the public REST API v1 (`/api/v1`). Studio and admin routes
+    under `/api` (such as `/api/workflows`, `/api/credentials`, and
+    `/api/api-keys`) are not covered here and may change without notice.
+
+    ## Authentication
+
+    Create an API key on the **Developers** page in Terressamation, or with
+    the Studio API (`POST /api/api-keys` using the studio access key). Keys
+    start with `trm_` and are shown once. Send the key with every request in
+    either header:
+
+    - `Authorization: Bearer trm_...`
+    - `X-API-Key: trm_...`
+
+    Each key has one or more scopes: `read`, `run`, and `write`. Existing keys
+    created before scopes were added keep all three scopes. Keys can also have
+    an optional expiry time.
+
+    - `read` is required for every `GET` endpoint.
+    - `run` is required for `POST /api/v1/workflows/{id}/run` and
+      `POST /api/v1/executions/{id}/retry`.
+    - `write` is required for creating, updating, deleting, activating, and
+      deactivating workflows.
+
+    A missing or invalid key returns `401` with
+    `{"error":"Missing or invalid API key. Create a key under Developers."}`.
+    An expired key returns `401` with `{"error":"This API key has expired."}`.
+    A key without the required scope returns `403` with
+    `{"error":"This API key does not have the \"<scope>\" scope."}`.
+
+    Treat API keys as confidential. Anyone with a key can read workflows and
+    run history within its scopes. Workflow responses include node configs as
+    saved, including tokens, URLs, and body text typed directly into nodes, so
+    keep secrets in saved Connections and use narrow scopes with short expiry.
+    Do not use production keys in the browser edition: in the browser edition,
+    keys and API data stay in that browser's local storage (keys are stored as
+    SHA-256 hashes) and the local API only serves the in-page demo and the
+    **Try it locally** console.
+
+    ## Behavior and limits
+
+    - Requests and responses are JSON. Send `Content-Type: application/json`
+      when a request has a body.
+    - Request bodies are capped at 2 MB. Workflows are limited to 300 nodes
+      and 600 connections.
+    - Runs execute synchronously: a run request returns when the workflow
+      finishes or fails. A failed workflow run still returns `200` with
+      `execution.status` set to `error`; an invalid request returns `400`.
+    - API v1 is rate limited to 300 requests per minute per client IP
+      (in-memory, reset on restart). Over the limit returns `429` with a
+      `Retry-After` header. Behind a reverse proxy, set
+      `TERRESSAMATION_TRUST_PROXY` so limits use real client IPs.
+    - API responses send `Cache-Control: no-store`.
+    - Errors are JSON objects with an `error` string.
+    - API v1 is versioned by path; breaking changes would use `/api/v2`.
+  externalDocs:
+    description: REST API reference guide
+    url: https://github.com/caydenwolfe/terressamation/blob/main/docs/API.md
+servers:
+  - url: http://localhost:3000
+    description: |
+      Self-hosted server edition (`npm start`, default `PORT` 3000). In
+      development the UI runs on port 3000 and proxies `/api` to the API on
+      port 3001; point this server URL at the API base you call.
+tags:
+  - name: API
+    description: API index and discovery.
+  - name: Workflows
+    description: Create, read, update, delete, publish, and run workflows.
+  - name: Executions
+    description: Read run history and retry earlier runs.
+  - name: Catalog
+    description: Built-in workflow templates and node type definitions.
+security:
+  - bearerAuth: []
+  - apiKeyAuth: []
+paths:
+  /api/v1:
+    get:
+      operationId: getApiIndex
+      tags:
+        - API
+      summary: API index
+      description: |
+        Returns the API name, version, and endpoint list. Required scope:
+        `read`.
+      responses:
+        '200':
+          description: API metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiIndex'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/v1/workflows:
+    get:
+      operationId: listWorkflows
+      tags:
+        - Workflows
+      summary: List workflows
+      description: |
+        Lists every workflow in the workspace, including drafts. Node configs
+        are returned as saved. Required scope: `read`.
+      responses:
+        '200':
+          description: All workflows.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowListEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    post:
+      operationId: createWorkflow
+      tags:
+        - Workflows
+      summary: Create a workflow
+      description: |
+        Creates a workflow in three ways:
+
+        - Blank workflow: send no body, or only `name` and `description`.
+        - From a template: send `templateId`.
+        - From a workflow object: send `workflow` with nodes and edges.
+
+        Imported and template workflows are always created as drafts
+        (`active: false`). Server-controlled fields (`id`, `createdAt`, and
+        `updatedAt`) are generated by the server. Required scope: `write`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWorkflowRequest'
+            examples:
+              blank:
+                summary: Blank workflow
+                value:
+                  name: My workflow
+                  description: Created by script
+              fromTemplate:
+                summary: Create from a template
+                value:
+                  templateId: support-triage
+                  name: Support copy
+              fromWorkflow:
+                summary: Create from a workflow object
+                value:
+                  name: Echo
+                  workflow:
+                    name: Echo
+                    description: Echoes a message
+                    nodes:
+                      - id: start
+                        type: trigger.manual
+                        name: Start
+                        position:
+                          x: 0
+                          y: 0
+                        config:
+                          samplePayload: '{"message":"Hello"}'
+                    edges: []
+      responses:
+        '201':
+          description: Workflow created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/v1/workflows/{id}:
+    parameters:
+      - $ref: '#/components/parameters/WorkflowId'
+    get:
+      operationId: getWorkflow
+      tags:
+        - Workflows
+      summary: Get a workflow
+      description: |
+        Returns one workflow with its nodes, edges, tags, and settings. Node
+        configs are returned as saved. Required scope: `read`.
+      responses:
+        '200':
+          description: The workflow.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    put:
+      operationId: updateWorkflow
+      tags:
+        - Workflows
+      summary: Update a workflow
+      description: |
+        Updates any of `name`, `description`, `nodes`, `edges`, `active`,
+        `tags`, `settings`, and `folderId`. Unknown fields are ignored. Nodes
+        need a `type`; edges need `source` and `target`. Each save records the
+        previous state in version history. Required scope: `write`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateWorkflowRequest'
+            example:
+              description: Updated by script
+      responses:
+        '200':
+          description: Workflow updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    delete:
+      operationId: deleteWorkflow
+      tags:
+        - Workflows
+      summary: Delete a workflow
+      description: |
+        Deletes the workflow, its version history, and its executions. Required
+        scope: `write`.
+      responses:
+        '200':
+          description: Workflow deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OkResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/v1/workflows/{id}/activate:
+    parameters:
+      - $ref: '#/components/parameters/WorkflowId'
+    post:
+      operationId: activateWorkflow
+      tags:
+        - Workflows
+      summary: Activate a workflow (publish)
+      description: |
+        Makes the workflow Live. Public webhooks, forms, chat pages, and
+        schedules accept traffic while the server runs; manual and API runs
+        were already available. Required scope: `write`.
+      responses:
+        '200':
+          description: Workflow is Live.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/v1/workflows/{id}/deactivate:
+    parameters:
+      - $ref: '#/components/parameters/WorkflowId'
+    post:
+      operationId: deactivateWorkflow
+      tags:
+        - Workflows
+      summary: Deactivate a workflow (draft)
+      description: |
+        Moves the workflow to draft and pauses public triggers. Manual and API
+        runs still work. Required scope: `write`.
+      responses:
+        '200':
+          description: Workflow is a draft.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/v1/workflows/{id}/run:
+    parameters:
+      - $ref: '#/components/parameters/WorkflowId'
+    post:
+      operationId: runWorkflow
+      tags:
+        - Workflows
+      summary: Run a workflow
+      description: |
+        Runs the workflow synchronously in `manual` mode. Send optional
+        `triggerData` as the input for the run. A workflow failure returns
+        `200` with `execution.status: "error"` and `execution.error`; an
+        invalid request returns `400`. Required scope: `run`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunWorkflowRequest'
+            example:
+              triggerData:
+                message: Hello from the API
+      responses:
+        '200':
+          description: Run finished (check `execution.status`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecutionEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/v1/executions:
+    get:
+      operationId: listExecutions
+      tags:
+        - Executions
+      summary: List execution summaries
+      description: |
+        Lists saved runs newest first, without step payloads. Supports
+        filtering by status, mode, workflow, and text search. Required scope:
+        `read`.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filter by run status.
+          schema:
+            type: string
+            enum:
+              - success
+              - error
+        - name: mode
+          in: query
+          required: false
+          description: Filter by trigger mode. Other values are ignored.
+          schema:
+            $ref: '#/components/schemas/ExecutionMode'
+        - name: workflowId
+          in: query
+          required: false
+          description: Only runs of this workflow.
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          description: |
+            Search text matched against workflow name, errors, steps, inputs,
+            and outputs. Truncated to 200 characters.
+          schema:
+            type: string
+            maxLength: 200
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of summaries. Clamped to 1-200.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: Execution summaries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecutionListEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/v1/executions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ExecutionId'
+    get:
+      operationId: getExecution
+      tags:
+        - Executions
+      summary: Get an execution
+      description: |
+        Returns one run with every step, input, output, logs, and error text.
+        Run data can contain sensitive business data. Required scope: `read`.
+      responses:
+        '200':
+          description: The execution.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecutionEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/v1/executions/{id}/retry:
+    parameters:
+      - $ref: '#/components/parameters/ExecutionId'
+    post:
+      operationId: retryExecution
+      tags:
+        - Executions
+      summary: Retry an execution
+      description: |
+        Runs the same workflow again with the saved trigger input from the
+        original execution. Saved input never includes request headers. The
+        new execution includes `retriedFrom` set to the original execution id.
+        If the original workflow was deleted, the route returns `404`.
+        Required scope: `run`.
+      responses:
+        '200':
+          description: The new execution.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecutionEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/v1/templates:
+    get:
+      operationId: listTemplates
+      tags:
+        - Catalog
+      summary: List templates
+      description: |
+        Lists built-in workflow templates with metadata and graph blueprints.
+        Required scope: `read`.
+      responses:
+        '200':
+          description: Built-in templates.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateListEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/v1/nodes:
+    get:
+      operationId: listNodes
+      tags:
+        - Catalog
+      summary: List node definitions
+      description: |
+        Returns the node catalog: type, label, category, description, inputs,
+        outputs, fields, defaults, and aliases. Required scope: `read`.
+      responses:
+        '200':
+          description: Built-in and integration node definitions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NodeTypeListEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: trm_ API key
+      description: |
+        Terressamation API key sent as `Authorization: Bearer trm_...`. Keys are
+        created on the Developers page or with `POST /api/api-keys`.
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: |
+        Terressamation API key sent in the `X-API-Key` header. Used only when
+        no `Authorization: Bearer` header is supplied.
+
+  parameters:
+    WorkflowId:
+      name: id
+      in: path
+      required: true
+      description: Workflow id, such as `wf_abc123`.
+      schema:
+        type: string
+    ExecutionId:
+      name: id
+      in: path
+      required: true
+      description: Execution id, such as `exec_abc123`.
+      schema:
+        type: string
+
+  responses:
+    BadRequest:
+      description: Invalid input or malformed JSON body.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: Workflow name must be text.
+    Unauthorized:
+      description: |
+        Missing, invalid, or expired API key. An expired key uses the message
+        `This API key has expired.`
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            missing:
+              summary: Missing or invalid key
+              value:
+                error: Missing or invalid API key. Create a key under Developers.
+            expired:
+              summary: Expired key
+              value:
+                error: This API key has expired.
+    Forbidden:
+      description: |
+        The API key does not have the scope required by this operation. One of
+        `read`, `run`, or `write` is required.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: 'This API key does not have the "write" scope.'
+    NotFound:
+      description: The requested workflow, execution, or related workflow was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            workflow:
+              value:
+                error: Workflow not found.
+            execution:
+              value:
+                error: Execution not found.
+            workflowDeleted:
+              value:
+                error: The workflow for this run no longer exists.
+    PayloadTooLarge:
+      description: The request body is larger than 2 MB.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: Request body is too large (2 MB max).
+    RateLimited:
+      description: Too many API v1 requests (300 per minute per client IP).
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: Too many requests. Try again later.
+
+  schemas:
+    ErrorResponse:
+      type: object
+      description: Error details returned by every failed request.
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Human-readable error message.
+      additionalProperties: false
+
+    OkResponse:
+      type: object
+      description: Generic success response for deletions.
+      required:
+        - ok
+      properties:
+        ok:
+          type: boolean
+          const: true
+
+    ApiIndex:
+      type: object
+      description: API metadata and endpoint list.
+      required:
+        - name
+        - version
+        - endpoints
+      properties:
+        name:
+          type: string
+          example: Terressamation API
+        version:
+          type: string
+          description: API path version.
+          example: v1
+        endpoints:
+          type: array
+          description: Human-readable list of v1 method and path pairs.
+          items:
+            type: string
+          example:
+            - GET /api/v1/workflows
+            - POST /api/v1/workflows
+
+    Position:
+      type: object
+      description: Node position on the builder canvas.
+      required:
+        - x
+        - y
+      properties:
+        x:
+          type: number
+        y:
+          type: number
+
+    NodeSettings:
+      type: object
+      description: Reliability controls for one workflow step.
+      properties:
+        retryOnFail:
+          type: boolean
+        maxTries:
+          type: integer
+          minimum: 1
+          maximum: 10
+        retryWaitMs:
+          type: integer
+          minimum: 0
+        onError:
+          type: string
+          enum:
+            - stop
+            - continue
+
+    WorkflowNodeInput:
+      type: object
+      description: A step in an imported workflow object. Only `type` is required.
+      required:
+        - type
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          description: Node type from the catalog, such as `trigger.manual` or `core.http`.
+        name:
+          type: string
+        position:
+          $ref: '#/components/schemas/Position'
+        config:
+          type: object
+          description: Node settings as saved. Values can include expressions and secrets.
+          additionalProperties: true
+        notes:
+          type: string
+        disabled:
+          type: boolean
+        settings:
+          $ref: '#/components/schemas/NodeSettings'
+        customDef:
+          type: object
+          description: Embedded definition for a custom API node (`custom.<id>`).
+          additionalProperties: true
+
+    WorkflowNode:
+      type: object
+      description: A saved workflow step.
+      required:
+        - id
+        - type
+        - name
+        - position
+        - config
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          description: Node type from the catalog, such as `trigger.manual` or `core.http`.
+        name:
+          type: string
+        position:
+          $ref: '#/components/schemas/Position'
+        config:
+          type: object
+          description: Node settings as saved. Values can include expressions and secrets.
+          additionalProperties: true
+        notes:
+          type: string
+        disabled:
+          type: boolean
+        settings:
+          $ref: '#/components/schemas/NodeSettings'
+        customDef:
+          type: object
+          description: Embedded definition for a custom API node (`custom.<id>`).
+          additionalProperties: true
+
+    WorkflowEdge:
+      type: object
+      description: A connection between two node handles.
+      required:
+        - id
+        - source
+        - target
+      properties:
+        id:
+          type: string
+        source:
+          type: string
+          description: Source node id.
+        sourceHandle:
+          type: [string, 'null']
+          description: Output handle on the source node, such as `main` or `true`.
+        target:
+          type: string
+          description: Target node id.
+        targetHandle:
+          type: [string, 'null']
+          description: Input handle on the target node, usually `main`.
+
+    WorkflowSettings:
+      type: object
+      description: Workflow-level settings.
+      properties:
+        timezone:
+          type: string
+          description: |
+            IANA timezone name, such as `America/New_York` or `UTC`, used for
+            daily and cron schedule triggers. Leave blank to use the server or
+            browser local timezone.
+          examples:
+            - UTC
+            - America/New_York
+        errorMode:
+          type: string
+          description: Stop on the first failing step, or continue with an `error` field on items.
+          enum:
+            - stop
+            - continue
+          default: stop
+        errorWorkflowId:
+          type: string
+          description: Workflow id to run when this workflow fails.
+        timeoutMs:
+          type: integer
+          minimum: 1000
+          maximum: 600000
+          description: |
+            Optional timeout for the whole workflow, in milliseconds from 1,000
+            to 600,000 (1 to 600 seconds). When the deadline passes, the run
+            stops with status `error` and a timeout message. Omit for no limit.
+
+    WorkflowImport:
+      type: object
+      description: Workflow object accepted inside `CreateWorkflowRequest.workflow`.
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 600
+        nodes:
+          type: array
+          maxItems: 300
+          items:
+            $ref: '#/components/schemas/WorkflowNodeInput'
+        edges:
+          type: array
+          maxItems: 600
+          items:
+            $ref: '#/components/schemas/WorkflowEdge'
+        active:
+          type: boolean
+          description: Ignored on create. Imported workflows are always drafts.
+        tags:
+          type: array
+          items:
+            type: string
+        settings:
+          $ref: '#/components/schemas/WorkflowSettings'
+        folderId:
+          type: [string, 'null']
+
+    Workflow:
+      type: object
+      description: |
+        A saved Terressamation workflow. Node configs are returned as saved,
+        including any tokens, URLs, or body text typed into node fields.
+      required:
+        - id
+        - name
+        - description
+        - nodes
+        - edges
+        - active
+        - tags
+        - settings
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          example: wf_abc123
+        name:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 600
+        nodes:
+          type: array
+          maxItems: 300
+          items:
+            $ref: '#/components/schemas/WorkflowNode'
+        edges:
+          type: array
+          maxItems: 600
+          items:
+            $ref: '#/components/schemas/WorkflowEdge'
+        active:
+          type: boolean
+          description: Live (`true`) or draft (`false`).
+        tags:
+          type: array
+          maxItems: 12
+          items:
+            type: string
+            maxLength: 40
+        settings:
+          $ref: '#/components/schemas/WorkflowSettings'
+        folderId:
+          type: [string, 'null']
+          description: Folder id, or null when the workflow is unfiled.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    WorkflowListEnvelope:
+      type: object
+      required:
+        - workflows
+      properties:
+        workflows:
+          type: array
+          items:
+            $ref: '#/components/schemas/Workflow'
+
+    WorkflowEnvelope:
+      type: object
+      required:
+        - workflow
+      properties:
+        workflow:
+          $ref: '#/components/schemas/Workflow'
+
+    CreateWorkflowRequest:
+      type: object
+      description: |
+        Create a blank workflow, instantiate a template, or import a workflow
+        object. All fields are optional. When `templateId` is present it wins;
+        otherwise `workflow` is used; otherwise a blank workflow with a Manual
+        Trigger is created. Imported and template workflows are drafts.
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 600
+        templateId:
+          type: string
+          description: Built-in template id, such as `support-triage`.
+        folderId:
+          type: [string, 'null']
+          description: Folder id to place the new workflow in, if it exists.
+        workflow:
+          $ref: '#/components/schemas/WorkflowImport'
+
+    UpdateWorkflowRequest:
+      type: object
+      description: Partial workflow update. Unknown fields are ignored.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 600
+        nodes:
+          type: array
+          maxItems: 300
+          items:
+            $ref: '#/components/schemas/WorkflowNodeInput'
+        edges:
+          type: array
+          maxItems: 600
+          items:
+            $ref: '#/components/schemas/WorkflowEdge'
+        active:
+          type: boolean
+        tags:
+          type: array
+          maxItems: 12
+          items:
+            type: string
+            maxLength: 40
+        settings:
+          $ref: '#/components/schemas/WorkflowSettings'
+        folderId:
+          type: [string, 'null']
+
+    RunWorkflowRequest:
+      type: object
+      description: Optional input for a manual workflow run.
+      properties:
+        triggerData:
+          type: object
+          description: |
+            Input for the run. Manual triggers receive this object directly.
+            Must be a JSON object when present.
+          additionalProperties: true
+
+    Item:
+      type: object
+      description: One workflow item.
+      required:
+        - json
+      properties:
+        json:
+          type: object
+          additionalProperties: true
+
+    ItemsByHandle:
+      type: object
+      description: Output items keyed by output handle, such as `main` or `true`.
+      additionalProperties:
+        type: array
+        items:
+          $ref: '#/components/schemas/Item'
+
+    ExecutionMode:
+      type: string
+      description: How the run was triggered.
+      enum:
+        - manual
+        - webhook
+        - schedule
+        - test
+        - form
+        - chat
+        - error
+
+    ExecutionStep:
+      type: object
+      description: One step of an execution.
+      required:
+        - nodeId
+        - nodeName
+        - nodeType
+        - status
+        - startedAt
+        - finishedAt
+        - durationMs
+        - input
+        - output
+      properties:
+        nodeId:
+          type: string
+        nodeName:
+          type: string
+        nodeType:
+          type: string
+        status:
+          type: string
+          enum:
+            - success
+            - error
+            - skipped
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        durationMs:
+          type: number
+        input:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        output:
+          $ref: '#/components/schemas/ItemsByHandle'
+        error:
+          type: string
+        logs:
+          type: array
+          items:
+            type: string
+        attempts:
+          type: integer
+          minimum: 1
+
+    ExecutionHttpResponse:
+      type: object
+      description: Custom response set by a Respond to Webhook step.
+      required:
+        - status
+        - body
+      properties:
+        status:
+          type: integer
+        body: {}
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+
+    Execution:
+      type: object
+      description: |
+        A saved workflow run. Execution content can contain sensitive business
+        data. Saved trigger input never includes request headers.
+      required:
+        - id
+        - workflowId
+        - workflowName
+        - mode
+        - status
+        - startedAt
+        - finishedAt
+        - durationMs
+        - steps
+        - output
+      properties:
+        id:
+          type: string
+          example: exec_abc123
+        workflowId:
+          type: string
+        workflowName:
+          type: string
+        mode:
+          $ref: '#/components/schemas/ExecutionMode'
+        status:
+          type: string
+          enum:
+            - success
+            - error
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        durationMs:
+          type: number
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExecutionStep'
+        output:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        error:
+          type: string
+        triggerNodeId:
+          type: string
+        input:
+          type: object
+          description: Trigger input kept so the run can be retried. Headers are never saved here.
+          additionalProperties: true
+        retriedFrom:
+          type: string
+          description: Original execution id when this run came from a retry.
+        response:
+          $ref: '#/components/schemas/ExecutionHttpResponse'
+
+    ExecutionSummary:
+      type: object
+      description: Execution row without step payloads.
+      required:
+        - id
+        - workflowId
+        - workflowName
+        - mode
+        - status
+        - startedAt
+        - finishedAt
+        - durationMs
+        - stepCount
+      properties:
+        id:
+          type: string
+        workflowId:
+          type: string
+        workflowName:
+          type: string
+        mode:
+          $ref: '#/components/schemas/ExecutionMode'
+        status:
+          type: string
+          enum:
+            - success
+            - error
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        durationMs:
+          type: number
+        stepCount:
+          type: integer
+          minimum: 0
+        error:
+          type: string
+
+    ExecutionEnvelope:
+      type: object
+      required:
+        - execution
+      properties:
+        execution:
+          $ref: '#/components/schemas/Execution'
+
+    ExecutionListEnvelope:
+      type: object
+      required:
+        - executions
+      properties:
+        executions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExecutionSummary'
+
+    Template:
+      type: object
+      description: Built-in workflow template with its graph blueprint.
+      required:
+        - id
+        - name
+        - description
+        - category
+        - icon
+        - accent
+        - nodes
+        - edges
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        icon:
+          type: string
+        accent:
+          type: string
+        featured:
+          type: boolean
+        prompts:
+          type: array
+          items:
+            type: string
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowNode'
+        edges:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowEdge'
+
+    TemplateListEnvelope:
+      type: object
+      required:
+        - templates
+      properties:
+        templates:
+          type: array
+          items:
+            $ref: '#/components/schemas/Template'
+
+    PortDefinition:
+      type: object
+      required:
+        - id
+        - label
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+
+    FieldDefinition:
+      type: object
+      description: UI field definition for a node type.
+      required:
+        - key
+        - label
+        - type
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        type:
+          type: string
+        placeholder:
+          type: string
+        help:
+          type: string
+        options:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        defaultValue: {}
+        required:
+          type: boolean
+        showIf:
+          type: object
+          additionalProperties: true
+        rows:
+          type: integer
+        advanced:
+          type: boolean
+        credentialKind:
+          type: string
+          enum:
+            - ai
+            - http
+      additionalProperties: true
+
+    NodeTypeDefinition:
+      type: object
+      description: Definition of a built-in, integration, or custom node type.
+      required:
+        - type
+        - label
+        - category
+        - description
+        - icon
+        - accent
+        - inputs
+        - outputs
+        - fields
+        - defaults
+      properties:
+        type:
+          type: string
+          example: core.http
+        label:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+        accent:
+          type: string
+        inputs:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortDefinition'
+        outputs:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortDefinition'
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldDefinition'
+        defaults:
+          type: object
+          additionalProperties: true
+        aliases:
+          type: array
+          items:
+            type: string
+        trigger:
+          type: boolean
+        outputHint:
+          type: string
+        customDef:
+          type: object
+          additionalProperties: true
+
+    NodeTypeListEnvelope:
+      type: object
+      required:
+        - nodes
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodeTypeDefinition'

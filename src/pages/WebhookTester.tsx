@@ -5,6 +5,7 @@ import { Logo } from '../components/Logo';
 import { SkipLink } from '../components/SkipLink';
 import { BROWSER_EDITION } from '../lib/edition';
 import { errorMessage } from '../lib/api';
+import { DEFAULT_HMAC_HEADER, hmacSha256Hex } from '../../shared/webhook-auth';
 
 interface TesterResult {
   ok: boolean;
@@ -23,6 +24,9 @@ export function WebhookTester() {
   const [body, setBody] = useState('{\n  "message": "Hello from the local tester"\n}');
   const [headerName, setHeaderName] = useState('X-Webhook-Token');
   const [headerToken, setHeaderToken] = useState('');
+  const [extraHeaders, setExtraHeaders] = useState('');
+  const [hmacSecret, setHmacSecret] = useState('');
+  const [hmacHeader, setHmacHeader] = useState(DEFAULT_HMAC_HEADER);
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<TesterResult | null>(null);
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
@@ -43,6 +47,35 @@ export function WebhookTester() {
         return;
       }
     }
+    const requestHeaders: Record<string, string> = {};
+    if (extraHeaders.trim()) {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(extraHeaders);
+      } catch {
+        setResult({
+          ok: false,
+          status: 0,
+          body: 'Extra headers must be valid JSON, like {"Authorization": "Basic dXNlcjpwYXNz"}.',
+        });
+        return;
+      }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        setResult({ ok: false, status: 0, body: 'Extra headers must be a JSON object of header names and text values.' });
+        return;
+      }
+      for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+        if (!key.trim()) {
+          setResult({ ok: false, status: 0, body: 'Extra header names cannot be empty.' });
+          return;
+        }
+        if (typeof value !== 'string') {
+          setResult({ ok: false, status: 0, body: `Extra header "${key}" must have a text value.` });
+          return;
+        }
+        requestHeaders[key.trim()] = value;
+      }
+    }
     setSending(true);
     setResult(null);
     try {
@@ -55,7 +88,16 @@ export function WebhookTester() {
         .map((part) => encodeURIComponent(part))
         .join('/');
       const token = headerToken.trim();
-      const headers = token ? { [headerName.trim() || 'X-Webhook-Token']: token } : undefined;
+      if (token) requestHeaders[headerName.trim() || 'X-Webhook-Token'] = token;
+      if (hmacSecret) {
+        const rawBodyText =
+          method === 'GET' || parsedBody === undefined || parsedBody === null
+            ? ''
+            : JSON.stringify(parsedBody);
+        const signature = await hmacSha256Hex(hmacSecret, rawBodyText);
+        requestHeaders[hmacHeader.trim() || DEFAULT_HMAC_HEADER] = `sha256=${signature}`;
+      }
+      const headers = Object.keys(requestHeaders).length > 0 ? requestHeaders : undefined;
       const data = await browserRequest(
         method,
         `/api/webhooks/${encodedPath}`,
@@ -182,6 +224,51 @@ export function WebhookTester() {
                     onChange={(event) => setHeaderToken(event.target.value)}
                     placeholder="Leave blank when auth is off"
                     autoComplete="off"
+                    spellCheck={false}
+                  />
+                </div>
+              </div>
+
+              <div className="webhook-tester-row">
+                <div className="webhook-tester-field">
+                  <label htmlFor="wt-hmac-secret">HMAC secret for local signing (optional)</label>
+                  <input
+                    id="wt-hmac-secret"
+                    className="mono"
+                    type="password"
+                    value={hmacSecret}
+                    onChange={(event) => setHmacSecret(event.target.value)}
+                    placeholder="Only for HMAC-signed triggers"
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                </div>
+                <div className="webhook-tester-field">
+                  <label htmlFor="wt-hmac-header">HMAC signature header</label>
+                  <input
+                    id="wt-hmac-header"
+                    className="mono"
+                    value={hmacHeader}
+                    onChange={(event) => setHmacHeader(event.target.value)}
+                    placeholder={DEFAULT_HMAC_HEADER}
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                </div>
+              </div>
+
+              <div className="webhook-tester-row">
+                <div className="webhook-tester-field" style={{ gridColumn: '1 / -1' }}>
+                  <label htmlFor="wt-extra-headers">
+                    Extra headers (JSON, optional — use for Basic Authorization or your own signature)
+                  </label>
+                  <textarea
+                    id="wt-extra-headers"
+                    rows={3}
+                    className="mono"
+                    value={extraHeaders}
+                    onChange={(event) => setExtraHeaders(event.target.value)}
+                    placeholder={'{\n  "Authorization": "Basic dXNlcjpwYXNz"\n}'}
                     spellCheck={false}
                   />
                 </div>

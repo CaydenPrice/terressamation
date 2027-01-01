@@ -20,7 +20,12 @@ Terressamation aims to be usable by as many people as possible, including people
 - **Keyboard use:** Full keyboard use for the sidebar, pages, dialogs, forms, and chat. Press Escape to close dialogs and the mobile menu. The mobile menu moves focus into the sidebar, keeps focus inside while it is open, and returns focus to the menu button when it closes.
 - **Dialogs:** Dialogs keep keyboard focus inside, make the rest of the page inert, return focus to the control that opened them, and expose `role="dialog"`, `aria-modal`, and a labelled title.
 - **Page changes:** The active page is marked with `aria-current`, and page changes update the document title and move focus to the main content.
-- **Forms:** Form fields have labels, required markers, help text, and error messages linked with `aria-describedby` and `aria-invalid`. Errors are announced to screen readers.
+- **Forms:** Form fields have labels, required markers, help text, and error messages linked with `aria-describedby` and `aria-invalid`. Errors are announced to screen readers. The **Developers** API key form groups scopes in a labelled fieldset with checkboxes and uses a labelled expiry select with inline scope errors.
+- **Builder tools:** Multi-select works with keyboard modifiers plus click (Shift/Ctrl/Cmd-click), and copy/cut/paste/duplicate have shortcuts listed in the `?` panel. The **Templates** drawer is a labelled dialog with a search field, focus trap, Escape close, and focus return. The **Checks** panel is a labelled popover with grouped issues and an accessible **Copy report** button. The publish preflight, version Compare, and import preview use dialogs with labelled titles and focus handling; the import preview requires explicit trust confirmation for Code steps.
+- **Expression helpers:** Inspector text fields expose suggestion lists with a listbox and option roles, `aria-autocomplete="list"`, expanded state, and active-option tracking. Open suggestions by typing inside `{{ ... }}` or pressing `Ctrl/⌘+Space`; use Arrow Up/Down, Enter or Tab to accept, and Escape to close. A **Live preview** below a field with expressions uses a polite live region, and syntax or evaluation errors use a status role. Suggestions and previews work with keyboard only.
+- **Retention dialog:** The Runs page **Retention** button opens a labelled dialog with labelled **Keep last** and **Delete runs older than** controls, help text, and inline error feedback. Invalid values do not close the dialog.
+- **Output data views:** Step output tabs use the ARIA tablist / tab / tabpanel pattern with Left/Right/Home/End arrow keys. Tables have captions, header cells, and labelled scroll regions; schema views use nested lists with type text, not color alone. **Copy JSON** is labelled.
+- **Links and status:** The Variables page uses real links to **Connections** and **Developers**. Live workflow cards give each **Open form**, **Open chat**, and **Test webhook** link an accessible name with the workflow name, and the run detail **Copy link** button announces when the link is copied.
 - **Status messages:** Toasts and status messages use live regions so screen readers announce success and error updates without moving focus.
 - **Chat:** The chat page uses a log region for new messages, and forms and chat support keyboard submission.
 - **Motion:** Motion respects `prefers-reduced-motion`: animations and transitions are reduced or turned off when you ask for less motion.
@@ -33,9 +38,9 @@ Terressamation aims to be usable by as many people as possible, including people
 
 ## Known limitations
 
-- **Workflow canvas connections.** The visual canvas uses pointer drag actions to draw a connection between two steps. You can add steps from the node library with a click or keyboard, edit every setting in the inspector, and run workflows from the toolbar. Moving steps or drawing a new connection on the canvas without a pointer is not fully supported yet.
+- **Workflow canvas connections and box selection.** The visual canvas uses pointer drag actions to draw a connection between steps and to drag a selection box. You can add steps from the node library with a click or keyboard, select several steps with Shift/Ctrl/Cmd-click plus click, edit every setting in the inspector, and run workflows from the toolbar. Moving steps or drawing a new connection on the canvas without a pointer is not fully supported yet.
 - **Third-party pages and content.** Provider sign-in pages, API consoles, and the GitHub Pages host are outside our control. AI-generated text and user-submitted form or chat messages come from workflow owners and users and may not be accessible.
-- **Formal audit.** This statement is based on self-assessment. We have not yet completed an independent audit with people who use assistive technology, or a full screen-reader audit on physical devices and phones.
+- **Formal audit.** This statement is based on self-assessment. We have not yet completed an independent audit with people who use assistive technology, or a full screen-reader audit on physical devices and phones, or a formal 200% zoom audit across every new panel and data view.
 
 ## Standards and compatibility
 
@@ -50,7 +55,7 @@ We use WCAG 2.2 Level AA and WAI-ARIA authoring practices as our target. The app
 
 ## Assessment and testing
 
-This statement was prepared on December 31, 2026. We reviewed the app with a keyboard-only pass, checked heading order and landmarks, reviewed focus styles and color contrast, tested dialogs and mobile navigation, checked forms and chat with labels and live regions, and ran automated accessibility checks in the test suite. We also check pages in a real browser at phone and desktop widths.
+This statement was prepared on December 31, 2026. We reviewed the app with a keyboard-only pass, checked heading order and landmarks, reviewed focus styles and color contrast, tested dialogs and mobile navigation, checked forms and chat with labels and live regions, and ran automated accessibility checks in the test suite. We also check pages in a real browser at phone and desktop widths. New panels and data views added since then (Checks, Templates drawer, version compare, import preview, retention, expression suggestions and previews, and JSON / Table / Schema tabs) have static accessibility tests and source review; they have not yet had a full screen-reader pass on physical devices or a dedicated 200% zoom audit.
 
 ## Feedback and enforcement
 
