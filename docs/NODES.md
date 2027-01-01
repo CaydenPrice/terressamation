@@ -1,6 +1,6 @@
 # Terressamation node reference
 
-This guide explains every node in Terressamation: what it does, what happens at run time, and how it works in the code. It covers the built-in nodes, the 160 app integration nodes, and custom API nodes.
+This guide explains every node in Terressamation: what it does, what happens at run time, and how it works in the code. It covers the built-in nodes, the 256 app integration nodes, and custom API nodes.
 
 The same information is available inside the site on the **Documentation** tab (`#/documentation`). The data lives in `shared/node-docs.ts`; the Documentation page reads it directly.
 
@@ -21,7 +21,7 @@ For service keys, OAuth scopes, and app-specific passwords, see [CONNECTIONS.md]
 | File | Role |
 | --- | --- |
 | `shared/catalog.ts` | Definitions for built-in nodes: type, label, category, description, fields, defaults, inputs, and outputs. Also builds the full catalog list and search helpers. |
-| `shared/integrations/*.ts` | Service definitions for the 160 app nodes: base URL, auth, operations, field labels, body templates, and result keys. `shared/integrations/index.ts` turns them into `app.<id>` catalog nodes. |
+| `shared/integrations/*.ts` | Service definitions for the 256 app nodes: base URL, auth, operations, field labels, body templates, and result keys. `shared/integrations/index.ts` turns them into `app.<id>` catalog nodes. |
 | `shared/custom-nodes.ts` | Validation (`normalizeCustomNodeInput`) and catalog node building (`customNodeTypeDef`) for user-made custom API nodes. |
 | `server/engine.ts` | Workflow runner. `runWorkflow()` schedules reachable steps in order; `executeNode()` switches on the node type and calls helper functions for triggers, AI, logic, core, data, and actions. The default branch sends `app.*` nodes to `executeIntegration()` and `custom.*` nodes to `executeCustomNode()`. |
 | `server/integrations.ts` | Shared app integration executor: resolves templates and expressions, applies auth from node settings or a saved connection, sends requests with `integrationRequest()`, and shapes results. Gmail Send has a dedicated MIME builder. |
@@ -6350,5 +6350,2832 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 **Tips.**
 
 - Add DeepInfra credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+## App integrations added in the catalog
+
+### Google Maps
+
+`app.google-maps` · Integrations
+
+**What it does.** Geocode addresses, find directions, and read elevation from Google Maps.
+
+**How it works.** Google Maps sends requests to https://maps.googleapis.com/maps/api using no API key and returns the JSON response as items. Operations: Geocode an address, Get directions, Get elevation. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Google Maps service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.google-maps. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Google Maps API key | Required. Create an API key in Google Cloud Console and enable the Geocoding, Directions, and Elevation APIs. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `address` | Address | Required. Street address or place name to look up. Use {{ $json.field }} to use item data. |
+| `origin` | Start | Required. Address or latitude,longitude of the start point. |
+| `destination` | End | Required. Address or latitude,longitude of the end point. |
+| `locations` | Locations | Required. One or more latitude,longitude pairs separated by |. |
+
+**Output.** main: the Google Maps API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Google Maps credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Mapbox
+
+`app.mapbox` · Integrations
+
+**What it does.** Geocode places and calculate routes with Mapbox web services.
+
+**How it works.** Mapbox sends requests to https://api.mapbox.com using a bearer token and returns the JSON response as items. Operations: Forward geocode, Reverse geocode, Get directions. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Mapbox service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.mapbox. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Mapbox access token | Copy an access token from account.mapbox.com. A public token with geocoding and directions scopes is enough for most operations. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `searchText` | Search text | Required. |
+| `limit` | Max results | |
+| `longitude` | Longitude | Required. |
+| `latitude` | Latitude | Required. |
+| `profile` | Profile | |
+| `coordinates` | Coordinates | Required. Start and end as longitude,latitude pairs separated by ;. |
+| `geometries` | Geometry format | |
+| `overview` | Route overview | |
+
+**Output.** main: the Mapbox API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Mapbox credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### OpenStreetMap Nominatim
+
+`app.nominatim` · Integrations
+
+**What it does.** Search and reverse geocode places with the free OpenStreetMap Nominatim API.
+
+**How it works.** OpenStreetMap Nominatim sends requests to https://nominatim.openstreetmap.org using no API key and returns the JSON response as items. Operations: Search places, Reverse geocode, Look up OSM IDs. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The OpenStreetMap Nominatim service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.nominatim. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `query` | Search text | Required. |
+| `limit` | Max results | |
+| `latitude` | Latitude | Required. |
+| `longitude` | Longitude | Required. |
+| `osmIds` | OSM IDs | Required. Comma-separated IDs with type prefix: N for node, W for way, R for relation. |
+
+**Output.** main: the OpenStreetMap Nominatim API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add OpenStreetMap Nominatim credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### IPinfo
+
+`app.ipinfo` · Integrations
+
+**What it does.** Look up location, network, and company details for IP addresses.
+
+**How it works.** IPinfo sends requests to https://ipinfo.io using a bearer token and returns the JSON response as items. Operations: Look up an IP, Token info, Batch lookup. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The IPinfo service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.ipinfo. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | IPinfo token | Copy your token from ipinfo.io/dashboard/token. The free plan includes a monthly lookup limit. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `ip` | IP address | Required. |
+| `ips` | IP list (JSON array) | Required. A JSON array of IP addresses. The legacy /batch endpoint accepts up to 1,000 entries per request. |
+
+**Output.** main: the IPinfo API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add IPinfo credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Geoapify
+
+`app.geoapify` · Integrations
+
+**What it does.** Geocode addresses, find places by category, and route between points with Geoapify.
+
+**How it works.** Geoapify sends requests to https://api.geoapify.com using no API key and returns the JSON response as items. Operations: Geocode an address, Search places, Calculate a route. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Geoapify service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.geoapify. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Geoapify API key | Required. Create a free API key at myprojects.geoapify.com. Add the Geocoding, Places, and Routing APIs to the project. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `query` | Address or place | Required. |
+| `limit` | Max results | |
+| `categories` | Categories | Required. Comma-separated Geoapify categories, for example catering.restaurant, accommodation.hotel. |
+| `filter` | Spatial filter | For example circle:lon,lat,radius in meters, or rect:minLon,minLat,maxLon,maxLat. |
+| `waypoints` | Waypoints | Required. Latitude,longitude pairs separated by |. |
+| `mode` | Mode | |
+
+**Output.** main: the Geoapify API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Geoapify credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### REST Countries
+
+`app.rest-countries` · Integrations
+
+**What it does.** Read country facts such as capitals, regions, currencies, and populations. No API key needed.
+
+**How it works.** REST Countries sends requests to https://restcountries.com/v3.1 using no API key and returns the JSON response as items. Operations: List all countries, Find by name, Find by country code. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The REST Countries service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.rest-countries. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `fields` | Fields | Comma-separated field names. Leave blank for every field. |
+| `name` | Country name | Required. |
+| `code` | Country code | Required. Two or three letter country code, for example FR or FRA. |
+
+**Output.** main: the REST Countries API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add REST Countries credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### OpenRouteService
+
+`app.openrouteservice` · Integrations
+
+**What it does.** Plan routes, search addresses, and build travel-time areas with OpenRouteService.
+
+**How it works.** OpenRouteService sends requests to https://api.openrouteservice.org using an API key in the Authorization header and returns the JSON response as items. Operations: Get directions, Search addresses, Travel-time area. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The OpenRouteService service definition uses an API key in the Authorization header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.openrouteservice. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | OpenRouteService API key | The key goes in the Authorization header as-is, with no "Bearer" prefix. Create a free key at openrouteservice.org. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `profile` | Profile | |
+| `coordinates` | Coordinates (JSON array) | Required. List of [longitude, latitude] pairs, in travel order. |
+| `query` | Search text | Required. |
+| `size` | Max results | |
+| `locations` | Locations (JSON array) | Required. List of [longitude, latitude] points. |
+| `range` | Range (seconds) | Travel time in seconds for each area. |
+
+**Output.** main: the OpenRouteService API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add OpenRouteService credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Sunrise Sunset
+
+`app.sunrise-sunset` · Integrations
+
+**What it does.** Get sunrise, sunset, and daylight times for any latitude and longitude. No API key needed.
+
+**How it works.** Sunrise Sunset sends requests to https://api.sunrise-sunset.org using no API key and returns the JSON response as items. Operations: Get sun times. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Sunrise Sunset service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.sunrise-sunset. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `latitude` | Latitude | Required. |
+| `longitude` | Longitude | Required. |
+| `date` | Date | Date in YYYY-MM-DD form. Leave blank for today (UTC). |
+| `formatted` | Formatted response | Use 1 for 12-hour text times (for example 6:30:00 AM). Use 0 for ISO 8601 times. |
+
+**Output.** main: the Sunrise Sunset API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Sunrise Sunset credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### WeatherAPI
+
+`app.weatherapi` · Integrations
+
+**What it does.** Read current weather, forecasts, and city search results from WeatherAPI.com.
+
+**How it works.** WeatherAPI sends requests to https://api.weatherapi.com/v1 using no API key and returns the JSON response as items. Operations: Current weather, Forecast, Search locations. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The WeatherAPI service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.weatherapi. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | API key | Required. Create a free key in the WeatherAPI.com dashboard. The key is sent as the key query parameter. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `location` | Location | Required. City, coordinates, or ZIP code. |
+| `days` | Days | Use 1 to 10 days on most plans. |
+| `query` | Search text | Required. |
+
+**Output.** main: the WeatherAPI API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add WeatherAPI credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Visual Crossing Weather
+
+`app.visual-crossing` · Integrations
+
+**What it does.** Get daily and hourly weather records for a place or date range from Visual Crossing.
+
+**How it works.** Visual Crossing Weather sends requests to https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services using no API key and returns the JSON response as items. Operations: Timeline for a location, Timeline for a date range. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Visual Crossing Weather service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.visual-crossing. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | API key | Required. Create a free key in the Visual Crossing account page. The key is sent as the key query parameter. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `location` | Location | Required. City, address, or latitude,longitude. |
+| `unitGroup` | Units | metric, us, uk, or base. |
+| `include` | Include | Optional extra data, such as current or hours. |
+| `startDate` | Start date | Required. Use YYYY-MM-DD. |
+| `endDate` | End date | Required. Use YYYY-MM-DD. |
+
+**Output.** main: the Visual Crossing Weather API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Visual Crossing Weather credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### AirNow
+
+`app.airnow` · Integrations
+
+**What it does.** Read current air quality observations and forecasts from the US AirNow API.
+
+**How it works.** AirNow sends requests to https://www.airnowapi.org/aq using no API key and returns the JSON response as items. Operations: Forecast by ZIP code, Current observations by ZIP code, Forecast by latitude and longitude. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The AirNow service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.airnow. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | API key | Required. Create a free AirNow API key at docs.airnowapi.org. It is sent as the API_KEY query parameter. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `zipCode` | ZIP code | Required. |
+| `distance` | Radius in miles | |
+| `latitude` | Latitude | Required. |
+| `longitude` | Longitude | Required. |
+
+**Output.** main: the AirNow API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add AirNow credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### NASA Open APIs
+
+`app.nasa` · Integrations
+
+**What it does.** Read NASA astronomy pictures, Mars rover photos, and near-Earth objects.
+
+**How it works.** NASA Open APIs sends requests to https://api.nasa.gov using no API key and returns the JSON response as items. Operations: Astronomy picture of the day, Mars rover photos, Near-Earth objects feed. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The NASA Open APIs service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.nasa. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | NASA API key | Required. Use DEMO_KEY for quick tests, or get a free key at api.nasa.gov. The key is sent as api_key. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `date` | Date | Optional YYYY-MM-DD. Leave blank for today. |
+| `rover` | Rover | Required. curiosity, opportunity, spirit, or perseverance. |
+| `sol` | Sol (Mars day) | Use 1000 for the latest available photos on most rovers. |
+| `camera` | Camera | Optional camera code, such as FHAZ or MAST. |
+| `startDate` | Start date | Optional YYYY-MM-DD. |
+| `endDate` | End date | Optional YYYY-MM-DD. Use up to 7 days after the start date. |
+
+**Output.** main: the NASA Open APIs API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add NASA Open APIs credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### USGS Earthquakes
+
+`app.usgs-earthquake` · Integrations
+
+**What it does.** Search earthquake events and read live summary feeds from the USGS Earthquake API.
+
+**How it works.** USGS Earthquakes sends requests to https://earthquake.usgs.gov using no API key and returns the JSON response as items. Operations: Search earthquake events, Significant earthquakes this week, Magnitude 4.5+ earthquakes today. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The USGS Earthquakes service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.usgs-earthquake. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `startTime` | Start time | Optional ISO date or date and time. |
+| `endTime` | End time | Optional ISO date or date and time. |
+| `minMagnitude` | Minimum magnitude | |
+| `limit` | Limit | |
+
+**Output.** main: the USGS Earthquakes API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add USGS Earthquakes credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### UK Carbon Intensity
+
+`app.carbon-intensity` · Integrations
+
+**What it does.** Read UK electricity carbon intensity, generation mix, and forecasts from the free API.
+
+**How it works.** UK Carbon Intensity sends requests to https://api.carbonintensity.org.uk using no API key and returns the JSON response as items. Operations: Current carbon intensity, Current generation mix, 24 hour intensity forecast. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The UK Carbon Intensity service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.carbon-intensity. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `from` | From time | Required. Use an ISO time ending in Z. |
+
+**Output.** main: the UK Carbon Intensity API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add UK Carbon Intensity credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### IQAir
+
+`app.iqair` · Integrations
+
+**What it does.** Look up air quality by nearest sensor, city, and country with the IQAir AirVisual API.
+
+**How it works.** IQAir sends requests to https://api.airvisual.com/v2 using no API key and returns the JSON response as items. Operations: Nearest city air quality, City air quality, List countries. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The IQAir service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.iqair. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | API key | Required. Create a free API key in the IQAir AirVisual dashboard. It is sent as the key query parameter. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `city` | City | Optional city name. Leave blank to use the IP location. |
+| `state` | State | Optional state name. |
+| `country` | Country | Optional country name. |
+
+**Output.** main: the IQAir API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add IQAir credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Tomorrow.io
+
+`app.tomorrow-io` · Integrations
+
+**What it does.** Get realtime weather and weather forecasts from the Tomorrow.io v4 API.
+
+**How it works.** Tomorrow.io sends requests to https://api.tomorrow.io/v4 using no API key and returns the JSON response as items. Operations: Realtime weather, Weather forecast. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Tomorrow.io service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.tomorrow-io. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | API key | Required. Create an API key in the Tomorrow.io developer console. It is sent as the apikey query parameter. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `location` | Location | Required. Use latitude,longitude or a place name. |
+| `units` | Units | metric or imperial. |
+| `timesteps` | Timesteps | hourly: 1h, 1d, or a comma-separated list. |
+
+**Output.** main: the Tomorrow.io API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Tomorrow.io credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Federal Register
+
+`app.federal-register` · Integrations
+
+**What it does.** Search US Federal Register documents, agencies, and public inspection filings. No API key needed.
+
+**How it works.** Federal Register sends requests to https://www.federalregister.gov/api/v1 using no API key and returns the JSON response as items. Operations: Search documents, List agencies, Current public inspection documents. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Federal Register service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.federal-register. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `searchTerm` | Search term | Words to find in titles and abstracts. Leave blank to list the latest documents. |
+| `perPage` | Results per page | Use 1 to 100. |
+| `page` | Page | Page number, starting at 1. |
+
+**Output.** main: the Federal Register API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Federal Register credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Regulations.gov
+
+`app.regulations-gov` · Integrations
+
+**What it does.** Search federal rulemaking documents and public comments on Regulations.gov.
+
+**How it works.** Regulations.gov sends requests to https://api.regulations.gov/v4 using no API key and returns the JSON response as items. Operations: Search documents, Get document, Search comments. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Regulations.gov service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.regulations-gov. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | API key | Required. Get a free api.data.gov key at open.gsa.gov/api/regulationsgov. DEMO_KEY works for quick tests with low limits. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `searchTerm` | Search term | Words to search for in documents. |
+| `agencyId` | Agency code | Optional agency acronym. |
+| `pageSize` | Results per page | Use 5 to 250. |
+| `documentId` | Document ID | Required. |
+
+**Output.** main: the Regulations.gov API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Regulations.gov credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### World Bank
+
+`app.world-bank` · Integrations
+
+**What it does.** Read World Bank development indicators and country data. No API key needed.
+
+**How it works.** World Bank sends requests to https://api.worldbank.org/v2 using no API key and returns the JSON response as items. Operations: Country indicator data, List countries, List indicators. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The World Bank service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.world-bank. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `country` | Country code | ISO 3166-1 alpha-3 code, for example USA or KEN. |
+| `indicator` | Indicator code | For example NY.GDP.MKTP.CD for GDP in current US dollars. |
+| `date` | Date range | Year or range, for example 2020 or 2015:2023. |
+| `perPage` | Results per page | |
+
+**Output.** main: the World Bank API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add World Bank credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### UK Police Data
+
+`app.uk-police` · Integrations
+
+**What it does.** Read UK street-level crime data, police forces, and neighbourhood lists. No API key needed.
+
+**How it works.** UK Police Data sends requests to https://data.police.uk/api using no API key and returns the JSON response as items. Operations: Street crimes near a point, List police forces, List neighbourhoods in a force. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The UK Police Data service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.uk-police. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `lat` | Latitude | Latitude of the point to search around. |
+| `lng` | Longitude | Longitude of the point to search around. |
+| `date` | Month | Optional year and month in YYYY-MM form. Leave blank for the latest data. |
+| `forceId` | Force ID | Required. Use an id from List police forces. |
+
+**Output.** main: the UK Police Data API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add UK Police Data credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### US Census
+
+`app.census` · Integrations
+
+**What it does.** Query US Census population and demographic data from the free Census Data API.
+
+**How it works.** US Census sends requests to https://api.census.gov/data using no API key and returns the JSON response as items. Operations: ACS 5-year data, List ACS variables, Decennial census data. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The US Census service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.census. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | API key | Optional for small use. Get a free key at api.census.gov/data/key_signup.html for higher limits. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `acsGet` | Variables | Comma-separated variable names, for example NAME,B01003_001E for total population. |
+| `acsFor` | For geography | Census geography filter, for example state:* or county:*. |
+| `decGet` | Variables | Comma-separated variable names, for example NAME,P1_001N for total population. |
+| `decFor` | For geography | Census geography filter, for example state:* or county:*. |
+
+**Output.** main: the US Census API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add US Census credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Congress.gov
+
+`app.congress-gov` · Integrations
+
+**What it does.** Search US Congress bills and members with the Congress.gov API.
+
+**How it works.** Congress.gov sends requests to https://api.congress.gov/v3 using no API key and returns the JSON response as items. Operations: List bills, List members, Get bill details. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Congress.gov service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.congress-gov. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | API key | Required. Get a free key at api.congress.gov. DEMO_KEY works for quick tests with low limits. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `limit` | Results per page | Use 1 to 250. |
+| `offset` | Offset | Number of records to skip for pagination. |
+| `congress` | Congress | Congress number, for example 118. |
+| `billType` | Bill type | Type of bill or resolution. |
+| `billNumber` | Bill number | Bill number within the Congress and type. |
+
+**Output.** main: the Congress.gov API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Congress.gov credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### OpenFEC
+
+`app.open-fec` · Integrations
+
+**What it does.** Search US campaign finance candidates, committees, and filings with the FEC API.
+
+**How it works.** OpenFEC sends requests to https://api.open.fec.gov/v1 using no API key and returns the JSON response as items. Operations: Find candidates, Find committees, List filings. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The OpenFEC service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.open-fec. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | API key | DEMO_KEY works for quick tests with low limits. Get a free key at api.data.gov for regular use. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `name` | Candidate name | Optional name to search for. |
+| `perPage` | Results per page | |
+| `committeeId` | Committee ID | Optional FEC committee id to filter filings. |
+
+**Output.** main: the OpenFEC API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add OpenFEC credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### GDELT
+
+`app.gdelt` · Integrations
+
+**What it does.** Search global news coverage and geotagged events with the free GDELT 2.0 API. No API key needed.
+
+**How it works.** GDELT sends requests to https://api.gdeltproject.org/api/v2 using no API key and returns the JSON response as items. Operations: Search news articles, Search geotagged coverage. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The GDELT service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.gdelt. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `query` | Search query | Keywords, quoted phrases, or GDELT operators such as theme: or domain:. |
+| `maxRecords` | Max records | Use 1 to 250. |
+| `timespan` | Time span | Relative window, for example 24h, 7d, or 3m. |
+| `maxPoints` | Max locations | Maximum number of map features to return. |
+
+**Output.** main: the GDELT API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add GDELT credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Twelve Data
+
+`app.twelvedata` · Integrations
+
+**What it does.** Read stock, forex, and crypto prices and symbols from Twelve Data.
+
+**How it works.** Twelve Data sends requests to https://api.twelvedata.com using no API key and returns the JSON response as items. Operations: Time series, Quote, List symbols. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Twelve Data service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.twelvedata. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Twelve Data API key | Required. Create a free API key in the Twelve Data dashboard. The key is sent as the apikey query parameter. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `symbol` | Symbol | Required. Ticker symbol, for example AAPL or EUR/USD. |
+| `interval` | Interval | Use 1min, 5min, 1h, 1day, 1week, or 1month. |
+| `outputSize` | Bars to return | Use 1 to 5000. |
+| `exchange` | Exchange | Exchange code, for example NASDAQ or NYSE. |
+
+**Output.** main: the Twelve Data API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Twelve Data credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Marketstack
+
+`app.marketstack` · Integrations
+
+**What it does.** Fetch end-of-day stock prices, tickers, and exchanges from Marketstack.
+
+**How it works.** Marketstack sends requests to https://api.marketstack.com/v1 using no API key and returns the JSON response as items. Operations: Latest end-of-day prices, List tickers, List exchanges. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Marketstack service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.marketstack. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Marketstack access key | Required. Create an access key in the Marketstack dashboard. The key is sent as the access_key query parameter. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `symbols` | Symbols | Comma-separated ticker symbols. |
+| `limit` | Max results | Use 1 to 1000. |
+| `search` | Search | Optional name or symbol filter. |
+| `exchange` | Exchange MIC | Optional exchange code, for example XNAS. |
+
+**Output.** main: the Marketstack API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Marketstack credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Polygon.io
+
+`app.polygon` · Integrations
+
+**What it does.** Read stock aggregates, ticker details, and market news from Polygon.io.
+
+**How it works.** Polygon.io sends requests to https://api.polygon.io using no API key and returns the JSON response as items. Operations: Previous close, Ticker details, Market news. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Polygon.io service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.polygon. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Polygon API key | Required. Create an API key in the Polygon.io dashboard. The key is sent as the apiKey query parameter. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `ticker` | Ticker | Required. |
+| `adjusted` | Adjusted | Set to false for unadjusted prices. |
+| `limit` | Max articles | Use 1 to 1000. |
+| `newsTicker` | Filter by ticker | |
+
+**Output.** main: the Polygon.io API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Polygon.io credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### ExchangeRate-API
+
+`app.exchange-rate-api` · Integrations
+
+**What it does.** Convert currency and read exchange rates from ExchangeRate-API v6.
+
+**How it works.** ExchangeRate-API sends requests to https://v6.exchangerate-api.com/v6 using no API key and returns the JSON response as items. Operations: Latest rates, Convert a pair, Historical rates. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The ExchangeRate-API service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.exchange-rate-api. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | ExchangeRate-API key | Required. Create a free API key at exchangerate-api.com. The key is part of the request path. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `base` | Base currency | Required. Three-letter currency code. |
+| `from` | From currency | Required. |
+| `to` | To currency | Required. |
+| `amount` | Amount | |
+| `year` | Year | Required. |
+| `month` | Month | Required. |
+| `day` | Day | Required. |
+
+**Output.** main: the ExchangeRate-API API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add ExchangeRate-API credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### CurrencyAPI
+
+`app.currencyapi` · Integrations
+
+**What it does.** Read live and historical exchange rates and currency lists from CurrencyAPI.
+
+**How it works.** CurrencyAPI sends requests to https://api.currencyapi.com/v3 using no API key and returns the JSON response as items. Operations: Latest rates, List currencies, Historical rates. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The CurrencyAPI service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.currencyapi. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | CurrencyAPI key | Required. Create a free API key in the CurrencyAPI dashboard. The key is sent as the apikey query parameter. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `baseCurrency` | Base currency | Three-letter code. Leave blank to use USD. |
+| `date` | Date | Required. Use YYYY-MM-DD. |
+
+**Output.** main: the CurrencyAPI API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add CurrencyAPI credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Open Exchange Rates
+
+`app.open-exchange-rates` · Integrations
+
+**What it does.** Read current and historical currency rates from Open Exchange Rates.
+
+**How it works.** Open Exchange Rates sends requests to https://openexchangerates.org/api using no API key and returns the JSON response as items. Operations: Latest rates, Historical rates, List currencies. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Open Exchange Rates service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.open-exchange-rates. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Open Exchange Rates app ID | Required. Create a free app ID at openexchangerates.org. The app ID is sent as the app_id query parameter. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `base` | Base currency | Free plans only support USD as the base. |
+| `symbols` | Symbols | Optional comma-separated currency codes. |
+| `date` | Date | Required. Use YYYY-MM-DD. |
+
+**Output.** main: the Open Exchange Rates API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Open Exchange Rates credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### FRED
+
+`app.fred` · Integrations
+
+**What it does.** Fetch U.S. economic data series and observations from the St. Louis Fed FRED API.
+
+**How it works.** FRED sends requests to https://api.stlouisfed.org/fred using no API key and returns the JSON response as items. Operations: Series observations, Search series, Series info. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The FRED service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.fred. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | FRED API key | Required. Create a free API key at fred.stlouisfed.org. The key is sent as the api_key query parameter. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `seriesId` | Series ID | Required. For example GDP, CPIAUCSL, or UNRATE. |
+| `limit` | Max observations | Use 1 to 100000. |
+| `sortOrder` | Sort order | Use asc or desc. |
+| `searchText` | Search text | Required. |
+
+**Output.** main: the FRED API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add FRED credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Nager.Date
+
+`app.nager-date` · Integrations
+
+**What it does.** Look up public holidays and long weekends by country and year. No API key needed.
+
+**How it works.** Nager.Date sends requests to https://date.nager.at/api/v3 using no API key and returns the JSON response as items. Operations: Public holidays, Available countries, Long weekends. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Nager.Date service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.nager-date. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `year` | Year | Required. |
+| `countryCode` | Country code | Required. Two-letter ISO country code, for example US or DE. |
+
+**Output.** main: the Nager.Date API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Nager.Date credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Greenhouse
+
+`app.greenhouse` · Integrations
+
+**What it does.** Read published job posts from a public Greenhouse job board.
+
+**How it works.** Greenhouse sends requests to https://boards-api.greenhouse.io/v1/boards using no API key and returns the JSON response as items. Operations: List jobs, Get job. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Greenhouse service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.greenhouse. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `boardToken` | Board token | Required. The board token is the last part of the Greenhouse job board URL, for example acme in boards.greenhouse.io/acme. |
+| `content` | Include job descriptions | Adds each job description, departments, and offices to the list. |
+| `jobId` | Job ID | Required. |
+
+**Output.** main: the Greenhouse API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Greenhouse credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Lever
+
+`app.lever` · Integrations
+
+**What it does.** Read published job postings from a public Lever job board.
+
+**How it works.** Lever sends requests to https://api.lever.co/v0 using no API key and returns the JSON response as items. Operations: List postings, Get posting. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Lever service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.lever. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `company` | Company site name | Required. The site name is the first part of the Lever job board URL, for example acme in jobs.lever.co/acme. EU accounts use the same path on api.eu.lever.co. |
+| `limit` | Limit | |
+| `skip` | Skip | |
+| `postingId` | Posting ID | Required. |
+
+**Output.** main: the Lever API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Lever credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Workable
+
+`app.workable` · Integrations
+
+**What it does.** List jobs, read one job, and view candidates in a Workable account.
+
+**How it works.** Workable sends requests to https://{subdomain}.workable.com/spi/v3 using a bearer token and returns the JSON response as items. Operations: List jobs, Get job, List job candidates. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Workable service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.workable. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Workable access token | Create an API access token in Workable under Settings → Integrations → API and paste it here. The token needs the jobs read scope. Stored in the workflow config; exports strip secrets. |
+| `subdomain` | Account subdomain | Required. The part before .workable.com in your Workable address, for example acme for acme.workable.com. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `state` | Job state | Filter by job state: draft, published, closed, or archived. Leave blank to return all states. |
+| `limit` | Limit | Use 1 to 100. |
+| `shortcode` | Job shortcode | Required. |
+| `email` | Candidate email (optional) | |
+
+**Output.** main: the Workable API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Workable credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Recruitee
+
+`app.recruitee` · Integrations
+
+**What it does.** List offers, read one offer, and list candidates in a Recruitee company.
+
+**How it works.** Recruitee sends requests to https://api.recruitee.com using a bearer token and returns the JSON response as items. Operations: List offers, Get offer, List candidates. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Recruitee service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.recruitee. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Recruitee API token | Create a personal API token in Recruitee under Company settings → API tokens and paste it here. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `companyId` | Company ID or subdomain | Required. Your Recruitee company ID or the company subdomain from your Recruitee address. |
+| `offerId` | Offer ID | Required. |
+| `limit` | Limit | |
+| `offset` | Offset | |
+
+**Output.** main: the Recruitee API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Recruitee credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### BambooHR
+
+`app.bamboohr` · Integrations
+
+**What it does.** Read the employee directory, one employee, and time off requests in BambooHR.
+
+**How it works.** BambooHR sends requests to https://your-company.bamboohr.com using a username and password and returns the JSON response as items. Operations: Employee directory, Get employee, List time off requests. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The BambooHR service definition uses a username and password; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.bamboohr. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `companyUrl` | Company URL | Your BambooHR company URL, for example https://acme.bamboohr.com. |
+| `username` | API key | BambooHR uses HTTP Basic auth with an API key as the username and any password, usually x. Create a key in BambooHR under Account → API Keys. |
+| `password` | Password | Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `employeeId` | Employee ID | Required. |
+| `start` | Start date | Required. Format YYYY-MM-DD. Requests whose end date falls on or after this day are returned. |
+| `end` | End date | Required. Format YYYY-MM-DD. Requests whose start date falls on or before this day are returned. |
+
+**Output.** main: the BambooHR API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add BambooHR credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Personio
+
+`app.personio` · Integrations
+
+**What it does.** List Personio employees, time off periods, and time off types.
+
+**How it works.** Personio sends requests to https://api.personio.de/v1 using a bearer token and returns the JSON response as items. Operations: List employees, List time offs, List time off types. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Personio service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.personio. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Personio access token | Request a token from POST https://api.personio.de/v1/auth with your client_id and client_secret, or from the v2 token endpoint. Tokens last 24 hours; paste a current token here or use a saved HTTP connection. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `limit` | Limit | Use 1 to 200. |
+| `offset` | Offset | |
+| `startDate` | Start date | Required. Format YYYY-MM-DD. |
+| `endDate` | End date | Required. Format YYYY-MM-DD. |
+
+**Output.** main: the Personio API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Personio credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Factorial
+
+`app.factorial` · Integrations
+
+**What it does.** List employees, read one employee, and list time off leaves in Factorial.
+
+**How it works.** Factorial sends requests to https://api.factorialhr.com/api/2026-10-01 using an API key in the x-api-key header and returns the JSON response as items. Operations: List employees, Get employee, List leaves. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Factorial service definition uses an API key in the x-api-key header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.factorial. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `apiBase` | API base URL | Includes the Factorial API version date in the path, for example https://api.factorialhr.com/api/2026-10-01. Update it when Factorial retires the version. |
+| `token` | Factorial API key | Create an API key in Factorial under Settings → Integrations and paste it here. For OAuth2, pick a saved HTTP connection with Authorization: Bearer <token> instead. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `limit` | Limit | |
+| `page` | Page | |
+| `onlyActive` | Only active employees | |
+| `employeeId` | Employee ID | Required. |
+
+**Output.** main: the Factorial API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Factorial credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### SmartRecruiters
+
+`app.smartrecruiters` · Integrations
+
+**What it does.** Read published job postings from a public SmartRecruiters company board.
+
+**How it works.** SmartRecruiters sends requests to https://api.smartrecruiters.com/v1 using no API key and returns the JSON response as items. Operations: List postings, Get posting. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The SmartRecruiters service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.smartrecruiters. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `companyIdentifier` | Company identifier | Required. The company identifier from the careers URL, for example acme in jobs.smartrecruiters.com/acme. |
+| `query` | Search text (optional) | |
+| `limit` | Limit | Use 1 to 100. |
+| `offset` | Offset | |
+| `country` | Country code (optional) | |
+| `city` | City (optional) | |
+| `postingId` | Posting ID | Required. |
+
+**Output.** main: the SmartRecruiters API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add SmartRecruiters credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### DocuSign
+
+`app.docusign` · Integrations
+
+**What it does.** List, read, and create DocuSign envelopes for e-signature workflows.
+
+**How it works.** DocuSign sends requests to https://demo.docusign.net/restapi using a bearer token and returns the JSON response as items. Operations: List envelopes, Get envelope, Create envelope. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The DocuSign service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.docusign. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `baseUrl` | DocuSign API base URL | Use https://demo.docusign.net/restapi for the developer sandbox, or your production account base URL such as https://na4.docusign.net/restapi. |
+| `token` | DocuSign access token | Get an OAuth access token with the eSignature scopes (signature, envelope_read) from your DocuSign app and copy it here. Tokens expire after about 8 hours. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `accountId` | Account ID | Required. Find it in DocuSign Admin under Account → API and Keys. |
+| `status` | Status | |
+| `fromDate` | From date | Optional ISO 8601 start date. |
+| `envelopeId` | Envelope ID | Required. |
+| `emailSubject` | Email subject | |
+| `templateId` | Template ID | Optional server template ID to start from. |
+| `templateRoles` | Template roles (JSON) | Optional JSON array of role objects, for example [{"roleName":"Signer","email":"ada@example.com","name":"Ada"}] when using a template. |
+
+**Output.** main: the DocuSign API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add DocuSign credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Dropbox Sign
+
+`app.dropbox-sign` · Integrations
+
+**What it does.** List signature requests, read their status, and check your Dropbox Sign account details.
+
+**How it works.** Dropbox Sign sends requests to https://api.hellosign.com/v3 using a bearer token and returns the JSON response as items. Operations: List signature requests, Get signature request, Get account. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Dropbox Sign service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.dropbox-sign. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Dropbox Sign access token | Create an API key in Dropbox Sign under Settings → API, or get an OAuth access token. This node sends the value as a Bearer token, so use an OAuth access token or add the API key through a saved HTTP connection (Basic API_KEY: format). Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `page` | Page | |
+| `pageSize` | Page size | |
+| `signatureRequestId` | Signature request ID | Required. |
+
+**Output.** main: the Dropbox Sign API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Dropbox Sign credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### PandaDoc
+
+`app.pandadoc` · Integrations
+
+**What it does.** List and read PandaDoc documents and templates for contract automation.
+
+**How it works.** PandaDoc sends requests to https://api.pandadoc.com using an API key in the Authorization header and returns the JSON response as items. Operations: List documents, Get document, List templates. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The PandaDoc service definition uses an API key in the Authorization header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.pandadoc. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | PandaDoc API key | Create an API key in PandaDoc under Settings → API & Integrations. Enter "API-Key " (with the space) then your key. OAuth users can enter "Bearer <access_token>" instead. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `status` | Status | |
+| `query` | Search text | |
+| `count` | Max results | |
+| `documentId` | Document ID | Required. |
+
+**Output.** main: the PandaDoc API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add PandaDoc credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### SignNow
+
+`app.signnow` · Integrations
+
+**What it does.** List SignNow documents, read one document, and invite people to sign it.
+
+**How it works.** SignNow sends requests to https://api.signnow.com using a bearer token and returns the JSON response as items. Operations: List documents, Get document, Invite to sign. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The SignNow service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.signnow. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | SignNow access token or API key | Copy an API key or an OAuth access token from your SignNow API dashboard and paste it here. The node sends it as a Bearer token. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `limit` | Max documents | |
+| `offset` | Offset | |
+| `documentId` | Document ID | Required. |
+| `to` | Signer email | Required. |
+| `from` | Sender email | Required. |
+| `subject` | Subject | |
+| `message` | Message | |
+
+**Output.** main: the SignNow API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add SignNow credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Box
+
+`app.box` · Integrations
+
+**What it does.** Browse Box folders, read file metadata, and search files and folders.
+
+**How it works.** Box sends requests to https://api.box.com/2.0 using a bearer token and returns the JSON response as items. Operations: List folder items, Get file, Search files and folders. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Box service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.box. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Box access token | Create a Box app in the Box Developer Console and get an OAuth access token or a developer token. Paste the token here; the node sends it as a Bearer token. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `folderId` | Folder ID | Use 0 for the root folder, or copy a folder ID from its Box URL. |
+| `limit` | Max items | |
+| `fileId` | File ID | Required. |
+| `query` | Search text | Required. |
+
+**Output.** main: the Box API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Box credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Egnyte
+
+`app.egnyte` · Integrations
+
+**What it does.** Search Egnyte files, list users, and list groups on your Egnyte domain.
+
+**How it works.** Egnyte sends requests to https://your-domain.egnyte.com using a bearer token and returns the JSON response as items. Operations: Search files and folders, List users, List groups. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Egnyte service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.egnyte. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `egnyteUrl` | Egnyte domain URL | Your Egnyte domain URL, for example https://acme.egnyte.com. |
+| `token` | Egnyte access token | Create an app in the Egnyte Developer Portal and get an OAuth access token with the file and user scopes you need. Token lifetime can be up to 30 days. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `query` | Search text | Required. |
+| `offset` | Offset | |
+| `count` | Max results | |
+
+**Output.** main: the Egnyte API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Egnyte credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### PDFMonkey
+
+`app.pdfmonkey` · Integrations
+
+**What it does.** List and read PDFMonkey generated documents and check your account.
+
+**How it works.** PDFMonkey sends requests to https://api.pdfmonkey.io/api/v1 using a bearer token and returns the JSON response as items. Operations: List documents, Get document, Get current user. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The PDFMonkey service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.pdfmonkey. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | PDFMonkey API secret key | Copy the secret API key from the API Key page in your PDFMonkey dashboard. The node sends it as a Bearer token. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `page` | Page | |
+| `documentId` | Document ID | Required. The document card UUID from List documents. |
+
+**Output.** main: the PDFMonkey API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add PDFMonkey credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### DocuSeal
+
+`app.docuseal` · Integrations
+
+**What it does.** List DocuSeal templates and signature submissions, and create a new submission.
+
+**How it works.** DocuSeal sends requests to https://api.docuseal.com using an API key in the X-Auth-Token header and returns the JSON response as items. Operations: List templates, List submissions, Create submission. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The DocuSeal service definition uses an API key in the X-Auth-Token header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.docuseal. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `serverUrl` | DocuSeal API URL | Use https://api.docuseal.com (global), https://api.docuseal.eu (EU), or your self-hosted DocuSeal URL. |
+| `token` | DocuSeal API key | Copy the API key from the DocuSeal Console → API page. The node sends it in the X-Auth-Token header. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `query` | Search text | |
+| `status` | Status | |
+| `templateId` | Template ID | Required. The numeric template ID from List templates. |
+| `submitters` | Submitters (JSON array) | Required. Each object needs the role name used in the template and the signer email. DocuSeal accepts a JSON array here. |
+| `sendEmail` | Send email | Send the signing email now. |
+
+**Output.** main: the DocuSeal API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add DocuSeal credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Canvas LMS
+
+`app.canvas-lms` · Integrations
+
+**What it does.** List courses, assignments, and modules from a Canvas LMS account.
+
+**How it works.** Canvas LMS sends requests to https://your-instance.instructure.com using a bearer token and returns the JSON response as items. Operations: List courses, List assignments, List modules. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Canvas LMS service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.canvas-lms. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `canvasUrl` | Canvas URL | Your Canvas address, for example https://school.instructure.com. Leave blank to use the placeholder (requests fail until it matches your school). |
+| `token` | Canvas access token | Create an access token in Canvas under Account → Settings → New Access Token. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `perPage` | Courses per page | |
+| `courseId` | Course ID | Required. |
+
+**Output.** main: the Canvas LMS API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Canvas LMS credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Google Classroom
+
+`app.google-classroom` · Integrations
+
+**What it does.** List classes, students, and coursework from Google Classroom.
+
+**How it works.** Google Classroom sends requests to https://classroom.googleapis.com/v1 using a bearer token and returns the JSON response as items. Operations: List courses, List students, List coursework. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Google Classroom service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.google-classroom. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Google access token | Get an OAuth access token with the Classroom scopes (classroom.courses.readonly, classroom.rosters.readonly, classroom.coursework.me.readonly). Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `pageSize` | Courses per page | |
+| `courseStates` | Course state | |
+| `courseId` | Course ID | Required. |
+
+**Output.** main: the Google Classroom API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Google Classroom credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Moodle
+
+`app.moodle` · Integrations
+
+**What it does.** Read courses, site info, and enrolled users from a Moodle web service.
+
+**How it works.** Moodle sends requests to https://your-domain.example.com using no API key and returns the JSON response as items. Operations: List courses, Get site info, List enrolled users. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Moodle service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.moodle. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `moodleUrl` | Moodle URL | Your Moodle site address, for example https://learn.example.com. Leave blank to use the placeholder. |
+| `token` | Moodle web service token | Required. Create a token in Moodle under Site administration → Plugins → Web services → Manage tokens. Enable the REST protocol and the functions you use. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `courseId` | Course ID | Required. |
+
+**Output.** main: the Moodle API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Moodle credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Open Trivia DB
+
+`app.open-trivia-db` · Integrations
+
+**What it does.** Fetch trivia questions, categories, and session tokens. No API key needed.
+
+**How it works.** Open Trivia DB sends requests to https://opentdb.com using no API key and returns the JSON response as items. Operations: Get questions, List categories, Request session token. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Open Trivia DB service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.open-trivia-db. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `amount` | Number of questions | |
+| `difficulty` | Difficulty | |
+| `type` | Question type | |
+
+**Output.** main: the Open Trivia DB API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Open Trivia DB credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Free Dictionary
+
+`app.dictionary-api` · Integrations
+
+**What it does.** Look up word meanings, phonetics, and examples from the Free Dictionary API.
+
+**How it works.** Free Dictionary sends requests to https://api.dictionaryapi.dev/api/v2 using no API key and returns the JSON response as items. Operations: Look up a word. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Free Dictionary service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.dictionary-api. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `language` | Language code | Required. |
+| `word` | Word | Required. |
+
+**Output.** main: the Free Dictionary API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Free Dictionary credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Quotable
+
+`app.quotable` · Integrations
+
+**What it does.** Get random quotes or search quotes by tag and author.
+
+**How it works.** Quotable sends requests to https://api.quotable.io using no API key and returns the JSON response as items. Operations: Random quote, List quotes, Quotes by tag. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Quotable service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.quotable. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `tags` | Tag (optional) | |
+| `author` | Author (optional) | |
+| `limit` | Number of quotes | |
+
+**Output.** main: the Quotable API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Quotable credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### ZenQuotes
+
+`app.zenquotes` · Integrations
+
+**What it does.** Get quote of the day, a random quote, or quotes from ZenQuotes.
+
+**How it works.** ZenQuotes sends requests to https://zenquotes.io/api using no API key and returns the JSON response as items. Operations: Quote of the day, Random quote, List quotes. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The ZenQuotes service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.zenquotes. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+
+**Output.** main: the ZenQuotes API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add ZenQuotes credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### PoetryDB
+
+`app.poetrydb` · Integrations
+
+**What it does.** Find poems by author or title, or get a random poem. No API key needed.
+
+**How it works.** PoetryDB sends requests to https://poetrydb.org using no API key and returns the JSON response as items. Operations: Random poem, Poems by author, Poems by title. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The PoetryDB service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.poetrydb. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `author` | Author | Required. |
+| `title` | Title | Required. |
+
+**Output.** main: the PoetryDB API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add PoetryDB credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### VirusTotal
+
+`app.virustotal` · Integrations
+
+**What it does.** Look up files, URLs, domains, and IP addresses in VirusTotal threat reports.
+
+**How it works.** VirusTotal sends requests to https://www.virustotal.com/api/v3 using an API key in the x-apikey header and returns the JSON response as items. Operations: Get file report, Get URL report, Get domain report. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The VirusTotal service definition uses an API key in the x-apikey header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.virustotal. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | VirusTotal API key | Create a free API key in your VirusTotal profile under API key. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `hash` | File hash | Required. MD5, SHA-1, or SHA-256 hash of the file. |
+| `urlId` | URL identifier | Required. The URL-safe base64 encoding of the URL, without padding. |
+| `domain` | Domain | Required. |
+
+**Output.** main: the VirusTotal API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add VirusTotal credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### AbuseIPDB
+
+`app.abuseipdb` · Integrations
+
+**What it does.** Check IP abuse scores, read the blacklist, and report abusive IP addresses.
+
+**How it works.** AbuseIPDB sends requests to https://api.abuseipdb.com/api/v2 using an API key in the Key header and returns the JSON response as items. Operations: Check IP address, Download blacklist, Report IP address. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The AbuseIPDB service definition uses an API key in the Key header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.abuseipdb. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | AbuseIPDB API key | Create an API key under Account → API on abuseipdb.com. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `ipAddress` | IP address | Required. |
+| `maxAgeInDays` | Lookback days | Use 1 to 365. |
+| `confidenceMinimum` | Minimum confidence | Subscriber feature. Free accounts receive the standard list. |
+| `limit` | Max results | |
+| `categories` | Category codes | Required. Comma-separated AbuseIPDB category IDs, for example 18 for brute force or 22 for web attacks. |
+| `comment` | Comment | |
+
+**Output.** main: the AbuseIPDB API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add AbuseIPDB credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Shodan
+
+`app.shodan` · Integrations
+
+**What it does.** Search Shodan hosts and view open ports, services, and DNS results.
+
+**How it works.** Shodan sends requests to https://api.shodan.io using no API key and returns the JSON response as items. Operations: Get host information, Search hosts, Resolve hostnames. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Shodan service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.shodan. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Shodan API key | Required. Find your API key in your Shodan account overview. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `ip` | IP address | Required. |
+| `query` | Search query | Required. Shodan search syntax, for example product:nginx or org:"Example Inc". |
+| `hostnames` | Hostnames | Required. Comma-separated hostnames. |
+
+**Output.** main: the Shodan API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Shodan credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Have I Been Pwned
+
+`app.haveibeenpwned` · Integrations
+
+**What it does.** Check breached accounts, list known breaches, and read breach data classes.
+
+**How it works.** Have I Been Pwned sends requests to https://haveibeenpwned.com/api/v3 using an API key in the hibp-api-key header and returns the JSON response as items. Operations: Check breached account, List all breaches, List data classes. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Have I Been Pwned service definition uses an API key in the hibp-api-key header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.haveibeenpwned. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | HIBP API key | Get an API key from haveibeenpwned.com/API/Key. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `account` | Email address or username | Required. |
+| `truncateResponse` | Trim breach details | |
+| `domain` | Filter by domain | Optional. Leave blank for every breach. |
+
+**Output.** main: the Have I Been Pwned API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Have I Been Pwned credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### urlscan.io
+
+`app.urlscan` · Integrations
+
+**What it does.** Search URL scans, read scan results, and submit new URLs for scanning.
+
+**How it works.** urlscan.io sends requests to https://urlscan.io/api/v1 using an API key in the API-Key header and returns the JSON response as items. Operations: Search scans, Get scan result, Submit scan. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The urlscan.io service definition uses an API key in the API-Key header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.urlscan. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | urlscan.io API key | Find your API key in your urlscan.io account settings. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `query` | Search query | Required. Use urlscan search syntax, for example domain:example.com or task.url:"login". |
+| `scanId` | Scan UUID | Required. |
+| `url` | URL to scan | Required. |
+| `visibility` | Visibility | |
+
+**Output.** main: the urlscan.io API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add urlscan.io credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### GreyNoise
+
+`app.greynoise` · Integrations
+
+**What it does.** Check whether an IP is internet background noise or a known business service.
+
+**How it works.** GreyNoise sends requests to https://api.greynoise.io using an API key in the key header and returns the JSON response as items. Operations: IP lookup, Community IP lookup. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The GreyNoise service definition uses an API key in the key header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.greynoise. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | GreyNoise API key | Create an API key in your GreyNoise account. The Community endpoint also works without a key for a small daily limit. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `ip` | IP address | Required. |
+| `quick` | Quick lookup | Return only the classification and trust fields. |
+
+**Output.** main: the GreyNoise API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add GreyNoise credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### NVD CVE Database
+
+`app.nvd` · Integrations
+
+**What it does.** Search National Vulnerability Database CVEs, change history, and CPE products. No API key needed.
+
+**How it works.** NVD CVE Database sends requests to https://services.nvd.nist.gov/rest/json using no API key and returns the JSON response as items. Operations: Search CVEs, CVE change history, Search CPE products. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The NVD CVE Database service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.nvd. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `cveId` | CVE ID | Optional. Example: CVE-2024-3400. |
+| `keyword` | Keyword | Optional. Search words in CVE descriptions. |
+| `resultsPerPage` | Max results | |
+| `changeStartDate` | Change start | ISO timestamp. NVD requires a date range for this endpoint. |
+| `changeEndDate` | Change end | |
+| `cpeMatchString` | CPE match string | Required. A CPE name or prefix to match against the CPE dictionary. |
+
+**Output.** main: the NVD CVE Database API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add NVD CVE Database credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### AlienVault OTX
+
+`app.alienvault-otx` · Integrations
+
+**What it does.** Read subscribed threat intelligence pulses and pulse indicators from Open Threat Exchange.
+
+**How it works.** AlienVault OTX sends requests to https://otx.alienvault.com/api/v1 using an API key in the X-OTX-API-KEY header and returns the JSON response as items. Operations: List subscribed pulses, Get pulse, List pulse indicators. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The AlienVault OTX service definition uses an API key in the X-OTX-API-KEY header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.alienvault-otx. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | OTX API key | Find your OTX API key on your otx.alienvault.com account settings page. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `limit` | Max results | |
+| `page` | Page | |
+| `pulseId` | Pulse ID | Required. |
+
+**Output.** main: the AlienVault OTX API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add AlienVault OTX credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Koyeb
+
+`app.koyeb` · Integrations
+
+**What it does.** List Koyeb apps, services, and deployments for your cloud account.
+
+**How it works.** Koyeb sends requests to https://app.koyeb.com/v1 using a bearer token and returns the JSON response as items. Operations: List apps, List services, List deployments. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Koyeb service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.koyeb. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Koyeb API token | Create an API token in the Koyeb control panel under Account → API. The full token is shown once. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `limit` | Limit | Use 1 to 100. |
+| `offset` | Offset | Number of items to skip. |
+
+**Output.** main: the Koyeb API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Koyeb credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Heroku
+
+`app.heroku` · Integrations
+
+**What it does.** List Heroku apps and read dynos and releases for an app.
+
+**How it works.** Heroku sends requests to https://api.heroku.com using a bearer token and returns the JSON response as items. Operations: List apps, List dynos, List releases. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Heroku service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.heroku. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Heroku API key | Create an API key in the Heroku dashboard under Account Settings → API Key, or run heroku authorizations:create. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `appId` | App name or ID | Required. The Heroku app name or app ID. |
+
+**Output.** main: the Heroku API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Heroku credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Scaleway
+
+`app.scaleway` · Integrations
+
+**What it does.** Read Scaleway Instances and volumes in one availability zone.
+
+**How it works.** Scaleway sends requests to https://api.scaleway.com using an API key in the X-Auth-Token header and returns the JSON response as items. Operations: List Instances, Get Instance, List volumes. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Scaleway service definition uses an API key in the X-Auth-Token header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.scaleway. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Scaleway secret key | Create an API key in the Scaleway console under IAM → API keys, then copy the secret key. The access key is not needed for the X-Auth-Token header. Stored in the workflow config; exports strip secrets. |
+| `zone` | Availability zone | Zone such as fr-par-1, nl-ams-1, or pl-waw-1. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `page` | Page | Use 1 or more. |
+| `perPage` | Items per page | Use 1 to 100. |
+| `serverId` | Server ID | Required. Instance ID from List Instances. |
+
+**Output.** main: the Scaleway API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Scaleway credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Linode
+
+`app.linode` · Integrations
+
+**What it does.** List Linode instances, domains, and images on your account.
+
+**How it works.** Linode sends requests to https://api.linode.com/v4 using a bearer token and returns the JSON response as items. Operations: List instances, List domains, List images. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Linode service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.linode. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Linode personal access token | Create a Personal Access Token in the Linode Cloud Manager under Profile → API Tokens with read access to Linodes, Domains, and Images. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `page` | Page | Use 1 or more. |
+| `pageSize` | Page size | Use 1 to 500. |
+
+**Output.** main: the Linode API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Linode credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Vultr
+
+`app.vultr` · Integrations
+
+**What it does.** List Vultr instances, regions, and plans for your account.
+
+**How it works.** Vultr sends requests to https://api.vultr.com/v2 using a bearer token and returns the JSON response as items. Operations: List instances, List regions, List plans. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Vultr service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.vultr. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Vultr API key | Create an API key in the Vultr customer portal under Account → API. Enable API access if the page asks. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `perPage` | Items per page | Use 1 to 100. |
+| `cursor` | Cursor | Optional cursor from a previous response. |
+
+**Output.** main: the Vultr API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Vultr credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Hetzner Cloud
+
+`app.hetzner` · Integrations
+
+**What it does.** List Hetzner Cloud servers, networks, and floating IPs.
+
+**How it works.** Hetzner Cloud sends requests to https://api.hetzner.cloud/v1 using a bearer token and returns the JSON response as items. Operations: List servers, List networks, List floating IPs. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Hetzner Cloud service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.hetzner. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Hetzner Cloud API token | Create an API token in the Hetzner Cloud console: open your project, then Security → API tokens. Read-only access is enough for list operations. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `page` | Page | Use 1 or more. |
+| `perPage` | Items per page | Use 1 to 50. |
+
+**Output.** main: the Hetzner Cloud API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Hetzner Cloud credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### UpCloud
+
+`app.upcloud` · Integrations
+
+**What it does.** List UpCloud servers and zones and read one server by UUID.
+
+**How it works.** UpCloud sends requests to https://api.upcloud.com/1.3 using a bearer token and returns the JSON response as items. Operations: List servers, Get server, List zones. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The UpCloud service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.upcloud. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | UpCloud API token | Create an API token in the UpCloud control panel. UpCloud now documents Bearer token auth; Basic auth with an API user also works in UpCloud, but this node sends a Bearer token. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `label` | Label filter | Optional label key or key=value pair. Leave blank to list every server. |
+| `serverId` | Server UUID | Required. UUID from List servers. |
+
+**Output.** main: the UpCloud API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add UpCloud credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Northflank
+
+`app.northflank` · Integrations
+
+**What it does.** List Northflank projects, services, and secret groups by project.
+
+**How it works.** Northflank sends requests to https://api.northflank.com/v1 using a bearer token and returns the JSON response as items. Operations: List projects, List services, List secrets. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Northflank service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.northflank. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Northflank API token | Create an API token in Northflank account settings. Team and organization tokens work; organization tokens need a team ID in the route if your account requires it. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `perPage` | Items per page | Use 1 to 100. |
+| `page` | Page | Use 1 or more. |
+| `projectId` | Project ID | Required. Project ID from List projects. |
+
+**Output.** main: the Northflank API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Northflank credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Better Stack
+
+`app.betterstack` · Integrations
+
+**What it does.** Read Better Stack uptime monitors, incidents, and on-call schedules.
+
+**How it works.** Better Stack sends requests to https://uptime.betterstack.com using a bearer token and returns the JSON response as items. Operations: List monitors, List incidents, List on-call schedules. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Better Stack service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.betterstack. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Better Stack API token | Create an API token in Better Stack under Settings → API tokens. A team-scoped Uptime token reads that team; a global token reads every team. Monitors and on-call schedules use the v2 API and incidents use the v3 API. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `perPage` | Monitors per page | Use 1 to 250. |
+
+**Output.** main: the Better Stack API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Better Stack credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### UptimeRobot
+
+`app.uptimerobot` · Integrations
+
+**What it does.** Read UptimeRobot monitors, alert contacts, and account limits.
+
+**How it works.** UptimeRobot sends requests to https://api.uptimerobot.com/v2 using no API key and returns the JSON response as items. Operations: List monitors, List alert contacts, Get account details. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The UptimeRobot service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.uptimerobot. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | UptimeRobot API key | Required. Copy a read-only or main API key from UptimeRobot under Integrations & API → API. The key is sent in the request body as api_key. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `limit` | Monitors per page | Use 1 to 50. Use offset in the API for more pages. |
+
+**Output.** main: the UptimeRobot API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add UptimeRobot credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Statuspage
+
+`app.statuspage` · Integrations
+
+**What it does.** List Statuspage pages and incidents, and create new incidents.
+
+**How it works.** Statuspage sends requests to https://api.statuspage.io/v1 using an API key in the Authorization header and returns the JSON response as items. Operations: List pages, List incidents, Create incident. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Statuspage service definition uses an API key in the Authorization header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.statuspage. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Statuspage Authorization header | Create an API key in Statuspage under Manage → API info. The API uses the legacy OAuth prefix, so enter 'OAuth <your-api-key>' here. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `pageId` | Page ID | Required. Find it in the page URL on manage.statuspage.io or from List pages. |
+| `q` | Search text | Optional. Matches incident names, status updates, and postmortems. |
+| `name` | Incident name | Required. |
+| `status` | Status | |
+| `impact` | Impact | |
+| `body` | Update message | Optional first update shown on the status page. |
+
+**Output.** main: the Statuspage API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Statuspage credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Healthchecks.io
+
+`app.healthchecks-io` · Integrations
+
+**What it does.** Read Healthchecks.io cron checks, pings, and check status.
+
+**How it works.** Healthchecks.io sends requests to https://healthchecks.io/api/v3 using an API key in the X-Api-Key header and returns the JSON response as items. Operations: List checks, Get check, List logged pings. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Healthchecks.io service definition uses an API key in the X-Api-Key header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.healthchecks-io. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Healthchecks.io API key | Open a project in Healthchecks.io and copy its API key from Settings → API Access. Send the full read-write key; read-only keys are rejected by API v3. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `checkId` | Check UUID | Required. Use a check UUID or unique key from List checks. |
+
+**Output.** main: the Healthchecks.io API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Healthchecks.io credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Cronitor
+
+`app.cronitor` · Integrations
+
+**What it does.** Read Cronitor monitors, monitor details, and open issues.
+
+**How it works.** Cronitor sends requests to https://cronitor.io/api using an API key in the Authorization header and returns the JSON response as items. Operations: List monitors, Get monitor, List issues. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Cronitor service definition uses an API key in the Authorization header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.cronitor. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Cronitor Authorization header | Cronitor uses HTTP Basic auth with the API key as the username and an empty password. Enter 'Basic ' followed by base64 of '<API key>:' (for example from a base64 encoder). Create keys under Settings → API with monitor:read and issue:read scopes. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `page` | Page | Starts at 1. |
+| `pageSize` | Items per page | Use 1 to 1000. |
+| `monitorKey` | Monitor key | Required. The monitor key from List monitors. |
+| `state` | State | |
+| `search` | Search text | Optional. Matches issue and monitor names. |
+
+**Output.** main: the Cronitor API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Cronitor credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Rollbar
+
+`app.rollbar` · Integrations
+
+**What it does.** Read Rollbar error items, projects, and deploys.
+
+**How it works.** Rollbar sends requests to https://api.rollbar.com/api/1 using an API key in the X-Rollbar-Access-Token header and returns the JSON response as items. Operations: List items, List projects, List deploys. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Rollbar service definition uses an API key in the X-Rollbar-Access-Token header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.rollbar. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Rollbar access token | Create a project or account access token with read scope in Rollbar under Settings → Project Access Tokens or Account Access Tokens. Account tokens can read every project; project tokens read one project. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `status` | Status | |
+| `level` | Level | |
+| `environment` | Environment | Optional. Filter by environment name. |
+| `page` | Page | Starts at 1. Each page holds up to 100 items. |
+
+**Output.** main: the Rollbar API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Rollbar credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Bugsnag
+
+`app.bugsnag` · Integrations
+
+**What it does.** Read Bugsnag organizations, projects, and project errors.
+
+**How it works.** Bugsnag sends requests to https://api.bugsnag.com using an API key in the Authorization header and returns the JSON response as items. Operations: List organizations, List projects, List project errors. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Bugsnag service definition uses an API key in the Authorization header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.bugsnag. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Bugsnag Authorization header | Create a personal auth token in Bugsnag under My account → Personal auth tokens. Enter it here as 'token <your-auth-token>'. SmartBear-hosted accounts can use a saved HTTP connection for a different host. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `perPage` | Organizations per page | Use 1 to 100. |
+| `organizationId` | Organization ID | Required. From List organizations. |
+| `projectId` | Project ID | Required. From List projects. |
+| `status` | Status | Leave blank to use the API default. |
+
+**Output.** main: the Bugsnag API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Bugsnag credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### updown.io
+
+`app.updown` · Integrations
+
+**What it does.** Read updown.io uptime checks and check downtime history.
+
+**How it works.** updown.io sends requests to https://updown.io/api using an API key in the X-API-Key header and returns the JSON response as items. Operations: List checks, Get check, List downtimes. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The updown.io service definition uses an API key in the X-API-Key header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.updown. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | updown.io API key | Copy your API key from updown.io under Settings. A read-only key works for the read operations here. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `checkToken` | Check token | Required. The short token from List checks, not your API key. |
+| `metrics` | Include metrics | Adds last-hour performance metrics. |
+| `results` | Include results | Adds detailed results for the last 5 requests. |
+| `page` | Page | Each page holds 100 downtimes. |
+
+**Output.** main: the updown.io API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add updown.io credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Imgur
+
+`app.imgur` · Integrations
+
+**What it does.** Browse Imgur images, search the gallery, and list images on your account.
+
+**How it works.** Imgur sends requests to https://api.imgur.com/3 using a bearer token and returns the JSON response as items. Operations: List gallery images, Search gallery, Get image, List account images. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Imgur service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.imgur. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Imgur access token | Create an application at api.imgur.com/oauth2/addclient and use an OAuth access token. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `query` | Search text | Required. |
+| `imageId` | Image ID | Required. |
+
+**Output.** main: the Imgur API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Imgur credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Vimeo
+
+`app.vimeo` · Integrations
+
+**What it does.** Look up your Vimeo account, search videos, and read video details.
+
+**How it works.** Vimeo sends requests to https://api.vimeo.com using a bearer token and returns the JSON response as items. Operations: Get my account, Search videos, Get video. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Vimeo service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.vimeo. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Vimeo access token | Create an app at developer.vimeo.com and generate an access token with the scopes you need. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `query` | Search text | Required. |
+| `perPage` | Max results | |
+| `videoId` | Video ID | Required. |
+
+**Output.** main: the Vimeo API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Vimeo credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Dailymotion
+
+`app.dailymotion` · Integrations
+
+**What it does.** Search public Dailymotion videos and read video and channel details.
+
+**How it works.** Dailymotion sends requests to https://api.dailymotion.com using no API key and returns the JSON response as items. Operations: Search videos, Get video, List channels. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Dailymotion service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.dailymotion. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `query` | Search text | Required. |
+| `limit` | Max results | |
+| `videoId` | Video ID | Required. |
+
+**Output.** main: the Dailymotion API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Dailymotion credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Giphy
+
+`app.giphy` · Integrations
+
+**What it does.** Search Giphy GIFs, read trending GIFs, and pick a random GIF.
+
+**How it works.** Giphy sends requests to https://api.giphy.com/v1 using no API key and returns the JSON response as items. Operations: Search GIFs, Trending GIFs, Random GIF. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Giphy service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.giphy. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Giphy API key | Required. Create a free API key at developers.giphy.com. It is sent as the api_key query parameter. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `query` | Search text | Required. |
+| `limit` | Max results | |
+| `tag` | Tag (optional) | |
+
+**Output.** main: the Giphy API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Giphy credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Unsplash
+
+`app.unsplash` · Integrations
+
+**What it does.** Search Unsplash photos, get a random photo, and read photo details.
+
+**How it works.** Unsplash sends requests to https://api.unsplash.com using an API key in the Authorization header and returns the JSON response as items. Operations: Search photos, Random photo, Get photo. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Unsplash service definition uses an API key in the Authorization header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.unsplash. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Unsplash authorization value | Use 'Client-ID YOUR_ACCESS_KEY' for an API key, or 'Bearer YOUR_TOKEN' for an OAuth token. Create keys at unsplash.com/developers. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `query` | Search text | Required. |
+| `perPage` | Max results | |
+| `page` | Page | |
+| `photoId` | Photo ID | Required. |
+
+**Output.** main: the Unsplash API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Unsplash credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Pexels
+
+`app.pexels` · Integrations
+
+**What it does.** Search Pexels photos, list curated photos, and read photo details.
+
+**How it works.** Pexels sends requests to https://api.pexels.com/v1 using an API key in the Authorization header and returns the JSON response as items. Operations: Search photos, Curated photos, Get photo. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Pexels service definition uses an API key in the Authorization header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.pexels. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Pexels API key | Create a free API key at pexels.com/api. Send the key by itself in the Authorization header. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `query` | Search text | Required. |
+| `perPage` | Max results | |
+| `page` | Page | |
+| `photoId` | Photo ID | Required. |
+
+**Output.** main: the Pexels API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Pexels credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Pixabay
+
+`app.pixabay` · Integrations
+
+**What it does.** Search free Pixabay images and videos by keyword.
+
+**How it works.** Pixabay sends requests to https://pixabay.com/api using no API key and returns the JSON response as items. Operations: Search images, Search videos. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Pixabay service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.pixabay. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Pixabay API key | Required. Create a free API key at pixabay.com/api/docs. It is sent as the key query parameter. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `query` | Search text | Required. |
+| `perPage` | Max results | |
+| `page` | Page | |
+
+**Output.** main: the Pixabay API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Pixabay credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Lorem Picsum Photos
+
+`app.picsum` · Integrations
+
+**What it does.** List placeholder photos from Lorem Picsum and read photo details. No API key needed.
+
+**How it works.** Lorem Picsum Photos sends requests to https://picsum.photos using no API key and returns the JSON response as items. Operations: List photos, Get photo info. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Lorem Picsum Photos service definition uses no API key; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.picsum. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `page` | Page | |
+| `limit` | Max results | |
+| `photoId` | Photo ID | Required. |
+
+**Output.** main: the Lorem Picsum Photos API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Lorem Picsum Photos credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Canva
+
+`app.canva` · Integrations
+
+**What it does.** List designs, read one design, and browse folder items in Canva.
+
+**How it works.** Canva sends requests to https://api.canva.com/rest/v1 using a bearer token and returns the JSON response as items. Operations: List designs, Get design, List folder items. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Canva service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.canva. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Canva access token | Create an integration in the Canva Developer Portal and connect the account with OAuth. Access tokens expire; refresh them in your OAuth flow. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `continuation` | Continuation token | Leave blank for the first page, or pass the token from a prior response. |
+| `designId` | Design ID | Required. |
+| `folderId` | Folder ID | Required. |
+
+**Output.** main: the Canva API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Canva credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Typeform
+
+`app.typeform` · Integrations
+
+**What it does.** Read Typeform forms and responses for surveys, quizzes, and intake flows.
+
+**How it works.** Typeform sends requests to https://api.typeform.com using a bearer token and returns the JSON response as items. Operations: List forms, Get form, List responses. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Typeform service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.typeform. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Typeform personal access token | Create a personal access token in Typeform account settings under Personal tokens. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `pageSize` | Page size | Use 1 to 200. |
+| `search` | Search text | Optional filter on form title. |
+| `workspaceId` | Workspace ID | Optional workspace filter. |
+| `formId` | Form ID | Required. |
+| `since` | Since | Optional ISO date. |
+| `until` | Until | Optional ISO date. |
+
+**Output.** main: the Typeform API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Typeform credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Jotform
+
+`app.jotform` · Integrations
+
+**What it does.** List Jotform forms and submissions with your Jotform API key.
+
+**How it works.** Jotform sends requests to https://api.jotform.com using an API key in the APIKEY header and returns the JSON response as items. Operations: List forms, Get form, List submissions. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Jotform service definition uses an API key in the APIKEY header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.jotform. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Jotform API key | Create an API key under Account settings → API in Jotform. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `limit` | Limit | |
+| `offset` | Offset | |
+| `formId` | Form ID | Required. |
+
+**Output.** main: the Jotform API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Jotform credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Tally
+
+`app.tally` · Integrations
+
+**What it does.** List Tally forms and read form submissions with the Tally API.
+
+**How it works.** Tally sends requests to https://api.tally.so using a bearer token and returns the JSON response as items. Operations: List forms, Get form, List submissions. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Tally service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.tally. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Tally API key | Create an API key in Tally under Settings → API keys. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `page` | Page | |
+| `limit` | Limit | |
+| `formId` | Form ID | Required. |
+| `filter` | Status filter | |
+
+**Output.** main: the Tally API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Tally credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Formspree
+
+`app.formspree` · Integrations
+
+**What it does.** List Formspree forms and submissions for static sites and landing pages.
+
+**How it works.** Formspree sends requests to https://formspree.io/api/0 using a bearer token and returns the JSON response as items. Operations: List forms, Get form, List submissions. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Formspree service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.formspree. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Formspree API key | Enable HTTP API in the form settings, then copy the form API key. Form submissions API needs a Professional or Business plan. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `formId` | Form hash ID | Required. The 8-character form hash ID from the form endpoint URL. |
+| `limit` | Limit | Up to 200. |
+| `offset` | Offset | |
+| `since` | Since | Optional ISO date. |
+
+**Output.** main: the Formspree API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Formspree credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Webflow
+
+`app.webflow` · Integrations
+
+**What it does.** List Webflow sites, CMS collections, and collection items.
+
+**How it works.** Webflow sends requests to https://api.webflow.com/v2 using a bearer token and returns the JSON response as items. Operations: List sites, List collections, List collection items. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Webflow service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.webflow. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Webflow API token | Create a site API token in Webflow under Site settings → Apps and integrations → API access. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `siteId` | Site ID | Required. |
+| `collectionId` | Collection ID | Required. |
+| `limit` | Limit | Use 1 to 100. |
+| `offset` | Offset | |
+
+**Output.** main: the Webflow API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Webflow credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Postman
+
+`app.postman` · Integrations
+
+**What it does.** List Postman collections, environments, and workspaces from your account.
+
+**How it works.** Postman sends requests to https://api.getpostman.com using an API key in the X-Api-Key header and returns the JSON response as items. Operations: List collections, List environments, List workspaces. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Postman service definition uses an API key in the X-Api-Key header; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.postman. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `token` | Postman API key | Create an API key in Postman under Account settings → API keys. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+
+**Output.** main: the Postman API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Postman credentials in the node settings or pick a saved connection.
+- Use {{ $json.field }} in operation fields to pass values from earlier steps.
+- The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.
+
+### Bubble
+
+`app.bubble` · Integrations
+
+**What it does.** List, read, and create Bubble app database things through the Data API.
+
+**How it works.** Bubble sends requests to https://your-app.bubbleapps.io using a bearer token and returns the JSON response as items. Operations: List things, Get thing, Create thing. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.
+
+**In the code.** shared/integrations/index.ts defines this service (base URL, auth, operations, fields). shared/integrations/index.ts builds the app.* catalog node from that definition. server/engine.ts default branch calls executeIntegration() in server/integrations.ts, which resolves expressions, applies auth from node settings or a saved connection (credentialHeaders), sends the request with integrationRequest() and shapes results with resultKey or emitArray. The Bubble service definition uses a bearer token; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.bubble. The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Pick what this step does. The settings below change with the operation. |
+| `appUrl` | App URL | Your Bubble app URL, for example https://myapp.bubbleapps.io. Use the /version-test prefix for the test database when needed. |
+| `token` | Bubble API token | Generate an API token in Bubble under Settings → API. Enable the Data API and per-type API access, or requests return 404 or 401. Stored in the workflow config; exports strip secrets. |
+| `credentialId` | Saved connection (optional) | Server edition: use headers from a saved HTTP header connection instead of the token field above. |
+| `typename` | Data type name | Required. The data type name in lowercase with spaces removed. |
+| `limit` | Limit | Bubble returns at most 100 things per call. |
+| `cursor` | Cursor | Start from this item number. |
+| `thingId` | Thing ID | Required. |
+| `fields` | Fields (JSON) | Required. Field names and values for the new thing. Expressions like {{ $json.name }} work. |
+
+**Output.** main: the Bubble API response as one item, or one item per record for list operations, with _http.statusCode.
+
+**Tips.**
+
+- Add Bubble credentials in the node settings or pick a saved connection.
 - Use {{ $json.field }} in operation fields to pass values from earlier steps.
 - The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.

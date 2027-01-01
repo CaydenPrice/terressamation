@@ -21,6 +21,18 @@ import { SOCIAL_INTEGRATIONS } from './social';
 import { CONTENT_INTEGRATIONS } from './content';
 import { AI_TOOL_INTEGRATIONS } from './ai-tools';
 import { AI_MEDIA_INTEGRATIONS } from './ai-media';
+import { MAPS_INTEGRATIONS } from './maps';
+import { WEATHER_ENV_INTEGRATIONS } from './weather-env';
+import { GOVERNMENT_INTEGRATIONS } from './government';
+import { FINANCE_MORE_INTEGRATIONS } from './finance-more';
+import { RECRUITING_INTEGRATIONS } from './recruiting';
+import { DOCS_SIGN_INTEGRATIONS } from './docs-sign';
+import { LEARNING_INTEGRATIONS } from './learning';
+import { SECURITY_INTEGRATIONS } from './security';
+import { CLOUD_MORE_INTEGRATIONS } from './cloud-more';
+import { OBSERVABILITY_INTEGRATIONS } from './observability';
+import { MEDIA_INTEGRATIONS } from './media';
+import { DESIGN_FORMS_INTEGRATIONS } from './design-forms';
 
 export * from './base';
 
@@ -46,6 +58,18 @@ export const INTEGRATIONS: IntegrationDef[] = [
   ...CONTENT_INTEGRATIONS,
   ...AI_TOOL_INTEGRATIONS,
   ...AI_MEDIA_INTEGRATIONS,
+  ...MAPS_INTEGRATIONS,
+  ...WEATHER_ENV_INTEGRATIONS,
+  ...GOVERNMENT_INTEGRATIONS,
+  ...FINANCE_MORE_INTEGRATIONS,
+  ...RECRUITING_INTEGRATIONS,
+  ...DOCS_SIGN_INTEGRATIONS,
+  ...LEARNING_INTEGRATIONS,
+  ...SECURITY_INTEGRATIONS,
+  ...CLOUD_MORE_INTEGRATIONS,
+  ...OBSERVABILITY_INTEGRATIONS,
+  ...MEDIA_INTEGRATIONS,
+  ...DESIGN_FORMS_INTEGRATIONS,
 ];
 
 const INTEGRATION_MAP = new Map(INTEGRATIONS.map((def) => [def.id, def]));

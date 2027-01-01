@@ -2,7 +2,7 @@
 
 This guide shows how to connect each Terressamation integration node to its service: where to get an API key, token, or app-specific password, which scopes or permissions to grant, and what to enter in the node settings.
 
-It covers all 160 app and integration nodes, the built-in Slack and Discord webhook nodes, and custom API nodes.
+It covers all 256 app and integration nodes, the built-in Slack and Discord webhook nodes, and custom API nodes.
 
 Your keys and tokens stay yours. In the browser edition, whatever you type in node settings or save on **Connections** stays in this browser on this device. It goes only to the service you call when you click Test or run a workflow, and it is never sent to GitHub or any Terressamation server. Read [PRIVACY.md](PRIVACY.md) for the full statement and the in-app **Documentation** tab (`#/documentation`) for how each node works in code; the complete node reference is in [NODES.md](NODES.md).
 
@@ -2448,3 +2448,1387 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 - **Model** (`model`): Model name from the DeepInfra model catalog.
 
 **Operations.** Chat completion (POST /chat/completions), List models (GET /models).
+
+## More app integration setup
+
+### Google Maps
+
+`app.google-maps` · Base URL: `https://maps.googleapis.com/maps/api`
+
+**What it does.** Geocode addresses, find directions, and read elevation from Google Maps.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Google Maps API key** (`token`): Create an API key in Google Cloud Console and enable the Geocoding, Directions, and Elevation APIs.
+- **Address** (`address`): Street address or place name to look up. Use {{ $json.field }} to use item data.
+- **Start** (`origin`): Address or latitude,longitude of the start point.
+- **End** (`destination`): Address or latitude,longitude of the end point.
+- **Locations** (`locations`): One or more latitude,longitude pairs separated by |.
+
+**Operations.** Geocode an address (GET /geocode/json), Get directions (GET /directions/json), Get elevation (GET /elevation/json).
+
+### Mapbox
+
+`app.mapbox` · Base URL: `https://api.mapbox.com`
+
+**What it does.** Geocode places and calculate routes with Mapbox web services.
+
+**Auth.** Auth: **Mapbox access token** (sent as Bearer token). Copy an access token from account.mapbox.com. A public token with geocoding and directions scopes is enough for most operations.
+
+**Field notes.**
+
+- **Coordinates** (`coordinates`): Start and end as longitude,latitude pairs separated by ;.
+
+**Operations.** Forward geocode (GET /geocoding/v5/mapbox.places/{searchText}.json), Reverse geocode (GET /geocoding/v5/mapbox.places/{longitude},{latitude}.json), Get directions (GET /directions/v5/mapbox/{profile}/{coordinates}).
+
+### OpenStreetMap Nominatim
+
+`app.nominatim` · Base URL: `https://nominatim.openstreetmap.org`
+
+**What it does.** Search and reverse geocode places with the free OpenStreetMap Nominatim API.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **OSM IDs** (`osmIds`): Comma-separated IDs with type prefix: N for node, W for way, R for relation.
+
+**Operations.** Search places (GET /search), Reverse geocode (GET /reverse), Look up OSM IDs (GET /lookup).
+
+### IPinfo
+
+`app.ipinfo` · Base URL: `https://ipinfo.io`
+
+**What it does.** Look up location, network, and company details for IP addresses.
+
+**Auth.** Auth: **IPinfo token** (sent as Bearer token). Copy your token from ipinfo.io/dashboard/token. The free plan includes a monthly lookup limit.
+
+**Field notes.**
+
+- **IP list (JSON array)** (`ips`): A JSON array of IP addresses. The legacy /batch endpoint accepts up to 1,000 entries per request.
+
+**Operations.** Look up an IP (GET /{ip}/json), Token info (GET /json), Batch lookup (POST /batch).
+
+### Geoapify
+
+`app.geoapify` · Base URL: `https://api.geoapify.com`
+
+**What it does.** Geocode addresses, find places by category, and route between points with Geoapify.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Geoapify API key** (`token`): Create a free API key at myprojects.geoapify.com. Add the Geocoding, Places, and Routing APIs to the project.
+- **Categories** (`categories`): Comma-separated Geoapify categories, for example catering.restaurant, accommodation.hotel.
+- **Spatial filter** (`filter`): For example circle:lon,lat,radius in meters, or rect:minLon,minLat,maxLon,maxLat.
+- **Waypoints** (`waypoints`): Latitude,longitude pairs separated by |.
+
+**Operations.** Geocode an address (GET /v1/geocode/search), Search places (GET /v2/places), Calculate a route (GET /v1/routing).
+
+### REST Countries
+
+`app.rest-countries` · Base URL: `https://restcountries.com/v3.1`
+
+**What it does.** Read country facts such as capitals, regions, currencies, and populations. No API key needed.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Fields** (`fields`): Comma-separated field names. Leave blank for every field.
+- **Country code** (`code`): Two or three letter country code, for example FR or FRA.
+
+**Operations.** List all countries (GET /all), Find by name (GET /name/{name}), Find by country code (GET /alpha/{code}).
+
+### OpenRouteService
+
+`app.openrouteservice` · Base URL: `https://api.openrouteservice.org`
+
+**What it does.** Plan routes, search addresses, and build travel-time areas with OpenRouteService.
+
+**Auth.** Auth: **OpenRouteService API key** in the `Authorization` header. The key goes in the Authorization header as-is, with no "Bearer" prefix. Create a free key at openrouteservice.org.
+
+**Field notes.**
+
+- **Coordinates (JSON array)** (`coordinates`): List of [longitude, latitude] pairs, in travel order.
+- **Locations (JSON array)** (`locations`): List of [longitude, latitude] points.
+- **Range (seconds)** (`range`): Travel time in seconds for each area.
+
+**Operations.** Get directions (POST /v2/directions/{profile}/json), Search addresses (GET /geocode/search), Travel-time area (POST /v2/isochrones/{profile}).
+
+### Sunrise Sunset
+
+`app.sunrise-sunset` · Base URL: `https://api.sunrise-sunset.org`
+
+**What it does.** Get sunrise, sunset, and daylight times for any latitude and longitude. No API key needed.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Date** (`date`): Date in YYYY-MM-DD form. Leave blank for today (UTC).
+- **Formatted response** (`formatted`): Use 1 for 12-hour text times (for example 6:30:00 AM). Use 0 for ISO 8601 times.
+
+**Operations.** Get sun times (GET /json).
+
+### WeatherAPI
+
+`app.weatherapi` · Base URL: `https://api.weatherapi.com/v1`
+
+**What it does.** Read current weather, forecasts, and city search results from WeatherAPI.com.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **API key** (`token`): Create a free key in the WeatherAPI.com dashboard. The key is sent as the key query parameter.
+- **Location** (`location`): City, coordinates, or ZIP code.
+- **Days** (`days`): Use 1 to 10 days on most plans.
+
+**Operations.** Current weather (GET /current.json), Forecast (GET /forecast.json), Search locations (GET /search.json).
+
+### Visual Crossing Weather
+
+`app.visual-crossing` · Base URL: `https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services`
+
+**What it does.** Get daily and hourly weather records for a place or date range from Visual Crossing.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **API key** (`token`): Create a free key in the Visual Crossing account page. The key is sent as the key query parameter.
+- **Location** (`location`): City, address, or latitude,longitude.
+- **Units** (`unitGroup`): metric, us, uk, or base.
+- **Include** (`include`): Optional extra data, such as current or hours.
+- **Start date** (`startDate`): Use YYYY-MM-DD.
+- **End date** (`endDate`): Use YYYY-MM-DD.
+
+**Operations.** Timeline for a location (GET /timeline/{location}), Timeline for a date range (GET /timeline/{location}/{startDate}/{endDate}).
+
+### AirNow
+
+`app.airnow` · Base URL: `https://www.airnowapi.org/aq`
+
+**What it does.** Read current air quality observations and forecasts from the US AirNow API.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **API key** (`token`): Create a free AirNow API key at docs.airnowapi.org. It is sent as the API_KEY query parameter.
+
+**Operations.** Forecast by ZIP code (GET /forecast/zipCode/), Current observations by ZIP code (GET /observation/current/zipCode/), Forecast by latitude and longitude (GET /forecast/latLong/).
+
+### NASA Open APIs
+
+`app.nasa` · Base URL: `https://api.nasa.gov`
+
+**What it does.** Read NASA astronomy pictures, Mars rover photos, and near-Earth objects.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **NASA API key** (`token`): Use DEMO_KEY for quick tests, or get a free key at api.nasa.gov. The key is sent as api_key.
+- **Date** (`date`): Optional YYYY-MM-DD. Leave blank for today.
+- **Rover** (`rover`): curiosity, opportunity, spirit, or perseverance.
+- **Sol (Mars day)** (`sol`): Use 1000 for the latest available photos on most rovers.
+- **Camera** (`camera`): Optional camera code, such as FHAZ or MAST.
+- **Start date** (`startDate`): Optional YYYY-MM-DD.
+- **End date** (`endDate`): Optional YYYY-MM-DD. Use up to 7 days after the start date.
+
+**Operations.** Astronomy picture of the day (GET /planetary/apod), Mars rover photos (GET /mars-photos/api/v1/rovers/{rover}/photos), Near-Earth objects feed (GET /neo/rest/v1/feed).
+
+### USGS Earthquakes
+
+`app.usgs-earthquake` · Base URL: `https://earthquake.usgs.gov`
+
+**What it does.** Search earthquake events and read live summary feeds from the USGS Earthquake API.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Start time** (`startTime`): Optional ISO date or date and time.
+- **End time** (`endTime`): Optional ISO date or date and time.
+
+**Operations.** Search earthquake events (GET /fdsnws/event/1/query), Significant earthquakes this week (GET /earthquakes/feed/v1.0/summary/significant_week.geojson), Magnitude 4.5+ earthquakes today (GET /earthquakes/feed/v1.0/summary/4.5_day.geojson).
+
+### UK Carbon Intensity
+
+`app.carbon-intensity` · Base URL: `https://api.carbonintensity.org.uk`
+
+**What it does.** Read UK electricity carbon intensity, generation mix, and forecasts from the free API.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **From time** (`from`): Use an ISO time ending in Z.
+
+**Operations.** Current carbon intensity (GET /intensity), Current generation mix (GET /generation), 24 hour intensity forecast (GET /intensity/{from}/fw24h).
+
+### IQAir
+
+`app.iqair` · Base URL: `https://api.airvisual.com/v2`
+
+**What it does.** Look up air quality by nearest sensor, city, and country with the IQAir AirVisual API.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **API key** (`token`): Create a free API key in the IQAir AirVisual dashboard. It is sent as the key query parameter.
+- **City** (`city`): Optional city name. Leave blank to use the IP location.
+- **State** (`state`): Optional state name.
+- **Country** (`country`): Optional country name.
+
+**Operations.** Nearest city air quality (GET /nearest_city), City air quality (GET /city), List countries (GET /countries).
+
+### Tomorrow.io
+
+`app.tomorrow-io` · Base URL: `https://api.tomorrow.io/v4`
+
+**What it does.** Get realtime weather and weather forecasts from the Tomorrow.io v4 API.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **API key** (`token`): Create an API key in the Tomorrow.io developer console. It is sent as the apikey query parameter.
+- **Location** (`location`): Use latitude,longitude or a place name.
+- **Units** (`units`): metric or imperial.
+- **Timesteps** (`timesteps`): hourly: 1h, 1d, or a comma-separated list.
+
+**Operations.** Realtime weather (GET /weather/realtime), Weather forecast (GET /weather/forecast).
+
+### Federal Register
+
+`app.federal-register` · Base URL: `https://www.federalregister.gov/api/v1`
+
+**What it does.** Search US Federal Register documents, agencies, and public inspection filings. No API key needed.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Search term** (`searchTerm`): Words to find in titles and abstracts. Leave blank to list the latest documents.
+- **Results per page** (`perPage`): Use 1 to 100.
+- **Page** (`page`): Page number, starting at 1.
+
+**Operations.** Search documents (GET /documents.json), List agencies (GET /agencies.json), Current public inspection documents (GET /public-inspection-documents/current.json).
+
+### Regulations.gov
+
+`app.regulations-gov` · Base URL: `https://api.regulations.gov/v4`
+
+**What it does.** Search federal rulemaking documents and public comments on Regulations.gov.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **API key** (`token`): Get a free api.data.gov key at open.gsa.gov/api/regulationsgov. DEMO_KEY works for quick tests with low limits.
+- **Search term** (`searchTerm`): Words to search for in documents.
+- **Agency code** (`agencyId`): Optional agency acronym.
+- **Results per page** (`pageSize`): Use 5 to 250.
+
+**Operations.** Search documents (GET /documents), Get document (GET /documents/{documentId}), Search comments (GET /comments).
+
+### World Bank
+
+`app.world-bank` · Base URL: `https://api.worldbank.org/v2`
+
+**What it does.** Read World Bank development indicators and country data. No API key needed.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Country code** (`country`): ISO 3166-1 alpha-3 code, for example USA or KEN.
+- **Indicator code** (`indicator`): For example NY.GDP.MKTP.CD for GDP in current US dollars.
+- **Date range** (`date`): Year or range, for example 2020 or 2015:2023.
+
+**Operations.** Country indicator data (GET /country/{country}/indicator/{indicator}), List countries (GET /country), List indicators (GET /indicator).
+
+### UK Police Data
+
+`app.uk-police` · Base URL: `https://data.police.uk/api`
+
+**What it does.** Read UK street-level crime data, police forces, and neighbourhood lists. No API key needed.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Latitude** (`lat`): Latitude of the point to search around.
+- **Longitude** (`lng`): Longitude of the point to search around.
+- **Month** (`date`): Optional year and month in YYYY-MM form. Leave blank for the latest data.
+- **Force ID** (`forceId`): Use an id from List police forces.
+
+**Operations.** Street crimes near a point (GET /crimes-street/all-crime), List police forces (GET /forces), List neighbourhoods in a force (GET /forces/{forceId}/neighbourhoods).
+
+### US Census
+
+`app.census` · Base URL: `https://api.census.gov/data`
+
+**What it does.** Query US Census population and demographic data from the free Census Data API.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **API key** (`token`): Optional for small use. Get a free key at api.census.gov/data/key_signup.html for higher limits.
+- **Variables** (`acsGet`): Comma-separated variable names, for example NAME,B01003_001E for total population.
+- **For geography** (`acsFor`): Census geography filter, for example state:* or county:*.
+- **Variables** (`decGet`): Comma-separated variable names, for example NAME,P1_001N for total population.
+- **For geography** (`decFor`): Census geography filter, for example state:* or county:*.
+
+**Operations.** ACS 5-year data (GET /2023/acs/acs5), List ACS variables (GET /2023/acs/acs5/variables.json), Decennial census data (GET /2020/dec/pl).
+
+### Congress.gov
+
+`app.congress-gov` · Base URL: `https://api.congress.gov/v3`
+
+**What it does.** Search US Congress bills and members with the Congress.gov API.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **API key** (`token`): Get a free key at api.congress.gov. DEMO_KEY works for quick tests with low limits.
+- **Results per page** (`limit`): Use 1 to 250.
+- **Offset** (`offset`): Number of records to skip for pagination.
+- **Congress** (`congress`): Congress number, for example 118.
+- **Bill type** (`billType`): Type of bill or resolution.
+- **Bill number** (`billNumber`): Bill number within the Congress and type.
+
+**Operations.** List bills (GET /bill), List members (GET /member), Get bill details (GET /bill/{congress}/{billType}/{billNumber}).
+
+### OpenFEC
+
+`app.open-fec` · Base URL: `https://api.open.fec.gov/v1`
+
+**What it does.** Search US campaign finance candidates, committees, and filings with the FEC API.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **API key** (`token`): DEMO_KEY works for quick tests with low limits. Get a free key at api.data.gov for regular use.
+- **Candidate name** (`name`): Optional name to search for.
+- **Committee ID** (`committeeId`): Optional FEC committee id to filter filings.
+
+**Operations.** Find candidates (GET /candidates/), Find committees (GET /committees/), List filings (GET /filings/).
+
+### GDELT
+
+`app.gdelt` · Base URL: `https://api.gdeltproject.org/api/v2`
+
+**What it does.** Search global news coverage and geotagged events with the free GDELT 2.0 API. No API key needed.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Search query** (`query`): Keywords, quoted phrases, or GDELT operators such as theme: or domain:.
+- **Max records** (`maxRecords`): Use 1 to 250.
+- **Time span** (`timespan`): Relative window, for example 24h, 7d, or 3m.
+- **Max locations** (`maxPoints`): Maximum number of map features to return.
+
+**Operations.** Search news articles (GET /doc/doc), Search geotagged coverage (GET /geo/geo).
+
+### Twelve Data
+
+`app.twelvedata` · Base URL: `https://api.twelvedata.com`
+
+**What it does.** Read stock, forex, and crypto prices and symbols from Twelve Data.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Twelve Data API key** (`token`): Create a free API key in the Twelve Data dashboard. The key is sent as the apikey query parameter.
+- **Symbol** (`symbol`): Ticker symbol, for example AAPL or EUR/USD.
+- **Interval** (`interval`): Use 1min, 5min, 1h, 1day, 1week, or 1month.
+- **Bars to return** (`outputSize`): Use 1 to 5000.
+- **Exchange** (`exchange`): Exchange code, for example NASDAQ or NYSE.
+
+**Operations.** Time series (GET /time_series), Quote (GET /quote), List symbols (GET /symbols).
+
+### Marketstack
+
+`app.marketstack` · Base URL: `https://api.marketstack.com/v1`
+
+**What it does.** Fetch end-of-day stock prices, tickers, and exchanges from Marketstack.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Marketstack access key** (`token`): Create an access key in the Marketstack dashboard. The key is sent as the access_key query parameter.
+- **Symbols** (`symbols`): Comma-separated ticker symbols.
+- **Max results** (`limit`): Use 1 to 1000.
+- **Search** (`search`): Optional name or symbol filter.
+- **Exchange MIC** (`exchange`): Optional exchange code, for example XNAS.
+
+**Operations.** Latest end-of-day prices (GET /eod/latest), List tickers (GET /tickers), List exchanges (GET /exchanges).
+
+### Polygon.io
+
+`app.polygon` · Base URL: `https://api.polygon.io`
+
+**What it does.** Read stock aggregates, ticker details, and market news from Polygon.io.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Polygon API key** (`token`): Create an API key in the Polygon.io dashboard. The key is sent as the apiKey query parameter.
+- **Adjusted** (`adjusted`): Set to false for unadjusted prices.
+- **Max articles** (`limit`): Use 1 to 1000.
+
+**Operations.** Previous close (GET /v2/aggs/ticker/{ticker}/prev), Ticker details (GET /v3/reference/tickers/{ticker}), Market news (GET /v2/reference/news).
+
+### ExchangeRate-API
+
+`app.exchange-rate-api` · Base URL: `https://v6.exchangerate-api.com/v6`
+
+**What it does.** Convert currency and read exchange rates from ExchangeRate-API v6.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **ExchangeRate-API key** (`token`): Create a free API key at exchangerate-api.com. The key is part of the request path.
+- **Base currency** (`base`): Three-letter currency code.
+
+**Operations.** Latest rates (GET /{key}/latest/{base}), Convert a pair (GET /{key}/pair/{from}/{to}), Historical rates (GET /{key}/history/{base}/{year}/{month}/{day}).
+
+### CurrencyAPI
+
+`app.currencyapi` · Base URL: `https://api.currencyapi.com/v3`
+
+**What it does.** Read live and historical exchange rates and currency lists from CurrencyAPI.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **CurrencyAPI key** (`token`): Create a free API key in the CurrencyAPI dashboard. The key is sent as the apikey query parameter.
+- **Base currency** (`baseCurrency`): Three-letter code. Leave blank to use USD.
+- **Date** (`date`): Use YYYY-MM-DD.
+
+**Operations.** Latest rates (GET /latest), List currencies (GET /currencies), Historical rates (GET /historical).
+
+### Open Exchange Rates
+
+`app.open-exchange-rates` · Base URL: `https://openexchangerates.org/api`
+
+**What it does.** Read current and historical currency rates from Open Exchange Rates.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Open Exchange Rates app ID** (`token`): Create a free app ID at openexchangerates.org. The app ID is sent as the app_id query parameter.
+- **Base currency** (`base`): Free plans only support USD as the base.
+- **Symbols** (`symbols`): Optional comma-separated currency codes.
+- **Date** (`date`): Use YYYY-MM-DD.
+
+**Operations.** Latest rates (GET /latest.json), Historical rates (GET /historical/{date}.json), List currencies (GET /currencies.json).
+
+### FRED
+
+`app.fred` · Base URL: `https://api.stlouisfed.org/fred`
+
+**What it does.** Fetch U.S. economic data series and observations from the St. Louis Fed FRED API.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **FRED API key** (`token`): Create a free API key at fred.stlouisfed.org. The key is sent as the api_key query parameter.
+- **Series ID** (`seriesId`): For example GDP, CPIAUCSL, or UNRATE.
+- **Max observations** (`limit`): Use 1 to 100000.
+- **Sort order** (`sortOrder`): Use asc or desc.
+
+**Operations.** Series observations (GET /series/observations), Search series (GET /series/search), Series info (GET /series).
+
+### Nager.Date
+
+`app.nager-date` · Base URL: `https://date.nager.at/api/v3`
+
+**What it does.** Look up public holidays and long weekends by country and year. No API key needed.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Country code** (`countryCode`): Two-letter ISO country code, for example US or DE.
+
+**Operations.** Public holidays (GET /PublicHolidays/{year}/{countryCode}), Available countries (GET /AvailableCountries), Long weekends (GET /LongWeekend/{year}/{countryCode}).
+
+### Greenhouse
+
+`app.greenhouse` · Base URL: `https://boards-api.greenhouse.io/v1/boards`
+
+**What it does.** Read published job posts from a public Greenhouse job board.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Board token** (`boardToken`): The board token is the last part of the Greenhouse job board URL, for example acme in boards.greenhouse.io/acme.
+- **Include job descriptions** (`content`): Adds each job description, departments, and offices to the list.
+
+**Operations.** List jobs (GET /{boardToken}/jobs), Get job (GET /{boardToken}/jobs/{jobId}).
+
+### Lever
+
+`app.lever` · Base URL: `https://api.lever.co/v0`
+
+**What it does.** Read published job postings from a public Lever job board.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Company site name** (`company`): The site name is the first part of the Lever job board URL, for example acme in jobs.lever.co/acme. EU accounts use the same path on api.eu.lever.co.
+
+**Operations.** List postings (GET /postings/{company}), Get posting (GET /postings/{company}/{postingId}).
+
+### Workable
+
+`app.workable` · Base URL: `https://{subdomain}.workable.com/spi/v3`
+
+**What it does.** List jobs, read one job, and view candidates in a Workable account.
+
+**Auth.** Auth: **Workable access token** (sent as Bearer token). Create an API access token in Workable under Settings → Integrations → API and paste it here. The token needs the jobs read scope.
+
+**Field notes.**
+
+- **Account subdomain** (`subdomain`): The part before .workable.com in your Workable address, for example acme for acme.workable.com.
+- **Job state** (`state`): Filter by job state: draft, published, closed, or archived. Leave blank to return all states.
+- **Limit** (`limit`): Use 1 to 100.
+
+**Operations.** List jobs (GET /jobs), Get job (GET /jobs/{shortcode}), List job candidates (GET /jobs/{shortcode}/candidates).
+
+### Recruitee
+
+`app.recruitee` · Base URL: `https://api.recruitee.com`
+
+**What it does.** List offers, read one offer, and list candidates in a Recruitee company.
+
+**Auth.** Auth: **Recruitee API token** (sent as Bearer token). Create a personal API token in Recruitee under Company settings → API tokens and paste it here.
+
+**Field notes.**
+
+- **Company ID or subdomain** (`companyId`): Your Recruitee company ID or the company subdomain from your Recruitee address.
+
+**Operations.** List offers (GET /c/{companyId}/offers), Get offer (GET /c/{companyId}/offers/{offerId}), List candidates (GET /c/{companyId}/candidates).
+
+### BambooHR
+
+`app.bamboohr` · Base URL: `https://your-company.bamboohr.com`
+
+**What it does.** Read the employee directory, one employee, and time off requests in BambooHR.
+
+**Auth.** Auth: **API key** and **Password**. BambooHR uses HTTP Basic auth with an API key as the username and any password, usually x. Create a key in BambooHR under Account → API Keys. Base URL setting: **Company URL**. Your BambooHR company URL, for example https://acme.bamboohr.com.
+
+**Field notes.**
+
+- **Start date** (`start`): Format YYYY-MM-DD. Requests whose end date falls on or after this day are returned.
+- **End date** (`end`): Format YYYY-MM-DD. Requests whose start date falls on or before this day are returned.
+
+**Operations.** Employee directory (GET /api/v1/employees/directory), Get employee (GET /api/v1/employees/{employeeId}), List time off requests (GET /api/v1/time_off/requests).
+
+### Personio
+
+`app.personio` · Base URL: `https://api.personio.de/v1`
+
+**What it does.** List Personio employees, time off periods, and time off types.
+
+**Auth.** Auth: **Personio access token** (sent as Bearer token). Request a token from POST https://api.personio.de/v1/auth with your client_id and client_secret, or from the v2 token endpoint. Tokens last 24 hours; paste a current token here or use a saved HTTP connection.
+
+**Field notes.**
+
+- **Limit** (`limit`): Use 1 to 200.
+- **Start date** (`startDate`): Format YYYY-MM-DD.
+- **End date** (`endDate`): Format YYYY-MM-DD.
+
+**Operations.** List employees (GET /company/employees), List time offs (GET /company/time-offs), List time off types (GET /company/time-off-types).
+
+### Factorial
+
+`app.factorial` · Base URL: `https://api.factorialhr.com/api/2026-10-01`
+
+**What it does.** List employees, read one employee, and list time off leaves in Factorial.
+
+**Auth.** Auth: **Factorial API key** in the `x-api-key` header. Create an API key in Factorial under Settings → Integrations and paste it here. For OAuth2, pick a saved HTTP connection with Authorization: Bearer <token> instead. Base URL setting: **API base URL**. Includes the Factorial API version date in the path, for example https://api.factorialhr.com/api/2026-10-01. Update it when Factorial retires the version.
+
+**Operations.** List employees (GET /resources/employees/employees), Get employee (GET /resources/employees/employees/{employeeId}), List leaves (GET /resources/timeoff/leaves).
+
+### SmartRecruiters
+
+`app.smartrecruiters` · Base URL: `https://api.smartrecruiters.com/v1`
+
+**What it does.** Read published job postings from a public SmartRecruiters company board.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Company identifier** (`companyIdentifier`): The company identifier from the careers URL, for example acme in jobs.smartrecruiters.com/acme.
+- **Limit** (`limit`): Use 1 to 100.
+
+**Operations.** List postings (GET /companies/{companyIdentifier}/postings), Get posting (GET /companies/{companyIdentifier}/postings/{postingId}).
+
+### DocuSign
+
+`app.docusign` · Base URL: `https://demo.docusign.net/restapi`
+
+**What it does.** List, read, and create DocuSign envelopes for e-signature workflows.
+
+**Auth.** Auth: **DocuSign access token** (sent as Bearer token). Get an OAuth access token with the eSignature scopes (signature, envelope_read) from your DocuSign app and copy it here. Tokens expire after about 8 hours. Base URL setting: **DocuSign API base URL**. Use https://demo.docusign.net/restapi for the developer sandbox, or your production account base URL such as https://na4.docusign.net/restapi.
+
+**Field notes.**
+
+- **Account ID** (`accountId`): Find it in DocuSign Admin under Account → API and Keys.
+- **From date** (`fromDate`): Optional ISO 8601 start date.
+- **Template ID** (`templateId`): Optional server template ID to start from.
+- **Template roles (JSON)** (`templateRoles`): Optional JSON array of role objects, for example [{"roleName":"Signer","email":"ada@example.com","name":"Ada"}] when using a template.
+
+**Operations.** List envelopes (GET /v2.1/accounts/{accountId}/envelopes), Get envelope (GET /v2.1/accounts/{accountId}/envelopes/{envelopeId}), Create envelope (POST /v2.1/accounts/{accountId}/envelopes).
+
+### Dropbox Sign
+
+`app.dropbox-sign` · Base URL: `https://api.hellosign.com/v3`
+
+**What it does.** List signature requests, read their status, and check your Dropbox Sign account details.
+
+**Auth.** Auth: **Dropbox Sign access token** (sent as Bearer token). Create an API key in Dropbox Sign under Settings → API, or get an OAuth access token. This node sends the value as a Bearer token, so use an OAuth access token or add the API key through a saved HTTP connection (Basic API_KEY: format).
+
+**Operations.** List signature requests (GET /signature_request/list), Get signature request (GET /signature_request/{signatureRequestId}), Get account (GET /account).
+
+### PandaDoc
+
+`app.pandadoc` · Base URL: `https://api.pandadoc.com`
+
+**What it does.** List and read PandaDoc documents and templates for contract automation.
+
+**Auth.** Auth: **PandaDoc API key** in the `Authorization` header. Create an API key in PandaDoc under Settings → API & Integrations. Enter "API-Key " (with the space) then your key. OAuth users can enter "Bearer <access_token>" instead.
+
+**Operations.** List documents (GET /public/v1/documents), Get document (GET /public/v1/documents/{documentId}), List templates (GET /public/v1/templates).
+
+### SignNow
+
+`app.signnow` · Base URL: `https://api.signnow.com`
+
+**What it does.** List SignNow documents, read one document, and invite people to sign it.
+
+**Auth.** Auth: **SignNow access token or API key** (sent as Bearer token). Copy an API key or an OAuth access token from your SignNow API dashboard and paste it here. The node sends it as a Bearer token.
+
+**Operations.** List documents (GET /user/documents), Get document (GET /document/{documentId}), Invite to sign (POST /document/{documentId}/invite).
+
+### Box
+
+`app.box` · Base URL: `https://api.box.com/2.0`
+
+**What it does.** Browse Box folders, read file metadata, and search files and folders.
+
+**Auth.** Auth: **Box access token** (sent as Bearer token). Create a Box app in the Box Developer Console and get an OAuth access token or a developer token. Paste the token here; the node sends it as a Bearer token.
+
+**Field notes.**
+
+- **Folder ID** (`folderId`): Use 0 for the root folder, or copy a folder ID from its Box URL.
+
+**Operations.** List folder items (GET /folders/{folderId}/items), Get file (GET /files/{fileId}), Search files and folders (GET /search).
+
+### Egnyte
+
+`app.egnyte` · Base URL: `https://your-domain.egnyte.com`
+
+**What it does.** Search Egnyte files, list users, and list groups on your Egnyte domain.
+
+**Auth.** Auth: **Egnyte access token** (sent as Bearer token). Create an app in the Egnyte Developer Portal and get an OAuth access token with the file and user scopes you need. Token lifetime can be up to 30 days. Base URL setting: **Egnyte domain URL**. Your Egnyte domain URL, for example https://acme.egnyte.com.
+
+**Operations.** Search files and folders (GET /pubapi/v2/search), List users (GET /pubapi/v2/users), List groups (GET /pubapi/v2/groups).
+
+### PDFMonkey
+
+`app.pdfmonkey` · Base URL: `https://api.pdfmonkey.io/api/v1`
+
+**What it does.** List and read PDFMonkey generated documents and check your account.
+
+**Auth.** Auth: **PDFMonkey API secret key** (sent as Bearer token). Copy the secret API key from the API Key page in your PDFMonkey dashboard. The node sends it as a Bearer token.
+
+**Field notes.**
+
+- **Document ID** (`documentId`): The document card UUID from List documents.
+
+**Operations.** List documents (GET /document_cards), Get document (GET /document_cards/{documentId}), Get current user (GET /current_user).
+
+### DocuSeal
+
+`app.docuseal` · Base URL: `https://api.docuseal.com`
+
+**What it does.** List DocuSeal templates and signature submissions, and create a new submission.
+
+**Auth.** Auth: **DocuSeal API key** in the `X-Auth-Token` header. Copy the API key from the DocuSeal Console → API page. The node sends it in the X-Auth-Token header. Base URL setting: **DocuSeal API URL**. Use https://api.docuseal.com (global), https://api.docuseal.eu (EU), or your self-hosted DocuSeal URL.
+
+**Field notes.**
+
+- **Template ID** (`templateId`): The numeric template ID from List templates.
+- **Submitters (JSON array)** (`submitters`): Each object needs the role name used in the template and the signer email. DocuSeal accepts a JSON array here.
+- **Send email** (`sendEmail`): Send the signing email now.
+
+**Operations.** List templates (GET /templates), List submissions (GET /submissions), Create submission (POST /submissions).
+
+### Canvas LMS
+
+`app.canvas-lms` · Base URL: `https://your-instance.instructure.com`
+
+**What it does.** List courses, assignments, and modules from a Canvas LMS account.
+
+**Auth.** Auth: **Canvas access token** (sent as Bearer token). Create an access token in Canvas under Account → Settings → New Access Token. Base URL setting: **Canvas URL**. Your Canvas address, for example https://school.instructure.com. Leave blank to use the placeholder (requests fail until it matches your school).
+
+**Operations.** List courses (GET /api/v1/courses), List assignments (GET /api/v1/courses/{courseId}/assignments), List modules (GET /api/v1/courses/{courseId}/modules).
+
+### Google Classroom
+
+`app.google-classroom` · Base URL: `https://classroom.googleapis.com/v1`
+
+**What it does.** List classes, students, and coursework from Google Classroom.
+
+**Auth.** Auth: **Google access token** (sent as Bearer token). Get an OAuth access token with the Classroom scopes (classroom.courses.readonly, classroom.rosters.readonly, classroom.coursework.me.readonly).
+
+**Operations.** List courses (GET /courses), List students (GET /courses/{courseId}/students), List coursework (GET /courses/{courseId}/courseWork).
+
+### Moodle
+
+`app.moodle` · Base URL: `https://your-domain.example.com`
+
+**What it does.** Read courses, site info, and enrolled users from a Moodle web service.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings. Base URL setting: **Moodle URL**. Your Moodle site address, for example https://learn.example.com. Leave blank to use the placeholder.
+
+**Field notes.**
+
+- **Moodle web service token** (`token`): Create a token in Moodle under Site administration → Plugins → Web services → Manage tokens. Enable the REST protocol and the functions you use.
+
+**Operations.** List courses (GET /webservice/rest/server.php), Get site info (GET /webservice/rest/server.php), List enrolled users (GET /webservice/rest/server.php).
+
+### Open Trivia DB
+
+`app.open-trivia-db` · Base URL: `https://opentdb.com`
+
+**What it does.** Fetch trivia questions, categories, and session tokens. No API key needed.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Operations.** Get questions (GET /api.php), List categories (GET /api_category.php), Request session token (GET /api_token.php).
+
+### Free Dictionary
+
+`app.dictionary-api` · Base URL: `https://api.dictionaryapi.dev/api/v2`
+
+**What it does.** Look up word meanings, phonetics, and examples from the Free Dictionary API.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Operations.** Look up a word (GET /entries/{language}/{word}).
+
+### Quotable
+
+`app.quotable` · Base URL: `https://api.quotable.io`
+
+**What it does.** Get random quotes or search quotes by tag and author.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Operations.** Random quote (GET /random), List quotes (GET /quotes), Quotes by tag (GET /quotes).
+
+### ZenQuotes
+
+`app.zenquotes` · Base URL: `https://zenquotes.io/api`
+
+**What it does.** Get quote of the day, a random quote, or quotes from ZenQuotes.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Operations.** Quote of the day (GET /today), Random quote (GET /random), List quotes (GET /quotes).
+
+### PoetryDB
+
+`app.poetrydb` · Base URL: `https://poetrydb.org`
+
+**What it does.** Find poems by author or title, or get a random poem. No API key needed.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Operations.** Random poem (GET /random), Poems by author (GET /author/{author}), Poems by title (GET /title/{title}).
+
+### VirusTotal
+
+`app.virustotal` · Base URL: `https://www.virustotal.com/api/v3`
+
+**What it does.** Look up files, URLs, domains, and IP addresses in VirusTotal threat reports.
+
+**Auth.** Auth: **VirusTotal API key** in the `x-apikey` header. Create a free API key in your VirusTotal profile under API key.
+
+**Field notes.**
+
+- **File hash** (`hash`): MD5, SHA-1, or SHA-256 hash of the file.
+- **URL identifier** (`urlId`): The URL-safe base64 encoding of the URL, without padding.
+
+**Operations.** Get file report (GET /files/{hash}), Get URL report (GET /urls/{urlId}), Get domain report (GET /domains/{domain}).
+
+### AbuseIPDB
+
+`app.abuseipdb` · Base URL: `https://api.abuseipdb.com/api/v2`
+
+**What it does.** Check IP abuse scores, read the blacklist, and report abusive IP addresses.
+
+**Auth.** Auth: **AbuseIPDB API key** in the `Key` header. Create an API key under Account → API on abuseipdb.com.
+
+**Field notes.**
+
+- **Lookback days** (`maxAgeInDays`): Use 1 to 365.
+- **Minimum confidence** (`confidenceMinimum`): Subscriber feature. Free accounts receive the standard list.
+- **Category codes** (`categories`): Comma-separated AbuseIPDB category IDs, for example 18 for brute force or 22 for web attacks.
+
+**Operations.** Check IP address (GET /check), Download blacklist (GET /blacklist), Report IP address (POST /report).
+
+### Shodan
+
+`app.shodan` · Base URL: `https://api.shodan.io`
+
+**What it does.** Search Shodan hosts and view open ports, services, and DNS results.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Shodan API key** (`token`): Find your API key in your Shodan account overview.
+- **Search query** (`query`): Shodan search syntax, for example product:nginx or org:"Example Inc".
+- **Hostnames** (`hostnames`): Comma-separated hostnames.
+
+**Operations.** Get host information (GET /shodan/host/{ip}), Search hosts (GET /shodan/host/search), Resolve hostnames (GET /dns/resolve).
+
+### Have I Been Pwned
+
+`app.haveibeenpwned` · Base URL: `https://haveibeenpwned.com/api/v3`
+
+**What it does.** Check breached accounts, list known breaches, and read breach data classes.
+
+**Auth.** Auth: **HIBP API key** in the `hibp-api-key` header. Get an API key from haveibeenpwned.com/API/Key.
+
+**Field notes.**
+
+- **Filter by domain** (`domain`): Optional. Leave blank for every breach.
+
+**Operations.** Check breached account (GET /breachedaccount/{account}), List all breaches (GET /breaches), List data classes (GET /dataclasses).
+
+### urlscan.io
+
+`app.urlscan` · Base URL: `https://urlscan.io/api/v1`
+
+**What it does.** Search URL scans, read scan results, and submit new URLs for scanning.
+
+**Auth.** Auth: **urlscan.io API key** in the `API-Key` header. Find your API key in your urlscan.io account settings.
+
+**Field notes.**
+
+- **Search query** (`query`): Use urlscan search syntax, for example domain:example.com or task.url:"login".
+
+**Operations.** Search scans (GET /search/), Get scan result (GET /result/{scanId}/), Submit scan (POST /scan/).
+
+### GreyNoise
+
+`app.greynoise` · Base URL: `https://api.greynoise.io`
+
+**What it does.** Check whether an IP is internet background noise or a known business service.
+
+**Auth.** Auth: **GreyNoise API key** in the `key` header. Create an API key in your GreyNoise account. The Community endpoint also works without a key for a small daily limit.
+
+**Field notes.**
+
+- **Quick lookup** (`quick`): Return only the classification and trust fields.
+
+**Operations.** IP lookup (GET /v3/ip/{ip}), Community IP lookup (GET /v3/community/{ip}).
+
+### NVD CVE Database
+
+`app.nvd` · Base URL: `https://services.nvd.nist.gov/rest/json`
+
+**What it does.** Search National Vulnerability Database CVEs, change history, and CPE products. No API key needed.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **CVE ID** (`cveId`): Optional. Example: CVE-2024-3400.
+- **Keyword** (`keyword`): Optional. Search words in CVE descriptions.
+- **Change start** (`changeStartDate`): ISO timestamp. NVD requires a date range for this endpoint.
+- **CPE match string** (`cpeMatchString`): A CPE name or prefix to match against the CPE dictionary.
+
+**Operations.** Search CVEs (GET /cves/2.0), CVE change history (GET /cvehistory/2.0), Search CPE products (GET /cpes/2.0).
+
+### AlienVault OTX
+
+`app.alienvault-otx` · Base URL: `https://otx.alienvault.com/api/v1`
+
+**What it does.** Read subscribed threat intelligence pulses and pulse indicators from Open Threat Exchange.
+
+**Auth.** Auth: **OTX API key** in the `X-OTX-API-KEY` header. Find your OTX API key on your otx.alienvault.com account settings page.
+
+**Operations.** List subscribed pulses (GET /pulses/subscribed), Get pulse (GET /pulses/{pulseId}), List pulse indicators (GET /pulses/{pulseId}/indicators).
+
+### Koyeb
+
+`app.koyeb` · Base URL: `https://app.koyeb.com/v1`
+
+**What it does.** List Koyeb apps, services, and deployments for your cloud account.
+
+**Auth.** Auth: **Koyeb API token** (sent as Bearer token). Create an API token in the Koyeb control panel under Account → API. The full token is shown once.
+
+**Field notes.**
+
+- **Limit** (`limit`): Use 1 to 100.
+- **Offset** (`offset`): Number of items to skip.
+
+**Operations.** List apps (GET /apps), List services (GET /services), List deployments (GET /deployments).
+
+### Heroku
+
+`app.heroku` · Base URL: `https://api.heroku.com`
+
+**What it does.** List Heroku apps and read dynos and releases for an app.
+
+**Auth.** Auth: **Heroku API key** (sent as Bearer token). Create an API key in the Heroku dashboard under Account Settings → API Key, or run heroku authorizations:create.
+
+**Field notes.**
+
+- **App name or ID** (`appId`): The Heroku app name or app ID.
+
+**Operations.** List apps (GET /apps), List dynos (GET /apps/{appId}/dynos), List releases (GET /apps/{appId}/releases).
+
+### Scaleway
+
+`app.scaleway` · Base URL: `https://api.scaleway.com`
+
+**What it does.** Read Scaleway Instances and volumes in one availability zone.
+
+**Auth.** Auth: **Scaleway secret key** in the `X-Auth-Token` header. Create an API key in the Scaleway console under IAM → API keys, then copy the secret key. The access key is not needed for the X-Auth-Token header.
+
+**Field notes.**
+
+- **Availability zone** (`zone`): Zone such as fr-par-1, nl-ams-1, or pl-waw-1.
+- **Page** (`page`): Use 1 or more.
+- **Items per page** (`perPage`): Use 1 to 100.
+- **Server ID** (`serverId`): Instance ID from List Instances.
+
+**Operations.** List Instances (GET /instance/v1/zones/{zone}/servers), Get Instance (GET /instance/v1/zones/{zone}/servers/{serverId}), List volumes (GET /instance/v1/zones/{zone}/volumes).
+
+### Linode
+
+`app.linode` · Base URL: `https://api.linode.com/v4`
+
+**What it does.** List Linode instances, domains, and images on your account.
+
+**Auth.** Auth: **Linode personal access token** (sent as Bearer token). Create a Personal Access Token in the Linode Cloud Manager under Profile → API Tokens with read access to Linodes, Domains, and Images.
+
+**Field notes.**
+
+- **Page** (`page`): Use 1 or more.
+- **Page size** (`pageSize`): Use 1 to 500.
+
+**Operations.** List instances (GET /linode/instances), List domains (GET /domains), List images (GET /images).
+
+### Vultr
+
+`app.vultr` · Base URL: `https://api.vultr.com/v2`
+
+**What it does.** List Vultr instances, regions, and plans for your account.
+
+**Auth.** Auth: **Vultr API key** (sent as Bearer token). Create an API key in the Vultr customer portal under Account → API. Enable API access if the page asks.
+
+**Field notes.**
+
+- **Items per page** (`perPage`): Use 1 to 100.
+- **Cursor** (`cursor`): Optional cursor from a previous response.
+
+**Operations.** List instances (GET /instances), List regions (GET /regions), List plans (GET /plans).
+
+### Hetzner Cloud
+
+`app.hetzner` · Base URL: `https://api.hetzner.cloud/v1`
+
+**What it does.** List Hetzner Cloud servers, networks, and floating IPs.
+
+**Auth.** Auth: **Hetzner Cloud API token** (sent as Bearer token). Create an API token in the Hetzner Cloud console: open your project, then Security → API tokens. Read-only access is enough for list operations.
+
+**Field notes.**
+
+- **Page** (`page`): Use 1 or more.
+- **Items per page** (`perPage`): Use 1 to 50.
+
+**Operations.** List servers (GET /servers), List networks (GET /networks), List floating IPs (GET /floating_ips).
+
+### UpCloud
+
+`app.upcloud` · Base URL: `https://api.upcloud.com/1.3`
+
+**What it does.** List UpCloud servers and zones and read one server by UUID.
+
+**Auth.** Auth: **UpCloud API token** (sent as Bearer token). Create an API token in the UpCloud control panel. UpCloud now documents Bearer token auth; Basic auth with an API user also works in UpCloud, but this node sends a Bearer token.
+
+**Field notes.**
+
+- **Label filter** (`label`): Optional label key or key=value pair. Leave blank to list every server.
+- **Server UUID** (`serverId`): UUID from List servers.
+
+**Operations.** List servers (GET /server), Get server (GET /server/{serverId}), List zones (GET /zone).
+
+### Northflank
+
+`app.northflank` · Base URL: `https://api.northflank.com/v1`
+
+**What it does.** List Northflank projects, services, and secret groups by project.
+
+**Auth.** Auth: **Northflank API token** (sent as Bearer token). Create an API token in Northflank account settings. Team and organization tokens work; organization tokens need a team ID in the route if your account requires it.
+
+**Field notes.**
+
+- **Items per page** (`perPage`): Use 1 to 100.
+- **Page** (`page`): Use 1 or more.
+- **Project ID** (`projectId`): Project ID from List projects.
+
+**Operations.** List projects (GET /projects), List services (GET /projects/{projectId}/services), List secrets (GET /projects/{projectId}/secrets).
+
+### Better Stack
+
+`app.betterstack` · Base URL: `https://uptime.betterstack.com`
+
+**What it does.** Read Better Stack uptime monitors, incidents, and on-call schedules.
+
+**Auth.** Auth: **Better Stack API token** (sent as Bearer token). Create an API token in Better Stack under Settings → API tokens. A team-scoped Uptime token reads that team; a global token reads every team. Monitors and on-call schedules use the v2 API and incidents use the v3 API.
+
+**Field notes.**
+
+- **Monitors per page** (`perPage`): Use 1 to 250.
+
+**Operations.** List monitors (GET /api/v2/monitors), List incidents (GET /api/v3/incidents), List on-call schedules (GET /api/v2/on-calls).
+
+### UptimeRobot
+
+`app.uptimerobot` · Base URL: `https://api.uptimerobot.com/v2`
+
+**What it does.** Read UptimeRobot monitors, alert contacts, and account limits.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **UptimeRobot API key** (`token`): Copy a read-only or main API key from UptimeRobot under Integrations & API → API. The key is sent in the request body as api_key.
+- **Monitors per page** (`limit`): Use 1 to 50. Use offset in the API for more pages.
+
+**Operations.** List monitors (POST /getMonitors), List alert contacts (POST /getAlertContacts), Get account details (POST /getAccountDetails).
+
+### Statuspage
+
+`app.statuspage` · Base URL: `https://api.statuspage.io/v1`
+
+**What it does.** List Statuspage pages and incidents, and create new incidents.
+
+**Auth.** Auth: **Statuspage Authorization header** in the `Authorization` header. Create an API key in Statuspage under Manage → API info. The API uses the legacy OAuth prefix, so enter 'OAuth <your-api-key>' here.
+
+**Field notes.**
+
+- **Page ID** (`pageId`): Find it in the page URL on manage.statuspage.io or from List pages.
+- **Search text** (`q`): Optional. Matches incident names, status updates, and postmortems.
+- **Update message** (`body`): Optional first update shown on the status page.
+
+**Operations.** List pages (GET /pages), List incidents (GET /pages/{pageId}/incidents), Create incident (POST /pages/{pageId}/incidents).
+
+### Healthchecks.io
+
+`app.healthchecks-io` · Base URL: `https://healthchecks.io/api/v3`
+
+**What it does.** Read Healthchecks.io cron checks, pings, and check status.
+
+**Auth.** Auth: **Healthchecks.io API key** in the `X-Api-Key` header. Open a project in Healthchecks.io and copy its API key from Settings → API Access. Send the full read-write key; read-only keys are rejected by API v3.
+
+**Field notes.**
+
+- **Check UUID** (`checkId`): Use a check UUID or unique key from List checks.
+
+**Operations.** List checks (GET /checks/), Get check (GET /checks/{checkId}), List logged pings (GET /checks/{checkId}/pings/).
+
+### Cronitor
+
+`app.cronitor` · Base URL: `https://cronitor.io/api`
+
+**What it does.** Read Cronitor monitors, monitor details, and open issues.
+
+**Auth.** Auth: **Cronitor Authorization header** in the `Authorization` header. Cronitor uses HTTP Basic auth with the API key as the username and an empty password. Enter 'Basic ' followed by base64 of '<API key>:' (for example from a base64 encoder). Create keys under Settings → API with monitor:read and issue:read scopes.
+
+**Field notes.**
+
+- **Page** (`page`): Starts at 1.
+- **Items per page** (`pageSize`): Use 1 to 1000.
+- **Monitor key** (`monitorKey`): The monitor key from List monitors.
+- **Search text** (`search`): Optional. Matches issue and monitor names.
+
+**Operations.** List monitors (GET /monitors), Get monitor (GET /monitors/{monitorKey}), List issues (GET /issues).
+
+### Rollbar
+
+`app.rollbar` · Base URL: `https://api.rollbar.com/api/1`
+
+**What it does.** Read Rollbar error items, projects, and deploys.
+
+**Auth.** Auth: **Rollbar access token** in the `X-Rollbar-Access-Token` header. Create a project or account access token with read scope in Rollbar under Settings → Project Access Tokens or Account Access Tokens. Account tokens can read every project; project tokens read one project.
+
+**Field notes.**
+
+- **Environment** (`environment`): Optional. Filter by environment name.
+- **Page** (`page`): Starts at 1. Each page holds up to 100 items.
+
+**Operations.** List items (GET /items/), List projects (GET /projects), List deploys (GET /deploys).
+
+### Bugsnag
+
+`app.bugsnag` · Base URL: `https://api.bugsnag.com`
+
+**What it does.** Read Bugsnag organizations, projects, and project errors.
+
+**Auth.** Auth: **Bugsnag Authorization header** in the `Authorization` header. Create a personal auth token in Bugsnag under My account → Personal auth tokens. Enter it here as 'token <your-auth-token>'. SmartBear-hosted accounts can use a saved HTTP connection for a different host.
+
+**Field notes.**
+
+- **Organizations per page** (`perPage`): Use 1 to 100.
+- **Organization ID** (`organizationId`): From List organizations.
+- **Project ID** (`projectId`): From List projects.
+- **Status** (`status`): Leave blank to use the API default.
+
+**Operations.** List organizations (GET /user/organizations), List projects (GET /organizations/{organizationId}/projects), List project errors (GET /projects/{projectId}/errors).
+
+### updown.io
+
+`app.updown` · Base URL: `https://updown.io/api`
+
+**What it does.** Read updown.io uptime checks and check downtime history.
+
+**Auth.** Auth: **updown.io API key** in the `X-API-Key` header. Copy your API key from updown.io under Settings. A read-only key works for the read operations here.
+
+**Field notes.**
+
+- **Check token** (`checkToken`): The short token from List checks, not your API key.
+- **Include metrics** (`metrics`): Adds last-hour performance metrics.
+- **Include results** (`results`): Adds detailed results for the last 5 requests.
+- **Page** (`page`): Each page holds 100 downtimes.
+
+**Operations.** List checks (GET /checks), Get check (GET /checks/{checkToken}), List downtimes (GET /checks/{checkToken}/downtimes).
+
+### Imgur
+
+`app.imgur` · Base URL: `https://api.imgur.com/3`
+
+**What it does.** Browse Imgur images, search the gallery, and list images on your account.
+
+**Auth.** Auth: **Imgur access token** (sent as Bearer token). Create an application at api.imgur.com/oauth2/addclient and use an OAuth access token.
+
+**Operations.** List gallery images (GET /gallery), Search gallery (GET /gallery/search), Get image (GET /image/{imageId}), List account images (GET /account/me/images).
+
+### Vimeo
+
+`app.vimeo` · Base URL: `https://api.vimeo.com`
+
+**What it does.** Look up your Vimeo account, search videos, and read video details.
+
+**Auth.** Auth: **Vimeo access token** (sent as Bearer token). Create an app at developer.vimeo.com and generate an access token with the scopes you need.
+
+**Operations.** Get my account (GET /me), Search videos (GET /videos), Get video (GET /videos/{videoId}).
+
+### Dailymotion
+
+`app.dailymotion` · Base URL: `https://api.dailymotion.com`
+
+**What it does.** Search public Dailymotion videos and read video and channel details.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Operations.** Search videos (GET /videos), Get video (GET /video/{videoId}), List channels (GET /channels).
+
+### Giphy
+
+`app.giphy` · Base URL: `https://api.giphy.com/v1`
+
+**What it does.** Search Giphy GIFs, read trending GIFs, and pick a random GIF.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Giphy API key** (`token`): Create a free API key at developers.giphy.com. It is sent as the api_key query parameter.
+
+**Operations.** Search GIFs (GET /gifs/search), Trending GIFs (GET /gifs/trending), Random GIF (GET /gifs/random).
+
+### Unsplash
+
+`app.unsplash` · Base URL: `https://api.unsplash.com`
+
+**What it does.** Search Unsplash photos, get a random photo, and read photo details.
+
+**Auth.** Auth: **Unsplash authorization value** in the `Authorization` header. Use 'Client-ID YOUR_ACCESS_KEY' for an API key, or 'Bearer YOUR_TOKEN' for an OAuth token. Create keys at unsplash.com/developers.
+
+**Operations.** Search photos (GET /search/photos), Random photo (GET /photos/random), Get photo (GET /photos/{photoId}).
+
+### Pexels
+
+`app.pexels` · Base URL: `https://api.pexels.com/v1`
+
+**What it does.** Search Pexels photos, list curated photos, and read photo details.
+
+**Auth.** Auth: **Pexels API key** in the `Authorization` header. Create a free API key at pexels.com/api. Send the key by itself in the Authorization header.
+
+**Operations.** Search photos (GET /search), Curated photos (GET /curated), Get photo (GET /photos/{photoId}).
+
+### Pixabay
+
+`app.pixabay` · Base URL: `https://pixabay.com/api`
+
+**What it does.** Search free Pixabay images and videos by keyword.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Pixabay API key** (`token`): Create a free API key at pixabay.com/api/docs. It is sent as the key query parameter.
+
+**Operations.** Search images (GET /), Search videos (GET /videos/).
+
+### Lorem Picsum Photos
+
+`app.picsum` · Base URL: `https://picsum.photos`
+
+**What it does.** List placeholder photos from Lorem Picsum and read photo details. No API key needed.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Operations.** List photos (GET /v2/list), Get photo info (GET /id/{photoId}/info).
+
+### Canva
+
+`app.canva` · Base URL: `https://api.canva.com/rest/v1`
+
+**What it does.** List designs, read one design, and browse folder items in Canva.
+
+**Auth.** Auth: **Canva access token** (sent as Bearer token). Create an integration in the Canva Developer Portal and connect the account with OAuth. Access tokens expire; refresh them in your OAuth flow.
+
+**Field notes.**
+
+- **Continuation token** (`continuation`): Leave blank for the first page, or pass the token from a prior response.
+
+**Operations.** List designs (GET /designs), Get design (GET /designs/{designId}), List folder items (GET /folders/{folderId}/items).
+
+### Typeform
+
+`app.typeform` · Base URL: `https://api.typeform.com`
+
+**What it does.** Read Typeform forms and responses for surveys, quizzes, and intake flows.
+
+**Auth.** Auth: **Typeform personal access token** (sent as Bearer token). Create a personal access token in Typeform account settings under Personal tokens.
+
+**Field notes.**
+
+- **Page size** (`pageSize`): Use 1 to 200.
+- **Search text** (`search`): Optional filter on form title.
+- **Workspace ID** (`workspaceId`): Optional workspace filter.
+- **Since** (`since`): Optional ISO date.
+- **Until** (`until`): Optional ISO date.
+
+**Operations.** List forms (GET /forms), Get form (GET /forms/{formId}), List responses (GET /forms/{formId}/responses).
+
+### Jotform
+
+`app.jotform` · Base URL: `https://api.jotform.com`
+
+**What it does.** List Jotform forms and submissions with your Jotform API key.
+
+**Auth.** Auth: **Jotform API key** in the `APIKEY` header. Create an API key under Account settings → API in Jotform.
+
+**Operations.** List forms (GET /user/forms), Get form (GET /form/{formId}), List submissions (GET /form/{formId}/submissions).
+
+### Tally
+
+`app.tally` · Base URL: `https://api.tally.so`
+
+**What it does.** List Tally forms and read form submissions with the Tally API.
+
+**Auth.** Auth: **Tally API key** (sent as Bearer token). Create an API key in Tally under Settings → API keys.
+
+**Operations.** List forms (GET /forms), Get form (GET /forms/{formId}), List submissions (GET /forms/{formId}/submissions).
+
+### Formspree
+
+`app.formspree` · Base URL: `https://formspree.io/api/0`
+
+**What it does.** List Formspree forms and submissions for static sites and landing pages.
+
+**Auth.** Auth: **Formspree API key** (sent as Bearer token). Enable HTTP API in the form settings, then copy the form API key. Form submissions API needs a Professional or Business plan.
+
+**Field notes.**
+
+- **Form hash ID** (`formId`): The 8-character form hash ID from the form endpoint URL.
+- **Limit** (`limit`): Up to 200.
+- **Since** (`since`): Optional ISO date.
+
+**Operations.** List forms (GET /forms), Get form (GET /forms/{hashid}), List submissions (GET /forms/{hashid}/submissions).
+
+### Webflow
+
+`app.webflow` · Base URL: `https://api.webflow.com/v2`
+
+**What it does.** List Webflow sites, CMS collections, and collection items.
+
+**Auth.** Auth: **Webflow API token** (sent as Bearer token). Create a site API token in Webflow under Site settings → Apps and integrations → API access.
+
+**Field notes.**
+
+- **Limit** (`limit`): Use 1 to 100.
+
+**Operations.** List sites (GET /sites), List collections (GET /sites/{siteId}/collections), List collection items (GET /collections/{collectionId}/items).
+
+### Postman
+
+`app.postman` · Base URL: `https://api.getpostman.com`
+
+**What it does.** List Postman collections, environments, and workspaces from your account.
+
+**Auth.** Auth: **Postman API key** in the `X-Api-Key` header. Create an API key in Postman under Account settings → API keys.
+
+**Operations.** List collections (GET /collections), List environments (GET /environments), List workspaces (GET /workspaces).
+
+### Bubble
+
+`app.bubble` · Base URL: `https://your-app.bubbleapps.io`
+
+**What it does.** List, read, and create Bubble app database things through the Data API.
+
+**Auth.** Auth: **Bubble API token** (sent as Bearer token). Generate an API token in Bubble under Settings → API. Enable the Data API and per-type API access, or requests return 404 or 401. Base URL setting: **App URL**. Your Bubble app URL, for example https://myapp.bubbleapps.io. Use the /version-test prefix for the test database when needed.
+
+**Field notes.**
+
+- **Data type name** (`typename`): The data type name in lowercase with spaces removed.
+- **Limit** (`limit`): Bubble returns at most 100 things per call.
+- **Cursor** (`cursor`): Start from this item number.
+- **Fields (JSON)** (`fields`): Field names and values for the new thing. Expressions like {{ $json.name }} work.
+
+**Operations.** List things (GET /api/1.1/obj/{typename}), Get thing (GET /api/1.1/obj/{typename}/{thingId}), Create thing (POST /api/1.1/obj/{typename}).

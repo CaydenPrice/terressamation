@@ -39,7 +39,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Capability | Terressamation | Status | Notes |
 | --- | --- | --- | --- |
 | Prebuilt app integrations | P | Slack and Discord incoming webhooks; everything else via HTTP Request |
-| Service setup guide | S | Step-by-step API key, OAuth scope, and app-specific password setup for all 160 app nodes, Slack, Discord, and custom APIs in [CONNECTIONS.md](CONNECTIONS.md) |
+| Service setup guide | S | Step-by-step API key, OAuth scope, and app-specific password setup for all 256 app nodes, Slack, Discord, and custom APIs in [CONNECTIONS.md](CONNECTIONS.md) |
 | Custom API nodes | S | Build your own node for any HTTP API: method, URL/headers/query/body templates, auth, custom fields, embedded definition in workflows |
 | Node reference and Documentation tab | S | In-app **Documentation** tab at `#/documentation` with a searchable reference for every node, how each works in code, local demo steps, and privacy; same reference in [NODES.md](NODES.md) |
 | Privacy statement | S | [PRIVACY.md](PRIVACY.md) and in-app notices: work data and keys stay in your browser in the browser edition and are never sent to GitHub or any Terressamation server; no cookies for work data |

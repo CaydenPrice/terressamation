@@ -139,7 +139,7 @@ Twelve editable, runnable blueprints. Every one runs right away with Demo AI.
 | **Logic** | IF, Filter, Switch |
 | **Data** | Split Out, Aggregate, Limit, Sort, Remove Duplicates, JSON, CSV, XML, HTML |
 | **Core** | HTTP Request, GraphQL Request, Markdown, Edit Fields, Code, Merge, Wait, Date & Time, Crypto, Sub-workflow, Respond to Webhook, Stop and Error, Sticky Note |
-| **Actions** | Slack, Discord, plus 160 app and integration nodes (see below) |
+| **Actions** | Slack, Discord, plus 256 app and integration nodes (see below) |
 
 Branches use named outputs (`true` / `false`, `kept` / `discarded`, `case1`–`case3` / `no match`). Merge joins two inputs. Code runs JavaScript with `$input.all()`, `$json`, `$itemIndex`, `$now`, top-level `await`, and captured `console.log`.
 
