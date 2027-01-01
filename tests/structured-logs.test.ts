@@ -294,7 +294,8 @@ describe('request IDs and structured request logs', () => {
     expect(res.status).toBe(200);
     const generated = String(res.headers['x-request-id']);
     expect(generated).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
-    expect(generated).not.toContain('bad');
+    expect(generated).not.toContain(' ');
+    expect(generated).not.toContain('!');
     const completed = cap.records().find((record) => record.msg === 'request completed');
     expect(completed?.requestId).toBe(generated);
   });

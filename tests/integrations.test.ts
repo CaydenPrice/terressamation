@@ -127,9 +127,9 @@ function icloudFetch(extra?: (call: CapturedCall) => Response | undefined) {
 /* ---------------------------------------------------------------------- */
 
 describe('integration catalog', () => {
-  it('ships 256 app nodes with an operation picker and valid defaults', () => {
-    expect(INTEGRATIONS.length).toBe(256);
-    expect(NODE_TYPES.length).toBeGreaterThanOrEqual(300);
+  it('ships 352 app nodes with an operation picker and valid defaults', () => {
+    expect(INTEGRATIONS.length).toBe(352);
+    expect(NODE_TYPES.length).toBeGreaterThanOrEqual(400);
     for (const integration of INTEGRATIONS) {
       const def = getNodeType(`app.${integration.id}`);
       expect(def, integration.id).toBeDefined();

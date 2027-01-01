@@ -108,20 +108,31 @@ function fallbackIntegrationText(def: NodeTypeDef): NodeDocText | undefined {
     def.description.trim().length > 20
       ? def.description
       : `${def.label} connects your workflow to the ${def.label} API.`;
+  const setupStep =
+    integration.auth.kind === 'none'
+      ? 'Fill any account, site, or token field the operation needs. Some operations need no key at all.'
+      : integration.auth.kind === 'bearer'
+        ? `Get your ${integration.auth.tokenLabel.toLowerCase()} from your ${def.label} account and paste it in the node settings, or pick a saved HTTP connection.`
+        : integration.auth.kind === 'basic'
+          ? `Enter your ${integration.auth.usernameLabel.toLowerCase()} and ${integration.auth.passwordLabel.toLowerCase()} from your ${def.label} account, or pick a saved HTTP connection.`
+          : `Get your ${integration.auth.tokenLabel.toLowerCase()} from your ${def.label} account and paste it as the ${integration.auth.headerName} value, or pick a saved HTTP connection.`;
   return {
     group: 'App integrations',
     summary,
     howItWorks:
       `${def.label} sends requests to ${integration.baseUrl} using ${authText} and returns the JSON response as items. ` +
-      `Operations: ${ops}. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.`,
+      `Operations: ${ops}. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting. ` +
+      `To use it: add the node, pick an operation, enter the credentials and fields, then click Run and open this step to see the response.`,
     code: integrationCode(
       'index.ts',
       `The ${def.label} service definition uses ${authText}; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.${integration.id}.`,
     ),
     outputs: `main: the ${def.label} API response as one item, or one item per record for list operations, with _http.statusCode.`,
     tips: [
-      `Add ${def.label} credentials in the node settings or pick a saved connection.`,
-      'Use {{ $json.field }} in operation fields to pass values from earlier steps.',
+      `Add the ${def.label} node from the palette and pick an operation in the node settings.`,
+      setupStep,
+      'Fill the operation fields. Use {{ $json.field }} to pass a value from an earlier step, for example {{ $json.email }}.',
+      'Click Run or Test workflow, then open this step in the Run panel to see the returned data and any error message.',
       'The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.',
     ],
     keywords: [integration.id, 'integration', 'api', ...(integration.aliases ?? [])],

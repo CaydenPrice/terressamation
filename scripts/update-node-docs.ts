@@ -1,6 +1,7 @@
 /**
- * Update docs/NODES.md so every catalog node has a section. Existing sections
- * are left alone; missing app nodes get a generated section from node-docs.ts.
+ * Update docs/NODES.md so every catalog node has a section. Hand-written
+ * sections in the base file are kept; generated app integration sections are
+ * rebuilt from node-docs.ts with current How to use steps and tips.
  * Run with: npx tsx scripts/update-node-docs.ts
  */
 import fs from 'node:fs';
@@ -12,10 +13,14 @@ import { INTEGRATIONS } from '../shared/integrations/index';
 const file = path.resolve(process.cwd(), 'docs/NODES.md');
 let markdown = fs.readFileSync(file, 'utf8');
 
-// Keep the intro count in step with the catalog.
 markdown = markdown.replace(/\b\d+ app integration nodes\b/, `${INTEGRATIONS.length} app integration nodes`);
 
-const missing = NODE_DOCS.filter((entry) => !markdown.includes(`\`${entry.type}\``));
+const marker = '\n## App integrations added in the catalog\n';
+const markerIndex = markdown.indexOf(marker);
+const base = markerIndex === -1 ? markdown.trimEnd() : markdown.slice(0, markerIndex).trimEnd();
+
+const missing = NODE_DOCS.filter((entry) => entry.type.startsWith('app.') && !base.includes(`\`${entry.type}\``));
+let next = base;
 if (missing.length) {
   const sections = missing.map((entry) => {
     const fields = (entry.fields ?? [])
@@ -49,8 +54,8 @@ if (missing.length) {
       '',
     ].join('\n');
   });
-  markdown = `${markdown.trimEnd()}\n\n## App integrations added in the catalog\n\n${sections.join('\n')}`;
+  next = `${base}\n${marker}\n${sections.join('\n')}`;
 }
 
-fs.writeFileSync(file, markdown);
-console.log(`NODES.md checked: ${NODE_DOCS.length} docs entries, ${missing.length} added.`);
+fs.writeFileSync(file, next);
+console.log(`NODES.md checked: ${NODE_DOCS.length} docs entries, ${missing.length} generated sections.`);

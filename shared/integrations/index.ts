@@ -33,6 +33,18 @@ import { CLOUD_MORE_INTEGRATIONS } from './cloud-more';
 import { OBSERVABILITY_INTEGRATIONS } from './observability';
 import { MEDIA_INTEGRATIONS } from './media';
 import { DESIGN_FORMS_INTEGRATIONS } from './design-forms';
+import { MESSAGING_MORE_INTEGRATIONS } from './messaging-more';
+import { UTILITIES_INTEGRATIONS } from './utilities';
+import { LOCAL_EVENTS_INTEGRATIONS } from './local-events';
+import { CRYPTO_WEB3_INTEGRATIONS } from './crypto-web3';
+import { TRAVEL_TRANSPORT_INTEGRATIONS } from './travel-transport';
+import { SHIPPING_INTEGRATIONS } from './shipping';
+import { ACCOUNTING_INTEGRATIONS } from './accounting';
+import { ECOMMERCE_MORE_INTEGRATIONS } from './ecommerce-more';
+import { ANALYTICS_ADS_INTEGRATIONS } from './analytics-ads';
+import { VERIFY_INTEGRATIONS } from './verify';
+import { AI_SEARCH_INTEGRATIONS } from './ai-search';
+import { BUSINESS_DATA_INTEGRATIONS } from './business-data';
 
 export * from './base';
 
@@ -70,6 +82,18 @@ export const INTEGRATIONS: IntegrationDef[] = [
   ...OBSERVABILITY_INTEGRATIONS,
   ...MEDIA_INTEGRATIONS,
   ...DESIGN_FORMS_INTEGRATIONS,
+  ...MESSAGING_MORE_INTEGRATIONS,
+  ...UTILITIES_INTEGRATIONS,
+  ...LOCAL_EVENTS_INTEGRATIONS,
+  ...CRYPTO_WEB3_INTEGRATIONS,
+  ...TRAVEL_TRANSPORT_INTEGRATIONS,
+  ...SHIPPING_INTEGRATIONS,
+  ...ACCOUNTING_INTEGRATIONS,
+  ...ECOMMERCE_MORE_INTEGRATIONS,
+  ...ANALYTICS_ADS_INTEGRATIONS,
+  ...VERIFY_INTEGRATIONS,
+  ...AI_SEARCH_INTEGRATIONS,
+  ...BUSINESS_DATA_INTEGRATIONS,
 ];
 
 const INTEGRATION_MAP = new Map(INTEGRATIONS.map((def) => [def.id, def]));
