@@ -194,6 +194,7 @@ function redactInlineSecrets(text: string): string {
   });
   out = out
     .replace(/\bsk-(?:live-|test-|proj-)?[A-Za-z0-9_-]{20,}\b/g, '[redacted]')
+    .replace(/\beyJ[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, '[redacted]')
     .replace(/\bgh[pousr]_[A-Za-z0-9]{20,}\b/g, '[redacted]')
     .replace(/\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, '[redacted]')
     .replace(/\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g, '[redacted]')
@@ -247,7 +248,25 @@ function sanitizeHeaderEntry(entry: unknown): unknown {
   return entry;
 }
 
+function sanitizeQueryJson(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return text;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    // Not JSON: fall back to inline secret redaction.
+    return sanitizeString(text);
+  }
+  if (!Array.isArray(parsed) && !isRecord(parsed)) return sanitizeString(text);
+  const sanitized = sanitizeValue(sanitizeQueryEntry(parsed), 0);
+  const before = JSON.stringify(parsed);
+  const after = JSON.stringify(sanitized);
+  return after === before ? text : after;
+}
+
 function sanitizeQueryEntry(entry: unknown): unknown {
+  if (typeof entry === 'string') return sanitizeQueryJson(entry);
   if (Array.isArray(entry)) {
     return entry.filter((row) => !isSensitiveQueryName(kvRowName(row)));
   }
@@ -303,7 +322,7 @@ function sanitizeValue(value: unknown, depth: number): unknown {
       let next = entry;
       if (/^headers$/i.test(key)) next = sanitizeHeaderEntry(entry);
       else if (/^query$/i.test(key)) next = sanitizeQueryEntry(entry);
-      else if (/^body$/i.test(key) && typeof entry === 'string') next = sanitizeBodyString(entry);
+      else if (/^(body|payload)$/i.test(key) && typeof entry === 'string') next = sanitizeBodyString(entry);
       safeSet(out, key, sanitizeValue(next, depth + 1));
     }
     return out;

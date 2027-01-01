@@ -1747,7 +1747,7 @@ export const NODE_TYPES: NodeTypeDef[] = [
         { label: 'Sign', value: 'sign' }, { label: 'Verify', value: 'verify' },
       ], defaultValue: 'sign' },
       { key: 'payload', label: 'Payload JSON', type: 'textarea', rows: 4, defaultValue: '{"sub":"{{ $json.id }}"}', placeholder: '{"sub":"user-1"}', help: 'Sign: JSON payload. Verify: not used; the token payload is returned.' },
-      { key: 'secret', label: 'Secret', type: 'text', required: true, defaultValue: '', help: 'Shared secret for HS256. Stored in the workflow; exports strip secret fields.' },
+      { key: 'secret', label: 'Secret', type: 'text', required: true, secret: true, defaultValue: '', help: 'Shared secret for HS256. Masked in the Inspector. Stored in the workflow; exports strip secret fields.' },
       { key: 'token', label: 'Token', type: 'textarea', rows: 2, showIf: { key: 'operation', equals: ['verify'] }, defaultValue: '{{ $json.token }}', help: 'Verify: the JWT string to check.' },
       { key: 'expiresInSeconds', label: 'Expires in (seconds)', type: 'number', showIf: { key: 'operation', equals: ['sign'] }, defaultValue: 3600, help: 'Adds exp to the payload when it has no exp. 0 means no exp.' },
       { key: 'outputField', label: 'Save result in field', type: 'text', defaultValue: 'data', help: 'Sign: token text. Verify: { valid, reason, header, payload, expired }.' },

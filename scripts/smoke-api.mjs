@@ -426,6 +426,123 @@ async function main() {
       check('POST /api/executions/:id/retry re-runs with saved input', false, 'retry workflow was not created');
     }
 
+    // --------------------------------------------------------------- File node
+    const fileText = 'Hello from the File node';
+    const fileBytes = Buffer.byteLength(fileText, 'utf8');
+    const fileFlow = await request('/api/workflows', {
+      method: 'POST',
+      body: {
+        name: 'QA File Node',
+        workflow: {
+          nodes: [
+            { id: 'file-start', type: 'trigger.manual', name: 'Start', position: { x: 0, y: 0 }, config: {} },
+            {
+              id: 'file-write',
+              type: 'core.file',
+              name: 'Write QA file',
+              position: { x: 260, y: 0 },
+              config: { operation: 'write', path: 'qa/smoke.txt', content: fileText, outputField: 'data' },
+            },
+            {
+              id: 'file-read',
+              type: 'core.file',
+              name: 'Read QA file',
+              position: { x: 520, y: 0 },
+              config: { operation: 'read', path: 'qa/smoke.txt', content: '', outputField: 'data' },
+            },
+            {
+              id: 'file-list',
+              type: 'core.file',
+              name: 'List QA files',
+              position: { x: 780, y: 0 },
+              config: { operation: 'list', path: 'qa', content: '', outputField: 'data' },
+            },
+          ],
+          edges: [
+            { id: 'fe1', source: 'file-start', sourceHandle: 'main', target: 'file-write', targetHandle: 'main' },
+            { id: 'fe2', source: 'file-write', sourceHandle: 'main', target: 'file-read', targetHandle: 'main' },
+            { id: 'fe3', source: 'file-read', sourceHandle: 'main', target: 'file-list', targetHandle: 'main' },
+          ],
+        },
+      },
+    });
+    check(
+      'POST /api/workflows creates a File node workflow',
+      fileFlow.status === 201 && Boolean(fileFlow.json?.workflow?.id),
+      `status=${fileFlow.status}`,
+    );
+    if (fileFlow.json?.workflow?.id) {
+      const fileRun = await request(`/api/workflows/${encodeURIComponent(fileFlow.json.workflow.id)}/run`, {
+        method: 'POST',
+        body: {},
+      });
+      const fileExecution = fileRun.json?.execution;
+      const fileSteps = Array.isArray(fileExecution?.steps) ? fileExecution.steps : [];
+      const stepData = (nodeId) => {
+        const step = fileSteps.find((entry) => entry.nodeId === nodeId);
+        return step?.output?.main?.[0]?.json?.data;
+      };
+      const written = stepData('file-write');
+      const readBack = stepData('file-read');
+      const listed = stepData('file-list');
+      check(
+        'File node write, read, and list succeed through the server API',
+        fileRun.status === 200 &&
+          fileExecution?.status === 'success' &&
+          written?.path === 'qa/smoke.txt' &&
+          written?.bytes === fileBytes &&
+          readBack === fileText &&
+          Array.isArray(listed) &&
+          listed.length === 1 &&
+          listed[0]?.path === 'qa/smoke.txt' &&
+          listed[0]?.size === fileBytes,
+        `status=${fileRun.status} exec=${fileExecution?.status} err=${fileExecution?.error ?? fileRun.json?.error ?? ''} read=${String(readBack).slice(0, 60)} list=${JSON.stringify(listed).slice(0, 120)}`,
+      );
+      const diskPath = path.join(tempDir, 'files', 'qa', 'smoke.txt');
+      check(
+        'File node stores the file under <dataDir>/files',
+        fs.existsSync(diskPath) && fs.readFileSync(diskPath, 'utf8') === fileText,
+        `disk=${diskPath}`,
+      );
+    } else {
+      check('File node write, read, and list succeed through the server API', false, 'File workflow was not created');
+      check('File node stores the file under <dataDir>/files', false, 'File workflow was not created');
+    }
+
+    const escapeFlow = await request('/api/workflows', {
+      method: 'POST',
+      body: {
+        name: 'QA File Escape',
+        workflow: {
+          nodes: [
+            { id: 'esc-start', type: 'trigger.manual', name: 'Start', position: { x: 0, y: 0 }, config: {} },
+            {
+              id: 'esc-read',
+              type: 'core.file',
+              name: 'Read outside folder',
+              position: { x: 260, y: 0 },
+              config: { operation: 'read', path: '../outside.txt', content: '', outputField: 'data' },
+            },
+          ],
+          edges: [{ id: 'ee1', source: 'esc-start', sourceHandle: 'main', target: 'esc-read', targetHandle: 'main' }],
+        },
+      },
+    });
+    if (escapeFlow.json?.workflow?.id) {
+      const escapeRun = await request(`/api/workflows/${encodeURIComponent(escapeFlow.json.workflow.id)}/run`, {
+        method: 'POST',
+        body: {},
+      });
+      const escapeExecution = escapeRun.json?.execution;
+      check(
+        'File node rejects paths with .. through the server API',
+        escapeExecution?.status === 'error' && /\.\./.test(String(escapeExecution?.error ?? '')),
+        `status=${escapeExecution?.status} err=${escapeExecution?.error ?? ''}`,
+      );
+    } else {
+      check('File node rejects paths with .. through the server API', false, 'escape workflow was not created');
+    }
+
     // ------------------------------------------------ API v1, forms, chat
     const noKey = await request('/api/v1/workflows');
     check('GET /api/v1/workflows without a key returns 401', noKey.status === 401, `status=${noKey.status}`);

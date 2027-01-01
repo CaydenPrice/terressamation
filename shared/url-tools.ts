@@ -46,10 +46,40 @@ export function parseUrlParts(value: unknown): ParsedUrl {
   };
 }
 
-export function buildUrl(
-  base: unknown,
-  query: Record<string, unknown> | Array<{ name: string; value: unknown }> = {},
-): string {
+function toQueryRows(query: unknown): Array<[string, unknown]> {
+  if (query === undefined || query === null) return [];
+  let source = query;
+  if (typeof source === 'string') {
+    const trimmed = source.trim();
+    if (!trimmed) return [];
+    try {
+      source = JSON.parse(trimmed);
+    } catch {
+      throw new Error('Query parameters must be a JSON object or a list of name/value pairs.');
+    }
+  }
+  if (Array.isArray(source)) {
+    return source
+      .filter(
+        (entry): entry is Record<string, unknown> =>
+          Boolean(entry) && typeof entry === 'object' && !Array.isArray(entry),
+      )
+      .map((entry) => [String(entry.name ?? entry.key ?? ''), entry.value]);
+  }
+  if (typeof source === 'object') return Object.entries(source as Record<string, unknown>);
+  throw new Error('Query parameters must be a JSON object or a list of name/value pairs.');
+}
+
+function appendQueryValue(params: URLSearchParams, name: string, value: unknown): void {
+  if (value === undefined || value === null || value === '') return;
+  if (Array.isArray(value)) {
+    for (const item of value) appendQueryValue(params, name, item);
+    return;
+  }
+  params.append(name, String(value));
+}
+
+export function buildUrl(base: unknown, query: unknown = {}): string {
   const text = String(base ?? '').trim();
   if (!text) throw new Error('URL build needs a base URL.');
   if (text.length > 8192) throw new Error('URL is too long.');
@@ -59,20 +89,10 @@ export function buildUrl(
   } catch {
     throw new Error('Base URL is not valid.');
   }
-  const entries: Array<[string, unknown]> = Array.isArray(query)
-    ? query.filter((entry) => entry && typeof entry === 'object').map((entry) => [String(entry.name ?? ''), entry.value])
-    : Object.entries(query && typeof query === 'object' ? query : {});
-  for (const [key, value] of entries) {
+  for (const [key, value] of toQueryRows(query)) {
     const name = String(key ?? '').trim();
     if (!name) continue;
-    if (value === undefined || value === null) continue;
-    if (Array.isArray(value)) {
-      for (const item of value) {
-        if (item !== undefined && item !== null) url.searchParams.append(name, String(item));
-      }
-    } else {
-      url.searchParams.append(name, String(value));
-    }
+    appendQueryValue(url.searchParams, name, value);
   }
   return url.href;
 }
@@ -89,21 +109,12 @@ export function parseQueryString(value: unknown): Record<string, string> {
   return out;
 }
 
-export function buildQueryString(query: Record<string, unknown> | Array<{ name: string; value: unknown }> = {}): string {
+export function buildQueryString(query: unknown = {}): string {
   const params = new URLSearchParams();
-  const entries: Array<[string, unknown]> = Array.isArray(query)
-    ? query.filter((entry) => entry && typeof entry === 'object').map((entry) => [String(entry.name ?? ''), entry.value])
-    : Object.entries(query && typeof query === 'object' ? query : {});
-  for (const [key, value] of entries) {
+  for (const [key, value] of toQueryRows(query)) {
     const name = String(key ?? '').trim();
-    if (!name || value === undefined || value === null) continue;
-    if (Array.isArray(value)) {
-      for (const item of value) {
-        if (item !== undefined && item !== null) params.append(name, String(item));
-      }
-    } else {
-      params.append(name, String(value));
-    }
+    if (!name) continue;
+    appendQueryValue(params, name, value);
   }
   return params.toString();
 }

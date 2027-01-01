@@ -7,7 +7,7 @@ import { getNodeType } from '../shared/catalog';
 import { getNodeDoc } from '../shared/node-docs';
 import { encodeBase64, decodeBase64, encodeBase64Json, decodeBase64Json } from '../shared/encoding';
 import { signJwt, verifyJwt } from '../shared/jwt';
-import { buildUrl, parseUrlParts } from '../shared/url-tools';
+import { buildQueryString, buildUrl, parseUrlParts } from '../shared/url-tools';
 import { transformText } from '../shared/text-tools';
 import { regexExtractAll, regexMatch, regexReplace, regexTest } from '../shared/regex-tools';
 import { computeNumbers } from '../shared/number-tools';
@@ -18,6 +18,7 @@ import { parseFeed } from '../shared/feed';
 import { gzipText, gunzipText } from '../shared/compress';
 import { runWorkflow } from '../server/engine';
 import { setDataDir } from '../server/file-node';
+import { lintWorkflow } from '../shared/lint';
 
 let sequence = 0;
 
@@ -83,6 +84,22 @@ describe('utility node helpers', () => {
     expect(parsed.pathname).toBe('/a/b');
     expect(parsed.query).toEqual({ x: '1,3', y: 'two' });
     expect(buildUrl('https://example.com/search', { q: 'hello world', page: 2 })).toBe('https://example.com/search?q=hello+world&page=2');
+  });
+
+  it('url build skips empty values and accepts name or key rows', () => {
+    expect(
+      buildUrl('https://example.com/search?old=1', { q: '', x: '1', y: ['a', 'b'], z: null, e: [] }),
+    ).toBe('https://example.com/search?old=1&x=1&y=a&y=b');
+    expect(
+      buildUrl('https://example.com/search', [
+        { name: 'q', value: 'a b' },
+        { key: 'k', value: 'v' },
+        { name: 'skip', value: '' },
+      ]),
+    ).toBe('https://example.com/search?q=a+b&k=v');
+    expect(buildQueryString({ a: '', b: 0, c: false })).toBe('b=0&c=false');
+    expect(() => buildUrl('https://example.com', 'not-a-query')).toThrow(/JSON object or a list/);
+    expect(() => buildUrl('https://example.com', 5)).toThrow(/JSON object or a list/);
   });
 
   it('text, regex, number, list, table, feed, and gzip helpers work', async () => {
@@ -176,6 +193,31 @@ describe('utility nodes run in the engine', () => {
     expect((await runNodes(csv))[0].json).toEqual({ a: '1', b: '2' });
   });
 
+  it('url build in the engine skips empty query values and rejects invalid query input', async () => {
+    const url = makeNode('core.url', 'Build URL', {
+      operation: 'build',
+      value: 'https://example.com/search?x=1',
+      query: '{"q":"hello world","empty":"","tags":["a","b"],"page":2}',
+    });
+    expect((await runNodes(url))[0].json.data).toBe(
+      'https://example.com/search?x=1&q=hello+world&tags=a&tags=b&page=2',
+    );
+
+    const rows = makeNode('core.url', 'Build URL rows', {
+      operation: 'build',
+      value: 'https://example.com/search',
+      query: '[{"name":"q","value":"a b"},{"key":"k","value":"v"},{"name":"skip","value":""}]',
+    });
+    expect((await runNodes(rows))[0].json.data).toBe('https://example.com/search?q=a+b&k=v');
+
+    const bad = makeNode('core.url', 'Bad query', {
+      operation: 'build',
+      value: 'https://example.com',
+      query: '"not-an-object"',
+    });
+    await expect(runNodes(bad)).rejects.toThrow(/Query parameters must be a JSON object or a list/);
+  });
+
   it('rss and gzip nodes run in the engine', async () => {
     const rss = makeNode('core.rss', 'RSS', { value: '<rss><channel><title>Feed</title><item><title>One</title><link>https://example.com/1</link></item></channel></rss>' });
     const feed = await runNodes(rss);
@@ -209,5 +251,13 @@ describe('utility nodes run in the engine', () => {
       expect(getNodeType(type), type).toBeTruthy();
       expect(getNodeDoc(type), type).toBeTruthy();
     }
+  });
+
+  it('jwt secret field is masked and does not raise a lint warning', () => {
+    expect(getNodeType('core.jwt')?.fields.find((field) => field.key === 'secret')?.secret).toBe(true);
+    const trigger = makeNode('trigger.manual', 'Start');
+    const jwt = makeNode('core.jwt', 'Sign', { secret: 'plain-jwt-secret-value-123' });
+    const issues = lintWorkflow(makeWorkflow([trigger, jwt], [link(trigger, jwt)]));
+    expect(issues.filter((issue) => issue.code === 'possible-secret')).toEqual([]);
   });
 });

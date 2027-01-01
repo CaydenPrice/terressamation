@@ -352,14 +352,14 @@ const DOC_TEXT: Record<string, NodeDocText> = {
     code:
       'shared/jwt.ts exports signJwt(), verifyJwt(), and parseJwtJson() using globalThis.crypto.subtle. server/engine.ts case "core.jwt" calls the helper per item with the run time and stores the token or result object in outputField.',
     outputs: 'main: Sign stores the token text in outputField. Verify stores an object with valid, reason, header, payload, and expired.',
-    tips: ['Only HS256 is supported. Other algorithms return valid: false.', 'The secret is stored in the workflow. Exports strip secret-named fields.'],
+    tips: ['Only HS256 is supported. Other algorithms return valid: false.', 'The secret field is masked in the Inspector. Exports strip the secret and token fields, scrub secret-named keys in the payload JSON, and redact JWT-shaped tokens in pinned data and free text.'],
     keywords: ['jwt', 'token', 'hs256', 'sign', 'verify'],
   },
   'core.url': {
     group: 'Core',
     summary: 'Parse a URL or build a URL with query parameters.',
     howItWorks:
-      'Parse returns an object with href, protocol, host, hostname, port, pathname, search, hash, origin, and a query object. Repeated query names join with a comma. Build starts from the base URL and adds each query entry, skipping empty values and appending list values as repeated names. Relative URLs are resolved against http://localhost.',
+      'Parse returns an object with href, protocol, host, hostname, port, pathname, search, hash, origin, and a query object. Repeated query names join with a comma. Build starts from the base URL and adds each query entry from an object or a list of name/value rows (name or key), skipping empty values and appending list values as repeated names. Query input that is not an object or a list stops the node with a clear message. Relative URLs are resolved against http://localhost.',
     code:
       'shared/url-tools.ts exports parseUrlParts(), buildUrl(), parseQueryString(), and buildQueryString() using the standard URL and URLSearchParams classes. server/engine.ts case "core.url" stores the object or the URL text under outputField.',
     outputs: 'main: each input item keeps its fields plus outputField.',

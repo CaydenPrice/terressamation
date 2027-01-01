@@ -2213,7 +2213,7 @@ async function executeNode(state: RunState): Promise<ItemsByHandle> {
           result = parseUrlParts(resolveText(configValue(state, 'value') ?? '', ctx));
         } else if (operation === 'build') {
           const query = parseJsonValue(resolveValue(configValue(state, 'query') ?? '{}', ctx), 'Query parameters');
-          result = buildUrl(resolveText(configValue(state, 'value') ?? '', ctx), (query && typeof query === 'object' ? query : {}) as Record<string, unknown>);
+          result = buildUrl(resolveText(configValue(state, 'value') ?? '', ctx), query);
         } else {
           throw new Error(`Unknown URL operation "${operation}". Use parse or build.`);
         }

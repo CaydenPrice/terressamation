@@ -57,6 +57,7 @@ const SAFE_SECRET_KEYS = new Set([
   'basicpassword',
   'hmacsecret',
   'hmacheader',
+  'secret',
 ]);
 
 const SENSITIVE_KEY_PATTERN =

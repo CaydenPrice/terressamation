@@ -201,6 +201,63 @@ describe('workflow export secret scrubbing', () => {
     expect(slackNode.parameters.webhookUrl).toBeUndefined();
   });
 
+  it('scrubs JWT secrets, tokens, payload secrets, and JWT-shaped pinned tokens', () => {
+    const token =
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLTEifQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+    const flow = workflow([
+      node('jwt-sign', 'core.jwt', 'Sign', {
+        operation: 'sign',
+        payload: '{"sub":"user-1","password":"JWT_PAYLOAD_PASSWORD_123"}',
+        secret: 'JWT_SIGNING_SECRET_123',
+        token: '{{ $json.token }}',
+        expiresInSeconds: 3600,
+        outputField: 'data',
+      }),
+      node('jwt-verify', 'core.jwt', 'Verify', {
+        operation: 'verify',
+        secret: 'JWT_SIGNING_SECRET_123',
+        token,
+        expiresInSeconds: 3600,
+        outputField: 'data',
+      }),
+      node('jwt-pinned', 'core.jwt', 'Pinned', { operation: 'sign', secret: 'JWT_SIGNING_SECRET_123' }),
+      node('url-build', 'core.url', 'Build URL', {
+        operation: 'build',
+        value: 'https://example.com/search',
+        query: '{"q":"1","api_key":"URL_NODE_QUERY_SECRET_123"}',
+      }),
+    ]);
+    flow.nodes[2].pinnedData = [{ json: { data: token } }];
+
+    const terr = exportTerressamationJson(flow);
+    const n8n = exportN8nJson(flow);
+    const secrets = [
+      'JWT_SIGNING_SECRET_123',
+      'JWT_PAYLOAD_PASSWORD_123',
+      'URL_NODE_QUERY_SECRET_123',
+      token,
+    ];
+    for (const text of [terr, n8n]) {
+      assertNoSecrets(text, secrets);
+    }
+
+    const exportedNodes = (
+      JSON.parse(terr) as {
+        workflow: { nodes: { config: Record<string, unknown>; pinnedData?: unknown }[] };
+      }
+    ).workflow.nodes;
+    expect(exportedNodes[0].config.secret).toBeUndefined();
+    expect(exportedNodes[0].config.token).toBeUndefined();
+    expect(JSON.parse(String(exportedNodes[0].config.payload))).toEqual({ sub: 'user-1' });
+    expect(exportedNodes[1].config.secret).toBeUndefined();
+    expect(exportedNodes[1].config.token).toBeUndefined();
+    expect(JSON.parse(String(exportedNodes[3].config.query))).toEqual({ q: '1' });
+    expect(JSON.stringify(exportedNodes[2].pinnedData)).not.toContain(token);
+
+    const fromN8n = importWorkflowJson(n8n);
+    assertNoSecrets(JSON.stringify(fromN8n.workflow), secrets);
+  });
+
   it('keeps harmless URLs and free text unchanged when no secret pattern matches', () => {
     const url = 'https://api.example.com/items?page=2&q=tools';
     const flow = workflow([node('http', 'core.http', 'Call API', { method: 'GET', url, prompt: 'Write a friendly note' })]);
