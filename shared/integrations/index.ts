@@ -5,6 +5,22 @@ import { GOOGLE_INTEGRATIONS } from './google';
 import { MICROSOFT_INTEGRATIONS } from './microsoft';
 import { DEV_INTEGRATIONS } from './dev';
 import { OTHER_INTEGRATIONS } from './other';
+import { COLLAB_INTEGRATIONS } from './collab';
+import { WORK_INTEGRATIONS } from './work';
+import { EMAIL_INTEGRATIONS } from './email';
+import { EMAIL2_INTEGRATIONS } from './email2';
+import { CRM_INTEGRATIONS } from './crm';
+import { SUPPORT_INTEGRATIONS } from './support';
+import { FINANCE_INTEGRATIONS } from './finance';
+import { COMMERCE_INTEGRATIONS } from './commerce';
+import { DEVOPS_INTEGRATIONS } from './devops';
+import { DEV2_INTEGRATIONS } from './dev2';
+import { DATA_INTEGRATIONS } from './data';
+import { DATA2_INTEGRATIONS } from './data2';
+import { SOCIAL_INTEGRATIONS } from './social';
+import { CONTENT_INTEGRATIONS } from './content';
+import { AI_TOOL_INTEGRATIONS } from './ai-tools';
+import { AI_MEDIA_INTEGRATIONS } from './ai-media';
 
 export * from './base';
 
@@ -14,6 +30,22 @@ export const INTEGRATIONS: IntegrationDef[] = [
   ...MICROSOFT_INTEGRATIONS,
   ...DEV_INTEGRATIONS,
   ...OTHER_INTEGRATIONS,
+  ...COLLAB_INTEGRATIONS,
+  ...WORK_INTEGRATIONS,
+  ...EMAIL_INTEGRATIONS,
+  ...EMAIL2_INTEGRATIONS,
+  ...CRM_INTEGRATIONS,
+  ...SUPPORT_INTEGRATIONS,
+  ...FINANCE_INTEGRATIONS,
+  ...COMMERCE_INTEGRATIONS,
+  ...DEVOPS_INTEGRATIONS,
+  ...DEV2_INTEGRATIONS,
+  ...DATA_INTEGRATIONS,
+  ...DATA2_INTEGRATIONS,
+  ...SOCIAL_INTEGRATIONS,
+  ...CONTENT_INTEGRATIONS,
+  ...AI_TOOL_INTEGRATIONS,
+  ...AI_MEDIA_INTEGRATIONS,
 ];
 
 const INTEGRATION_MAP = new Map(INTEGRATIONS.map((def) => [def.id, def]));

@@ -240,7 +240,7 @@ export function Developers() {
       setName('');
       setScopes(['read', 'run', 'write']);
       setExpiryDays('never');
-      toast(`API key “${result.meta.name}” created`, 'success');
+      toast(`Secret “${result.meta.name}” created`, 'success');
     } catch (err) {
       setFormError(errorMessage(err));
     } finally {
@@ -256,7 +256,7 @@ export function Developers() {
       setKeys((previous) => previous.filter((item) => item.id !== id));
       if (created?.meta.id === id) setCreated(null);
       setConfirmId(null);
-      toast('API key revoked', 'success');
+      toast('Secret revoked', 'success');
     } catch (err) {
       toast(errorMessage(err), 'error');
     } finally {
@@ -269,7 +269,7 @@ export function Developers() {
     if (consoleBusy) return;
     const key = consoleKey.trim();
     if (!key) {
-      setConsoleResult({ ok: false, status: 0, body: 'Paste an API key first. Create one above and copy it.' });
+      setConsoleResult({ ok: false, status: 0, body: 'Paste a secret first. Create one above and copy it.' });
       return;
     }
     let parsedBody: unknown;
@@ -341,8 +341,8 @@ export function Developers() {
             </h1>
             <p className="page-lede">
               {BROWSER_EDITION
-                ? 'Create local API keys and try them with the in-browser API console below. Keys are stored as SHA-256 hashes in this browser, shown once, and never sent to GitHub or any server. For external apps and real HTTP API keys, run the server edition.'
-                : 'Create a key, call the REST API, and connect your own apps to every workflow and run. Keys work only on this server, and you can revoke them at any time.'}
+                ? 'Create local secrets (API keys) and try them with the in-browser API console below. Secrets are stored as SHA-256 hashes in this browser, shown once, and never sent to GitHub or any server. For external apps and real HTTP API keys, run the server edition.'
+                : 'Create a secret, call the REST API, and connect your own apps to every workflow and run. Secrets work only on this server, and you can revoke them at any time.'}
             </p>
           </div>
           <div className="page-head-actions">
@@ -356,14 +356,14 @@ export function Developers() {
         <PrivacyNotice />
 
         <div className="ws-layout dev-layout">
-          <section className="ws-main" aria-label="API keys">
+          <section className="ws-main" aria-label="Secrets">
             <div className="card dev-create-card">
               <div className="dev-create-head">
                 <span className="dev-create-icon" aria-hidden="true">
                   <KeyRound size={18} />
                 </span>
                 <div>
-                  <h2>Create an API key</h2>
+                  <h2>Create a secret</h2>
                   <p>Use a separate key for each app or script so you can revoke one without breaking the rest.</p>
                 </div>
               </div>
@@ -376,7 +376,7 @@ export function Developers() {
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   <div style={{ flex: '1 1 220px', minWidth: 0 }}>
                     <label className="field-help" htmlFor="api-key-name" style={{ display: 'block', marginBottom: 4 }}>
-                      Key name
+                      Secret name
                     </label>
                     <input
                       id="api-key-name"
@@ -450,7 +450,7 @@ export function Developers() {
                     ) : (
                       <>
                         <Plus size={16} aria-hidden="true" />
-                        Create key
+                        Create secret
                       </>
                     )}
                   </button>
@@ -490,21 +490,21 @@ export function Developers() {
 
             <div className="section-row dev-keys-row">
               <div className="section-heading">
-                <h2 className="section-title">API keys</h2>
+                <h2 className="section-title">Secrets</h2>
                 <span className="count-badge">{keys.length}</span>
               </div>
-              <span className="dev-keys-note">Up to 20 keys</span>
+              <span className="dev-keys-note">Up to 20 secrets</span>
             </div>
 
             {loading ? (
               <div className="card ws-empty" aria-busy="true">
                 <span className="spinner" aria-hidden="true" />
-                <p>Loading keys…</p>
+                <p>Loading secrets…</p>
               </div>
             ) : loadError ? (
               <div className="card ws-empty" role="alert">
                 <AlertCircle size={22} aria-hidden="true" />
-                <h3>Could not load API keys</h3>
+                <h3>Could not load secrets</h3>
                 <p>{loadError}</p>
               </div>
             ) : keys.length === 0 ? (
@@ -512,7 +512,7 @@ export function Developers() {
                 <span className="ws-empty-icon" aria-hidden="true">
                   <LockKeyhole size={22} />
                 </span>
-                <h3>No API keys yet</h3>
+                <h3>No secrets yet</h3>
                 <p>Create one above. Then send it as a Bearer token or in an X-API-Key header to /api/v1.</p>
               </div>
             ) : (
@@ -547,7 +547,7 @@ export function Developers() {
                 </div>
                 <form className="dev-console-form" onSubmit={(event) => void handleConsoleSubmit(event)} noValidate>
                   <div className="dev-console-field">
-                    <label htmlFor="dev-console-key">API key</label>
+                    <label htmlFor="dev-console-key">Secret</label>
                     <input
                       id="dev-console-key"
                       className="input mono"

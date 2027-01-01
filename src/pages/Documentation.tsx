@@ -79,7 +79,7 @@ const CODE_MAP: { area: string; files: string; role: string }[] = [
 
 const EXTERNAL_DOCS: { title: string; file: string; copy: string }[] = [
   {
-    title: 'Connections and API keys',
+    title: 'Connections and Secrets',
     file: 'CONNECTIONS.md',
     copy: 'Setup steps for every service: API keys, OAuth scopes, iCloud app-specific passwords, and custom API nodes.',
   },
@@ -338,12 +338,12 @@ export function Documentation() {
     {
       icon: Braces,
       tone: 'iris',
-      title: 'API keys',
+      title: 'Secrets',
       where: 'Developers',
       to: '/developers',
       body: BROWSER_EDITION
-        ? 'Create keys on Developers. Only a SHA-256 hash stays in this browser, and the full key shows once. Use keys with the Try it locally console on Developers to call the in-browser API: workflows, runs, templates, and nodes. A public REST API for outside scripts needs the server edition.'
-        : 'Create keys on Developers, copy the key once, and call the REST API under /api/v1 with Authorization: Bearer or X-API-Key. Only hashes are stored on disk.',
+        ? 'Create secrets on Developers. Only a SHA-256 hash stays in this browser, and the full secret shows once. Use secrets with the Try it locally console on Developers to call the in-browser API: workflows, runs, templates, and nodes. A public REST API for outside scripts needs the server edition.'
+        : 'Create secrets on Developers, copy the secret once, and call the REST API under /api/v1 with Authorization: Bearer or X-API-Key. Only hashes are stored on disk.',
     },
     {
       icon: Webhook,

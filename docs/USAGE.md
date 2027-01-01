@@ -74,7 +74,7 @@ The floating **Accessibility** button opens an accessibility menu with Light and
 
 ### App and integration nodes
 
-The palette has 31 app nodes besides Slack and Discord: Google Calendar, iCloud Calendar, Gmail, Google Sheets, Google Drive, Google Tasks, Google Contacts, Microsoft Outlook, Microsoft Teams, Notion, Airtable, Trello, Asana, ClickUp, GitHub, GitLab, Linear, Jira, Stripe, Shopify, HubSpot, Salesforce, Zendesk, Telegram, Twilio, WhatsApp Business, Dropbox, Zoom, Calendly, Open-Meteo Weather, and Hacker News.
+The palette has 160 app nodes besides Slack and Discord. They cover Google, Microsoft, and iCloud apps; email and marketing (SendGrid, Mailgun, Mailchimp, Klaviyo, and more); CRM and support (HubSpot, Salesforce, Pipedrive, Zendesk, Intercom, Freshdesk, and more); payments and commerce (Stripe, PayPal, Square, Shopify, WooCommerce, and more); developer tools and cloud (GitHub, GitLab, Sentry, Vercel, Cloudflare, and more); data, vector, and search (Supabase, Pinecone, Qdrant, Algolia, Elasticsearch, and more); social and content (Bluesky, Reddit, YouTube, Open Library, Wikipedia, and more); and AI providers (OpenAI, Anthropic, Gemini, Mistral, ElevenLabs, and more). See [NODES.md](NODES.md) for every node and [CONNECTIONS.md](CONNECTIONS.md) for setup steps.
 
 1. Add the service node, then pick its **Operation** (for example **Google Calendar → List events**). The settings below change to match the operation.
 2. Add the token, API key, or email and password in the node settings. Open-Meteo and Hacker News need no key. **iCloud Calendar** uses your Apple ID and an app-specific password from appleid.apple.com (Sign in and Security), not your normal Apple ID password.

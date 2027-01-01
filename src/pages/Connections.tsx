@@ -142,16 +142,16 @@ function ApiKeyList() {
         <div className="ck-head-copy">
           <div className="section-heading">
             <h2 className="section-title" id="ck-heading">
-              Your API keys
+              Secrets
             </h2>
-            <span className="count-badge" aria-label={`${keys.length} API ${keys.length === 1 ? 'key' : 'keys'}`}>
+            <span className="count-badge" aria-label={`${keys.length} ${keys.length === 1 ? 'secret' : 'secrets'}`}>
               {keys.length}
             </span>
           </div>
           <p className="ck-lede">
             {BROWSER_EDITION
-              ? 'Local REST API keys saved in this browser on this device. Other browsers and devices cannot see them.'
-              : 'REST API keys for this server. Only someone with studio access to this server can list or manage them.'}
+              ? 'Secrets for the local REST API, saved in this browser on this device. Other browsers and devices cannot see them.'
+              : 'Secrets for this server\'s REST API. Only someone with studio access to this server can list or manage them.'}
           </p>
         </div>
         <button
@@ -159,8 +159,8 @@ function ApiKeyList() {
           className="icon-btn"
           onClick={() => void loadKeys()}
           disabled={loading}
-          aria-label="Refresh API keys"
-          title="Refresh API keys"
+          aria-label="Refresh secrets"
+          title="Refresh secrets"
         >
           <RefreshCw size={16} className={loading ? 'spin' : ''} aria-hidden="true" />
         </button>
@@ -170,7 +170,7 @@ function ApiKeyList() {
         <div className="ck-error" role="alert">
           <AlertCircle size={18} aria-hidden="true" />
           <div className="ck-error-copy">
-            <strong>Could not load API keys.</strong>
+            <strong>Could not load secrets.</strong>
             <p>{error}</p>
           </div>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => void loadKeys()} disabled={loading}>
@@ -181,7 +181,7 @@ function ApiKeyList() {
       ) : firstLoad ? (
         <>
           <span className="sr-only" role="status">
-            Loading API keys…
+            Loading secrets…
           </span>
           <ApiKeySkeletons />
         </>
@@ -190,7 +190,7 @@ function ApiKeyList() {
           {error && (
             <div className="ck-inline-error" role="alert">
               <AlertCircle size={15} aria-hidden="true" />
-              <span>Could not refresh API keys. {error}</span>
+              <span>Could not refresh secrets. {error}</span>
               <button type="button" className="ck-link-btn" onClick={() => void loadKeys()} disabled={loading}>
                 Try again
               </button>
@@ -203,11 +203,11 @@ function ApiKeyList() {
                 <KeyRound size={20} />
               </span>
               <div>
-                <h3>No API keys yet</h3>
+                <h3>No secrets yet</h3>
                 <p>
                   {BROWSER_EDITION
-                    ? 'REST API keys stay in this browser on this device. Other browsers and devices cannot see or use them. Create a key in Developers to call the local API.'
-                    : 'Keys created for this server show here with their scopes and expiry. Create a key in Developers to call the REST API.'}
+                    ? 'REST secrets stay in this browser on this device. Other browsers and devices cannot see or use them. Create a secret in Developers to call the local API.'
+                    : 'Secrets created for this server show here with their scopes and expiry. Create a secret in Developers to call the REST API.'}
                 </p>
               </div>
             </div>
@@ -219,7 +219,7 @@ function ApiKeyList() {
                   Expired keys no longer work; revoke them in Developers when you no longer need them.
                 </p>
               )}
-              <ul className="ck-list" aria-label="API keys on this page">
+              <ul className="ck-list" aria-label="Secrets on this page">
                 {keys.map((item) => {
                   const expired = apiKeyIsExpired(item);
                   const scopes = normalizeKeyScopes(item.scopes);
@@ -300,10 +300,10 @@ function ApiKeyList() {
           <div className="ck-foot">
             <p className="ck-foot-note">
               {keys.length > 0 ? `${formatApiKeySummary(keys)}. ` : ''}
-              Only key metadata is listed. A full API key is shown once, when you create it.
+              Only secret metadata is listed. A full secret is shown once, when you create it.
             </p>
             <Link to="/developers" className="btn btn-outline btn-sm">
-              Manage keys in Developers
+              Manage secrets in Developers
               <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </div>
@@ -788,7 +788,7 @@ export function Connections() {
               <p>
                 {BROWSER_EDITION ? (
                   <>
-                    <strong>Local to this browser.</strong> Saved connections and REST API keys stay in this
+                    <strong>Local to this browser.</strong> Saved connections and REST secrets stay in this
                     browser on this device. Other browsers and devices cannot see them. Anyone who uses this
                     browser profile on this device can open them, so use test or limited keys on a shared
                     computer and clear this site's browser data to remove them. They are never uploaded to
@@ -812,15 +812,15 @@ export function Connections() {
             <div className="card conn-keys-card">
               <p className="eyebrow">
                 <KeyRound size={14} aria-hidden="true" />
-                REST API keys
+                Secrets
               </p>
               <h2 className="conn-keys-title">
-                API keys, <em>kept separate.</em>
+                Secrets, <em>kept separate.</em>
               </h2>
               <p className="conn-keys-lede">
                 {BROWSER_EDITION
-                  ? 'REST API keys are managed in Developers. They stay in this browser on this device, so other browsers and devices cannot see or use them.'
-                  : 'REST API keys are managed in Developers. They stay on this server, and each key can be limited by scope and expiry.'}
+                  ? 'REST secrets are managed in Developers. They stay in this browser on this device, so other browsers and devices cannot see or use them.'
+                  : 'REST secrets are managed in Developers. They stay on this server, and each secret can be limited by scope and expiry.'}
               </p>
               <Link to="/developers" className="btn btn-outline btn-sm">
                 Open Developers

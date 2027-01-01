@@ -105,12 +105,12 @@ describe('Connections page API key list wiring', () => {
     expect(source).toContain('<ApiKeyList />');
     expect(source).toContain('await api.listApiKeys()');
     expect(source).toContain("import '../styles/connections-keys.css'");
-    expect(source).toContain('Loading API keys…');
-    expect(source).toContain('Could not load API keys.');
-    expect(source).toContain('No API keys yet');
-    expect(source).toContain('Refresh API keys');
+    expect(source).toContain('Loading secrets…');
+    expect(source).toContain('Could not load secrets.');
+    expect(source).toContain('No secrets yet');
+    expect(source).toContain('Refresh secrets');
     expect(source).toContain('aria-busy={loading}');
-    expect(source).toContain('aria-label="API keys on this page"');
+    expect(source).toContain('aria-label="Secrets on this page"');
     expect(source).toContain('item.name');
     expect(source).toContain('item.prefix');
     expect(source).toContain('item.lastUsedAt');
@@ -119,8 +119,8 @@ describe('Connections page API key list wiring', () => {
     expect(source).toContain("expired ? 'Expired' : 'Active'");
     expect(source).toContain('<time dateTime={item.createdAt}>');
     expect(source).toContain('formatApiKeySummary(keys)');
-    expect(source).toContain('Only key metadata is listed. A full API key is shown once, when you create it.');
-    expect(source).toContain('Manage keys in Developers');
+    expect(source).toContain('Only secret metadata is listed. A full secret is shown once, when you create it.');
+    expect(source).toContain('Manage secrets in Developers');
     expect(source).toContain('<Link to="/developers"');
     expect(source).toContain('Only someone with studio access to this server can list or manage them.');
     expect(source).toContain('Other browsers and devices cannot see them.');

@@ -5,6 +5,7 @@
  */
 
 import { NODE_TYPES } from './catalog';
+import { getIntegrationDef } from './integrations/index';
 import type { NodeTypeDef } from './types';
 
 export type NodeDocCategory =
@@ -83,6 +84,48 @@ function integrationCode(file: string, extra = ''): string {
   const browser =
     ' The browser edition runs the same executor from src/lib/browser/backend.ts, so requests go directly from the browser and the service must allow CORS.';
   return `${base}${extra ? ` ${extra}` : ''}${browser}`;
+}
+
+/**
+ * Generated docs for app integrations that do not have a hand-written DOC_TEXT
+ * entry. The text comes from the integration definition so every new service
+ * ships with useful documentation and code notes.
+ */
+function fallbackIntegrationText(def: NodeTypeDef): NodeDocText | undefined {
+  if (!def.type.startsWith('app.')) return undefined;
+  const integration = getIntegrationDef(def.type);
+  if (!integration) return undefined;
+  const ops = integration.operations.map((op) => op.label).join(', ');
+  const authText =
+    integration.auth.kind === 'none'
+      ? 'no API key'
+      : integration.auth.kind === 'bearer'
+        ? 'a bearer token'
+        : integration.auth.kind === 'basic'
+          ? 'a username and password'
+          : `an API key in the ${integration.auth.headerName} header`;
+  const summary =
+    def.description.trim().length > 20
+      ? def.description
+      : `${def.label} connects your workflow to the ${def.label} API.`;
+  return {
+    group: 'App integrations',
+    summary,
+    howItWorks:
+      `${def.label} sends requests to ${integration.baseUrl} using ${authText} and returns the JSON response as items. ` +
+      `Operations: ${ops}. Each input item runs the selected operation once, and the response is shaped by the operation result key or array setting.`,
+    code: integrationCode(
+      'index.ts',
+      `The ${def.label} service definition uses ${authText}; server/integrations.ts executeIntegration() handles auth, templates, and result shaping for app.${integration.id}.`,
+    ),
+    outputs: `main: the ${def.label} API response as one item, or one item per record for list operations, with _http.statusCode.`,
+    tips: [
+      `Add ${def.label} credentials in the node settings or pick a saved connection.`,
+      'Use {{ $json.field }} in operation fields to pass values from earlier steps.',
+      'The browser edition sends requests directly from this tab, so the service must allow cross-origin browser requests.',
+    ],
+    keywords: [integration.id, 'integration', 'api', ...(integration.aliases ?? [])],
+  };
 }
 
 const DOC_TEXT: Record<string, NodeDocText> = {
@@ -1158,7 +1201,7 @@ const CUSTOM_DOC: NodeDocEntry = {
 /** One entry for every catalog node (built-ins then integrations), plus the custom API entry. */
 export const NODE_DOCS: NodeDocEntry[] = [
   ...NODE_TYPES.map((def): NodeDocEntry => {
-    const text = DOC_TEXT[def.type];
+    const text = DOC_TEXT[def.type] ?? fallbackIntegrationText(def);
     if (!text) {
       throw new Error(`Missing node documentation for ${def.type}. Add it to DOC_TEXT in shared/node-docs.ts.`);
     }

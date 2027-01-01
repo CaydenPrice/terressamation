@@ -67,7 +67,7 @@ const AVAILABLE: Coverage[] = [
   },
   {
     area: 'Workspace and API',
-    detail: 'Shared $vars values; Connections (local demo in the browser, encrypted at rest on the server); API keys (local demo keys and a Try it locally console in the browser, external REST API keys on the server); and public form and chat links on the server.',
+    detail: 'Shared $vars values; Connections (local demo in the browser, encrypted at rest on the server); Secrets (API keys: local demo keys and a Try it locally console in the browser, external REST API keys on the server); and public form and chat links on the server.',
   },
   {
     area: 'Security',
@@ -151,7 +151,7 @@ const RESOURCE_CARDS = [
   },
   {
     title: 'Developers',
-    copy: 'Create API keys, call the REST API, and find every public trigger URL.',
+    copy: 'Create secrets (API keys), call the REST API, and find every public trigger URL.',
     to: '/developers',
     icon: Braces,
     accent: 'iris',

@@ -1,0 +1,432 @@
+import { A, J, N, S, T, leaf } from './base';
+import type { IntegrationDef } from './base';
+
+export const AI_TOOL_INTEGRATIONS: IntegrationDef[] = [
+  {
+    id: 'openai-api',
+    label: 'OpenAI API',
+    description: 'Send chat prompts, list models, and create embeddings with your own OpenAI API key.',
+    icon: 'Sparkles',
+    accent: 'iris',
+    baseUrl: 'https://api.openai.com/v1',
+    auth: {
+      kind: 'bearer',
+      tokenLabel: 'OpenAI API key',
+      tokenPlaceholder: 'sk-…',
+      tokenHelp: 'Create a key at platform.openai.com/api-keys. Stored in the workflow config; exports strip secrets.',
+    },
+    aliases: ['openai', 'gpt', 'chatgpt', 'llm', 'embeddings', 'ai', 'completions'],
+    operations: [
+      {
+        id: 'chat',
+        label: 'Chat completion',
+        method: 'POST',
+        path: '/chat/completions',
+        body: {
+          model: leaf('model'),
+          messages: leaf('messages', { as: 'json' }),
+          temperature: leaf('temperature', { as: 'number' }),
+        },
+        fields: [
+          T('model', 'Model', 'gpt-4o-mini', { required: true }),
+          A('messages', 'Messages (JSON)', '[{"role":"user","content":"{{ $json.message }}"}]', {
+            rows: 5,
+            required: true,
+            help: 'A JSON array of chat messages with role and content.',
+          }),
+          N('temperature', 'Temperature', 0.7),
+        ],
+      },
+      {
+        id: 'listModels',
+        label: 'List models',
+        method: 'GET',
+        path: '/models',
+      },
+      {
+        id: 'embeddings',
+        label: 'Create embedding',
+        method: 'POST',
+        path: '/embeddings',
+        body: {
+          model: leaf('embeddingModel'),
+          input: leaf('input'),
+        },
+        resultKey: 'data',
+        fields: [
+          T('embeddingModel', 'Embedding model', 'text-embedding-3-small', { required: true }),
+          A('input', 'Input text', '{{ $json.text }}', {
+            rows: 3,
+            required: true,
+            help: 'Text to turn into an embedding vector.',
+          }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'anthropic',
+    label: 'Anthropic Claude',
+    description: 'Send messages to Claude models with your Anthropic API key and list available models.',
+    icon: 'Sparkles',
+    accent: 'amber',
+    baseUrl: 'https://api.anthropic.com/v1',
+    headers: { 'anthropic-version': '2023-06-01' },
+    auth: {
+      kind: 'header',
+      headerName: 'x-api-key',
+      tokenLabel: 'Anthropic API key',
+      tokenPlaceholder: 'sk-ant-…',
+      tokenHelp: 'Create a key in the Claude Console. Stored in the workflow config; exports strip secrets.',
+    },
+    aliases: ['anthropic', 'claude', 'llm', 'ai', 'messages'],
+    operations: [
+      {
+        id: 'message',
+        label: 'Create message',
+        method: 'POST',
+        path: '/messages',
+        body: {
+          model: leaf('model'),
+          max_tokens: leaf('maxTokens', { as: 'number' }),
+          system: leaf('system', { optional: true }),
+          messages: leaf('messages', { as: 'json' }),
+          temperature: leaf('temperature', { as: 'number' }),
+        },
+        fields: [
+          T('model', 'Model', 'claude-sonnet-4-5', { required: true }),
+          N('maxTokens', 'Max tokens', 1024),
+          A('system', 'System prompt', '', {
+            rows: 3,
+            help: 'Optional role and rules sent before the messages.',
+          }),
+          A('messages', 'Messages (JSON)', '[{"role":"user","content":"{{ $json.message }}"}]', {
+            rows: 5,
+            required: true,
+            help: 'A JSON array of user and assistant messages.',
+          }),
+          N('temperature', 'Temperature', 0.7),
+        ],
+      },
+      {
+        id: 'listModels',
+        label: 'List models',
+        method: 'GET',
+        path: '/models',
+      },
+    ],
+  },
+  {
+    id: 'gemini',
+    label: 'Google Gemini',
+    description: 'Generate text and embeddings with Gemini models using a Google AI Studio API key.',
+    icon: 'Sparkles',
+    accent: 'cyan',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+    auth: { kind: 'none' },
+    sharedFields: [
+      T('token', 'Gemini API key', '', {
+        required: true,
+        help: 'Create a key in Google AI Studio. Sent as the key query parameter and kept in the workflow config; exports strip secrets.',
+      }),
+    ],
+    aliases: ['gemini', 'google ai', 'llm', 'ai', 'embeddings'],
+    operations: [
+      {
+        id: 'generate',
+        label: 'Generate content',
+        method: 'POST',
+        path: '/models/{model}:generateContent',
+        pathFields: { model: 'model' },
+        query: { key: 'token' },
+        body: {
+          contents: [{ parts: [{ text: leaf('prompt') }] }],
+          generationConfig: { temperature: leaf('temperature', { as: 'number' }) },
+        },
+        fields: [
+          T('model', 'Model', 'gemini-3.5-flash', { required: true }),
+          A('prompt', 'Prompt', '{{ $json.message }}', { rows: 4, required: true }),
+          N('temperature', 'Temperature', 0.7),
+        ],
+      },
+      {
+        id: 'listModels',
+        label: 'List models',
+        method: 'GET',
+        path: '/models',
+        query: { key: 'token' },
+      },
+      {
+        id: 'embed',
+        label: 'Embed content',
+        method: 'POST',
+        path: '/models/{model}:embedContent',
+        pathFields: { model: 'embeddingModel' },
+        query: { key: 'token' },
+        body: {
+          content: { parts: [{ text: leaf('text') }] },
+        },
+        fields: [
+          T('embeddingModel', 'Embedding model', 'gemini-embedding-001', { required: true }),
+          A('text', 'Text to embed', '{{ $json.text }}', { rows: 3, required: true }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'mistral',
+    label: 'Mistral AI',
+    description: 'Run chat completions, text embeddings, and model listings with Mistral AI.',
+    icon: 'Sparkles',
+    accent: 'coral',
+    baseUrl: 'https://api.mistral.ai/v1',
+    auth: {
+      kind: 'bearer',
+      tokenLabel: 'Mistral API key',
+      tokenPlaceholder: '…',
+      tokenHelp: 'Create a key in the Mistral console. Stored in the workflow config; exports strip secrets.',
+    },
+    aliases: ['mistral', 'llm', 'ai', 'embeddings', 'mixtral'],
+    operations: [
+      {
+        id: 'chat',
+        label: 'Chat completion',
+        method: 'POST',
+        path: '/chat/completions',
+        body: {
+          model: leaf('model'),
+          messages: leaf('messages', { as: 'json' }),
+          temperature: leaf('temperature', { as: 'number' }),
+        },
+        fields: [
+          T('model', 'Model', 'mistral-small-latest', { required: true }),
+          A('messages', 'Messages (JSON)', '[{"role":"user","content":"{{ $json.message }}"}]', {
+            rows: 5,
+            required: true,
+          }),
+          N('temperature', 'Temperature', 0.7),
+        ],
+      },
+      {
+        id: 'listModels',
+        label: 'List models',
+        method: 'GET',
+        path: '/models',
+      },
+      {
+        id: 'embeddings',
+        label: 'Create embedding',
+        method: 'POST',
+        path: '/embeddings',
+        body: {
+          model: leaf('embeddingModel'),
+          input: leaf('input'),
+        },
+        resultKey: 'data',
+        fields: [
+          T('embeddingModel', 'Embedding model', 'mistral-embed', { required: true }),
+          A('input', 'Input text', '{{ $json.text }}', { rows: 3, required: true }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'cohere',
+    label: 'Cohere',
+    description: 'Generate chat replies and text embeddings with Cohere models using your own API key.',
+    icon: 'MessageSquare',
+    accent: 'teal',
+    baseUrl: 'https://api.cohere.com',
+    auth: {
+      kind: 'bearer',
+      tokenLabel: 'Cohere API key',
+      tokenPlaceholder: '…',
+      tokenHelp: 'Create a key in the Cohere dashboard. Stored in the workflow config; exports strip secrets.',
+    },
+    aliases: ['cohere', 'command', 'embed', 'llm', 'ai'],
+    operations: [
+      {
+        id: 'chat',
+        label: 'Chat',
+        method: 'POST',
+        path: '/v2/chat',
+        body: {
+          model: leaf('model'),
+          messages: leaf('messages', { as: 'json' }),
+          temperature: leaf('temperature', { as: 'number' }),
+          max_tokens: leaf('maxTokens', { as: 'number' }),
+          stream: false,
+        },
+        fields: [
+          T('model', 'Model', 'command-a-03-2025', { required: true }),
+          A('messages', 'Messages (JSON)', '[{"role":"user","content":"{{ $json.message }}"}]', {
+            rows: 5,
+            required: true,
+          }),
+          N('maxTokens', 'Max tokens', 1024),
+          N('temperature', 'Temperature', 0.7),
+        ],
+      },
+      {
+        id: 'embed',
+        label: 'Embed text',
+        method: 'POST',
+        path: '/v2/embed',
+        body: {
+          model: leaf('embeddingModel'),
+          texts: leaf('texts', { as: 'json' }),
+          input_type: leaf('inputType'),
+          embedding_types: ['float'],
+        },
+        fields: [
+          T('embeddingModel', 'Embedding model', 'embed-v4.0', { required: true }),
+          J('texts', 'Texts (JSON)', '["Hello world"]', { rows: 3, required: true }),
+          S(
+            'inputType',
+            'Input type',
+            ['search_query', 'search_document', 'classification', 'clustering'],
+            'search_document',
+          ),
+        ],
+      },
+      {
+        id: 'listModels',
+        label: 'List models',
+        method: 'GET',
+        path: '/v1/models',
+      },
+    ],
+  },
+  {
+    id: 'groq',
+    label: 'Groq',
+    description: 'Run fast chat completions and list models on Groq with an OpenAI-compatible API.',
+    icon: 'MessageSquare',
+    accent: 'amber',
+    baseUrl: 'https://api.groq.com/openai/v1',
+    auth: {
+      kind: 'bearer',
+      tokenLabel: 'Groq API key',
+      tokenPlaceholder: 'gsk_…',
+      tokenHelp: 'Create a key in the Groq console. Stored in the workflow config; exports strip secrets.',
+    },
+    aliases: ['groq', 'llama', 'llm', 'ai', 'chat'],
+    operations: [
+      {
+        id: 'chat',
+        label: 'Chat completion',
+        method: 'POST',
+        path: '/chat/completions',
+        body: {
+          model: leaf('model'),
+          messages: leaf('messages', { as: 'json' }),
+          temperature: leaf('temperature', { as: 'number' }),
+        },
+        fields: [
+          T('model', 'Model', 'llama-3.3-70b-versatile', { required: true }),
+          A('messages', 'Messages (JSON)', '[{"role":"user","content":"{{ $json.message }}"}]', {
+            rows: 5,
+            required: true,
+          }),
+          N('temperature', 'Temperature', 0.7),
+        ],
+      },
+      {
+        id: 'listModels',
+        label: 'List models',
+        method: 'GET',
+        path: '/models',
+      },
+    ],
+  },
+  {
+    id: 'perplexity',
+    label: 'Perplexity',
+    description: 'Ask Perplexity models questions and get answers with web-grounded sources.',
+    icon: 'Globe',
+    accent: 'teal',
+    baseUrl: 'https://api.perplexity.ai',
+    auth: {
+      kind: 'bearer',
+      tokenLabel: 'Perplexity API key',
+      tokenPlaceholder: 'pplx-…',
+      tokenHelp: 'Create a key in the Perplexity API portal. Stored in the workflow config; exports strip secrets.',
+    },
+    aliases: ['perplexity', 'sonar', 'search', 'ai', 'llm'],
+    operations: [
+      {
+        id: 'chat',
+        label: 'Chat completion',
+        method: 'POST',
+        path: '/chat/completions',
+        body: {
+          model: leaf('model'),
+          messages: leaf('messages', { as: 'json' }),
+          temperature: leaf('temperature', { as: 'number' }),
+        },
+        fields: [
+          T('model', 'Model', 'sonar', { required: true }),
+          A('messages', 'Messages (JSON)', '[{"role":"user","content":"{{ $json.message }}"}]', {
+            rows: 5,
+            required: true,
+          }),
+          N('temperature', 'Temperature', 0.7),
+        ],
+      },
+      {
+        id: 'listModels',
+        label: 'List models',
+        method: 'GET',
+        path: '/orchestrator/v1/models',
+      },
+    ],
+  },
+  {
+    id: 'openrouter',
+    label: 'OpenRouter',
+    description: 'Call many AI models through one OpenRouter API key and check key usage.',
+    icon: 'Globe',
+    accent: 'iris',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    auth: {
+      kind: 'bearer',
+      tokenLabel: 'OpenRouter API key',
+      tokenPlaceholder: 'sk-or-v1-…',
+      tokenHelp: 'Create a key at openrouter.ai/keys. Stored in the workflow config; exports strip secrets.',
+    },
+    aliases: ['openrouter', 'router', 'llm', 'ai', 'models', 'free models'],
+    operations: [
+      {
+        id: 'chat',
+        label: 'Chat completion',
+        method: 'POST',
+        path: '/chat/completions',
+        body: {
+          model: leaf('model'),
+          messages: leaf('messages', { as: 'json' }),
+          temperature: leaf('temperature', { as: 'number' }),
+        },
+        fields: [
+          T('model', 'Model', 'openrouter/free', { required: true, help: 'Use a model id from openrouter.ai/models, such as openrouter/free.' }),
+          A('messages', 'Messages (JSON)', '[{"role":"user","content":"{{ $json.message }}"}]', {
+            rows: 5,
+            required: true,
+          }),
+          N('temperature', 'Temperature', 0.7),
+        ],
+      },
+      {
+        id: 'listModels',
+        label: 'List models',
+        method: 'GET',
+        path: '/models',
+      },
+      {
+        id: 'key',
+        label: 'Check API key',
+        method: 'GET',
+        path: '/key',
+      },
+    ],
+  },
+];

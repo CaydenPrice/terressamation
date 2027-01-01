@@ -1,0 +1,478 @@
+import { A, J, N, S, T, leaf } from './base';
+import type { IntegrationDef } from './base';
+
+export const COLLAB_INTEGRATIONS: IntegrationDef[] = [
+  {
+    id: 'slack-bot',
+    label: 'Slack Bot',
+    description: 'Send Slack messages, list channels, and look up users with a Slack bot token.',
+    icon: 'MessageSquare',
+    accent: 'iris',
+    baseUrl: 'https://slack.com/api',
+    auth: {
+      kind: 'bearer',
+      tokenLabel: 'Slack bot token',
+      tokenPlaceholder: 'xoxb-…',
+      tokenHelp:
+        'Install a Slack app in your workspace and copy its Bot User OAuth Token from OAuth & Permissions. Add the chat:write, channels:read, and users:read.email scopes.',
+    },
+    aliases: ['slack', 'bot', 'chat', 'message', 'notify', 'channel'],
+    operations: [
+      {
+        id: 'sendMessage',
+        label: 'Send message',
+        method: 'POST',
+        path: '/chat.postMessage',
+        body: { channel: leaf('channel'), text: leaf('text') },
+        fields: [
+          T('channel', 'Channel ID', '', {
+            required: true,
+            placeholder: 'C0123456789',
+            help: 'Channel ID or name the bot can post to. Use List channels to find it.',
+          }),
+          A('text', 'Message', '', { required: true }),
+        ],
+      },
+      {
+        id: 'listChannels',
+        label: 'List channels',
+        method: 'GET',
+        path: '/conversations.list',
+        query: { limit: 'limit', types: 'types' },
+        queryFixed: { exclude_archived: 'true' },
+        resultKey: 'channels',
+        fields: [
+          N('limit', 'Max channels', 20),
+          S('types', 'Channel types', ['public_channel', 'private_channel', 'im', 'mpim'], 'public_channel'),
+        ],
+      },
+      {
+        id: 'lookupUserByEmail',
+        label: 'Find user by email',
+        method: 'GET',
+        path: '/users.lookupByEmail',
+        query: { email: 'email' },
+        resultKey: 'user',
+        fields: [T('email', 'Email address', '', { required: true, placeholder: 'ada@example.com' })],
+      },
+    ],
+  },
+  {
+    id: 'discord-bot',
+    label: 'Discord Bot',
+    description: 'List Discord servers and channels, read the bot user, and send channel messages.',
+    icon: 'MessageCircle',
+    accent: 'iris',
+    baseUrl: 'https://discord.com/api/v10',
+    headers: { 'User-Agent': 'DiscordBot (https://github.com/caydenwolfe/terressamation, 1.0.0)' },
+    auth: {
+      kind: 'header',
+      headerName: 'Authorization',
+      tokenLabel: 'Authorization header value',
+      tokenPlaceholder: 'Bot YOUR_BOT_TOKEN',
+      tokenHelp:
+        'Enter "Bot " (with the space) then your bot token from the Discord Developer Portal Bot page. Discord expects the word Bot before the token.',
+    },
+    aliases: ['discord', 'bot', 'chat', 'message', 'guild', 'channel'],
+    operations: [
+      {
+        id: 'getCurrentUser',
+        label: 'Get bot user',
+        method: 'GET',
+        path: '/users/@me',
+      },
+      {
+        id: 'listGuilds',
+        label: 'List servers',
+        method: 'GET',
+        path: '/users/@me/guilds',
+        emitArray: true,
+      },
+      {
+        id: 'listChannels',
+        label: 'List server channels',
+        method: 'GET',
+        path: '/guilds/{guildId}/channels',
+        pathFields: { guildId: 'guildId' },
+        emitArray: true,
+        fields: [
+          T('guildId', 'Server ID', '', {
+            required: true,
+            help: 'Right-click a server in Discord with Developer Mode on and choose Copy Server ID.',
+          }),
+        ],
+      },
+      {
+        id: 'createMessage',
+        label: 'Send channel message',
+        method: 'POST',
+        path: '/channels/{channelId}/messages',
+        pathFields: { channelId: 'channelId' },
+        body: { content: leaf('content') },
+        fields: [
+          T('channelId', 'Channel ID', '', {
+            required: true,
+            help: 'Right-click a channel in Discord with Developer Mode on and choose Copy Channel ID.',
+          }),
+          A('content', 'Message', '', { required: true }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'mattermost',
+    label: 'Mattermost',
+    description: 'Post messages and list channels and users on your Mattermost team chat server.',
+    icon: 'MessagesSquare',
+    accent: 'cyan',
+    baseUrl: 'https://your-mattermost.example.com',
+    baseUrlField: {
+      key: 'serverUrl',
+      label: 'Mattermost URL',
+      defaultValue: '',
+      help: 'Your Mattermost site URL, for example https://chat.example.com. Requests fail until you set it.',
+    },
+    auth: {
+      kind: 'bearer',
+      tokenLabel: 'Mattermost access token',
+      tokenPlaceholder: '…',
+      tokenHelp:
+        'Use a personal access token from Profile → Security → Personal access tokens, or a bot access token.',
+    },
+    aliases: ['mattermost', 'chat', 'team chat', 'message', 'channel'],
+    operations: [
+      {
+        id: 'createPost',
+        label: 'Create post',
+        method: 'POST',
+        path: '/api/v4/posts',
+        body: { channel_id: leaf('channelId'), message: leaf('message') },
+        fields: [
+          T('channelId', 'Channel ID', '', {
+            required: true,
+            help: 'Use List channels to find a channel ID.',
+          }),
+          A('message', 'Message', '', { required: true }),
+        ],
+      },
+      {
+        id: 'listChannels',
+        label: 'List public channels',
+        method: 'GET',
+        path: '/api/v4/teams/{teamId}/channels',
+        pathFields: { teamId: 'teamId' },
+        query: { page: 'page', per_page: 'perPage' },
+        emitArray: true,
+        fields: [
+          T('teamId', 'Team ID', '', {
+            required: true,
+            help: 'The team ID from the Mattermost URL or Team Settings.',
+          }),
+          N('page', 'Page', 0),
+          N('perPage', 'Channels per page', 20),
+        ],
+      },
+      {
+        id: 'listUsers',
+        label: 'List users',
+        method: 'GET',
+        path: '/api/v4/users',
+        query: { page: 'page', per_page: 'perPage' },
+        emitArray: true,
+        fields: [N('page', 'Page', 0), N('perPage', 'Users per page', 20)],
+      },
+    ],
+  },
+  {
+    id: 'zulip',
+    label: 'Zulip',
+    description: 'Send Zulip channel messages and list users and channels with a bot email and API key.',
+    icon: 'MessageSquare',
+    accent: 'teal',
+    baseUrl: 'https://your-domain.zulipchat.com',
+    baseUrlField: {
+      key: 'siteUrl',
+      label: 'Zulip site URL',
+      defaultValue: '',
+      help: 'Your Zulip organization URL, for example https://acme.zulipchat.com. Requests fail until you set it.',
+    },
+    auth: {
+      kind: 'basic',
+      usernameLabel: 'Bot email',
+      usernamePlaceholder: 'bot@example.com',
+      passwordLabel: 'API key',
+      passwordPlaceholder: '…',
+      help:
+        'Use a bot email address and its API key from Personal settings → Bots → Manage bot, or a user email and API key from Account & privacy.',
+    },
+    aliases: ['zulip', 'chat', 'stream', 'channel', 'message'],
+    operations: [
+      {
+        id: 'sendMessage',
+        label: 'Send channel message',
+        method: 'POST',
+        path: '/api/v1/messages',
+        contentType: 'form',
+        body: {
+          type: 'stream',
+          to: leaf('stream'),
+          topic: leaf('topic'),
+          content: leaf('content'),
+        },
+        fields: [
+          T('stream', 'Channel name', '', { required: true, placeholder: 'general' }),
+          T('topic', 'Topic', '', { required: true }),
+          A('content', 'Message', '', { required: true }),
+        ],
+      },
+      {
+        id: 'listUsers',
+        label: 'List users',
+        method: 'GET',
+        path: '/api/v1/users',
+        resultKey: 'members',
+      },
+      {
+        id: 'listStreams',
+        label: 'List channels',
+        method: 'GET',
+        path: '/api/v1/streams',
+        resultKey: 'streams',
+      },
+    ],
+  },
+  {
+    id: 'rocketchat',
+    label: 'Rocket.Chat',
+    description: 'Post messages and list channels and users in a Rocket.Chat workspace.',
+    icon: 'MessagesSquare',
+    accent: 'coral',
+    baseUrl: 'https://your-rocketchat.example.com',
+    baseUrlField: {
+      key: 'serverUrl',
+      label: 'Rocket.Chat URL',
+      defaultValue: '',
+      help: 'Your workspace URL, for example https://chat.example.com. Requests fail until you set it.',
+    },
+    auth: {
+      kind: 'bearer',
+      tokenLabel: 'Rocket.Chat OAuth2 access token',
+      tokenPlaceholder: '…',
+      tokenHelp:
+        'Use an OAuth2 access token from a Rocket.Chat OAuth app (sent as Authorization: Bearer). Personal access tokens that send X-Auth-Token and X-User-Id headers are not supported by the one-token auth field yet; use the HTTP Request node for those.',
+    },
+    aliases: ['rocketchat', 'rocket chat', 'chat', 'channel', 'message'],
+    operations: [
+      {
+        id: 'postMessage',
+        label: 'Post message',
+        method: 'POST',
+        path: '/api/v1/chat.postMessage',
+        body: { channel: leaf('channel'), text: leaf('text') },
+        fields: [
+          T('channel', 'Channel', '', { required: true, placeholder: '#general' }),
+          A('text', 'Message', '', { required: true }),
+        ],
+      },
+      {
+        id: 'listChannels',
+        label: 'List channels',
+        method: 'GET',
+        path: '/api/v1/channels.list',
+        query: { count: 'count', offset: 'offset' },
+        resultKey: 'channels',
+        fields: [N('count', 'Max channels', 20), N('offset', 'Skip', 0)],
+      },
+      {
+        id: 'listUsers',
+        label: 'List users',
+        method: 'GET',
+        path: '/api/v1/users.list',
+        query: { count: 'count', offset: 'offset' },
+        resultKey: 'users',
+        fields: [N('count', 'Max users', 20), N('offset', 'Skip', 0)],
+      },
+    ],
+  },
+  {
+    id: 'basecamp',
+    label: 'Basecamp',
+    description: 'List Basecamp projects and to-do lists, and create to-dos in a project.',
+    icon: 'ListChecks',
+    accent: 'amber',
+    baseUrl: 'https://3.basecampapi.com/{accountId}',
+    baseUrlFields: { accountId: 'accountId' },
+    headers: { 'User-Agent': 'Terressamation (https://github.com/caydenwolfe/terressamation)' },
+    auth: {
+      kind: 'bearer',
+      tokenLabel: 'Basecamp access token',
+      tokenPlaceholder: '…',
+      tokenHelp:
+        'Create a Launchpad OAuth app at launchpad.37signals.com/integrations, finish the OAuth flow, and paste the access token here.',
+    },
+    sharedFields: [
+      T('accountId', 'Account ID', '', {
+        required: true,
+        help: 'The numeric account ID in your Basecamp URL, for example 1234567.',
+      }),
+    ],
+    aliases: ['basecamp', 'projects', 'todos', 'tasks', '37signals'],
+    operations: [
+      {
+        id: 'listProjects',
+        label: 'List projects',
+        method: 'GET',
+        path: '/projects.json',
+        emitArray: true,
+      },
+      {
+        id: 'listTodolists',
+        label: 'List to-do lists',
+        method: 'GET',
+        path: '/buckets/{projectId}/todolists.json',
+        pathFields: { projectId: 'projectId' },
+        emitArray: true,
+        fields: [
+          T('projectId', 'Project ID', '', {
+            required: true,
+            help: 'The project (bucket) ID from List projects or the project URL.',
+          }),
+        ],
+      },
+      {
+        id: 'createTodo',
+        label: 'Create to-do',
+        method: 'POST',
+        path: '/buckets/{projectId}/todolists/{todolistId}/todos.json',
+        pathFields: { projectId: 'projectId', todolistId: 'todolistId' },
+        body: {
+          content: leaf('content'),
+          description: leaf('description', { optional: true }),
+        },
+        fields: [
+          T('projectId', 'Project ID', '', { required: true }),
+          T('todolistId', 'To-do list ID', '', {
+            required: true,
+            help: 'Use List to-do lists to find the list ID.',
+          }),
+          T('content', 'To-do', '', { required: true }),
+          A('description', 'Details', ''),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'wrike',
+    label: 'Wrike',
+    description: 'List Wrike folders and tasks, and create a task inside a folder.',
+    icon: 'ClipboardList',
+    accent: 'teal',
+    baseUrl: 'https://www.wrike.com/api/v4',
+    baseUrlField: {
+      key: 'apiUrl',
+      label: 'API URL',
+      defaultValue: 'https://www.wrike.com/api/v4',
+      help: 'Use https://www.wrike.com/api/v4, https://app-eu.wrike.com/api/v4, or https://app-us2.wrike.com/api/v4 for your region.',
+    },
+    auth: {
+      kind: 'bearer',
+      tokenLabel: 'Wrike permanent access token',
+      tokenPlaceholder: '…',
+      tokenHelp:
+        'Create a permanent access token in Wrike → Apps & Integrations → API, or use an OAuth2 access token.',
+    },
+    aliases: ['wrike', 'tasks', 'projects', 'folders', 'work management'],
+    operations: [
+      {
+        id: 'listFolders',
+        label: 'List folders',
+        method: 'GET',
+        path: '/folders',
+        resultKey: 'data',
+      },
+      {
+        id: 'listTasks',
+        label: 'List tasks',
+        method: 'GET',
+        path: '/tasks',
+        query: { status: 'status' },
+        resultKey: 'data',
+        fields: [
+          S('status', 'Status filter', ['', 'Active', 'Completed', 'Cancelled', 'Deferred'], ''),
+        ],
+      },
+      {
+        id: 'createTask',
+        label: 'Create task',
+        method: 'POST',
+        path: '/folders/{folderId}/tasks',
+        pathFields: { folderId: 'folderId' },
+        query: { title: 'title', description: 'description' },
+        resultKey: 'data',
+        fields: [
+          T('folderId', 'Folder ID', '', {
+            required: true,
+            help: 'Use List folders, or the folder ID from the Wrike URL.',
+          }),
+          T('title', 'Title', '', { required: true }),
+          A('description', 'Description', ''),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'smartsheet',
+    label: 'Smartsheet',
+    description: 'List Smartsheet sheets and rows, and add a row with cells to a sheet.',
+    icon: 'Table2',
+    accent: 'cyan',
+    baseUrl: 'https://api.smartsheet.com/2.0',
+    auth: {
+      kind: 'bearer',
+      tokenLabel: 'Smartsheet API token',
+      tokenPlaceholder: '…',
+      tokenHelp:
+        'Generate an API access token in Smartsheet → Personal Settings → API Access, then paste it here.',
+    },
+    aliases: ['smartsheet', 'sheets', 'spreadsheet', 'rows', 'table'],
+    operations: [
+      {
+        id: 'listSheets',
+        label: 'List sheets',
+        method: 'GET',
+        path: '/sheets',
+        resultKey: 'data',
+      },
+      {
+        id: 'listRows',
+        label: 'List rows in a sheet',
+        method: 'GET',
+        path: '/sheets/{sheetId}',
+        pathFields: { sheetId: 'sheetId' },
+        resultKey: 'rows',
+        fields: [
+          T('sheetId', 'Sheet ID', '', {
+            required: true,
+            help: 'The numeric sheet ID from List sheets or the sheet URL.',
+          }),
+        ],
+      },
+      {
+        id: 'addRow',
+        label: 'Add row',
+        method: 'POST',
+        path: '/sheets/{sheetId}/rows',
+        pathFields: { sheetId: 'sheetId' },
+        body: [{ cells: leaf('cells', { as: 'json' }) }],
+        fields: [
+          T('sheetId', 'Sheet ID', '', { required: true }),
+          J('cells', 'Cells (JSON array)', '[\n  { "columnId": 1234567890, "value": "Hello" }\n]', {
+            required: true,
+            rows: 5,
+            help: 'A JSON array of cell objects with columnId and value. Find column IDs in the sheet response.',
+          }),
+        ],
+      },
+    ],
+  },
+];

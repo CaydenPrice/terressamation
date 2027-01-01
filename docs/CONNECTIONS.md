@@ -2,7 +2,7 @@
 
 This guide shows how to connect each Terressamation integration node to its service: where to get an API key, token, or app-specific password, which scopes or permissions to grant, and what to enter in the node settings.
 
-It covers all 31 app and integration nodes, the built-in Slack and Discord webhook nodes, and custom API nodes.
+It covers all 160 app and integration nodes, the built-in Slack and Discord webhook nodes, and custom API nodes.
 
 Your keys and tokens stay yours. In the browser edition, whatever you type in node settings or save on **Connections** stays in this browser on this device. It goes only to the service you call when you click Test or run a workflow, and it is never sent to GitHub or any Terressamation server. Read [PRIVACY.md](PRIVACY.md) for the full statement and the in-app **Documentation** tab (`#/documentation`) for how each node works in code; the complete node reference is in [NODES.md](NODES.md).
 
@@ -672,3 +672,1779 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 - **Prefer the server edition for real credentials.** The server edition encrypts saved Connections and keeps data off shared browser profiles. The browser edition keeps everything in this browser's local storage; avoid production keys on shared computers.
 - **Revoke on a leak.** If a token or webhook URL leaks, revoke or regenerate it at the provider first, then update your workflows. Deleting a workflow does not revoke keys at the provider.
 - **Watch your logs.** Run history can contain API responses. Avoid storing full secrets in variable values or notes, and clear old runs if they contain sensitive data.
+
+## More app integration setup
+
+### Tavily Web Search
+
+`app.tavily` · Base URL: `https://api.tavily.com`
+
+**What it does.** Search the web and get short results that AI steps can read.
+
+**Auth.** Auth: **Tavily API key** (sent as Bearer token). Create a free API key at tavily.com. The free plan includes 1,000 searches a month.
+
+**Field notes.**
+
+- **Search query** (`query`): What to search for. Use {{ $json.field }} to search for a value from the item.
+- **Max results** (`maxResults`): Use 1 to 20.
+- **Search depth** (`searchDepth`): Basic is faster and cheaper. Advanced reads more pages.
+- **Include a short AI answer** (`includeAnswer`): Adds an answer field to each result when the plan allows it.
+
+**Operations.** Search the web (POST /search).
+
+### Slack Bot
+
+`app.slack-bot` · Base URL: `https://slack.com/api`
+
+**What it does.** Send Slack messages, list channels, and look up users with a Slack bot token.
+
+**Auth.** Auth: **Slack bot token** (sent as Bearer token). Install a Slack app in your workspace and copy its Bot User OAuth Token from OAuth & Permissions. Add the chat:write, channels:read, and users:read.email scopes.
+
+**Field notes.**
+
+- **Channel ID** (`channel`): Channel ID or name the bot can post to. Use List channels to find it.
+
+**Operations.** Send message (POST /chat.postMessage), List channels (GET /conversations.list), Find user by email (GET /users.lookupByEmail).
+
+### Discord Bot
+
+`app.discord-bot` · Base URL: `https://discord.com/api/v10`
+
+**What it does.** List Discord servers and channels, read the bot user, and send channel messages.
+
+**Auth.** Auth: **Authorization header value** in the `Authorization` header. Enter "Bot " (with the space) then your bot token from the Discord Developer Portal Bot page. Discord expects the word Bot before the token.
+
+**Field notes.**
+
+- **Server ID** (`guildId`): Right-click a server in Discord with Developer Mode on and choose Copy Server ID.
+- **Channel ID** (`channelId`): Right-click a channel in Discord with Developer Mode on and choose Copy Channel ID.
+
+**Operations.** Get bot user (GET /users/@me), List servers (GET /users/@me/guilds), List server channels (GET /guilds/{guildId}/channels), Send channel message (POST /channels/{channelId}/messages).
+
+### Mattermost
+
+`app.mattermost` · Base URL: `https://your-mattermost.example.com`
+
+**What it does.** Post messages and list channels and users on your Mattermost team chat server.
+
+**Auth.** Auth: **Mattermost access token** (sent as Bearer token). Use a personal access token from Profile → Security → Personal access tokens, or a bot access token. Base URL setting: **Mattermost URL**. Your Mattermost site URL, for example https://chat.example.com. Requests fail until you set it.
+
+**Field notes.**
+
+- **Channel ID** (`channelId`): Use List channels to find a channel ID.
+- **Team ID** (`teamId`): The team ID from the Mattermost URL or Team Settings.
+
+**Operations.** Create post (POST /api/v4/posts), List public channels (GET /api/v4/teams/{teamId}/channels), List users (GET /api/v4/users).
+
+### Zulip
+
+`app.zulip` · Base URL: `https://your-domain.zulipchat.com`
+
+**What it does.** Send Zulip channel messages and list users and channels with a bot email and API key.
+
+**Auth.** Auth: **Bot email** and **API key**. Use a bot email address and its API key from Personal settings → Bots → Manage bot, or a user email and API key from Account & privacy. Base URL setting: **Zulip site URL**. Your Zulip organization URL, for example https://acme.zulipchat.com. Requests fail until you set it.
+
+**Operations.** Send channel message (POST /api/v1/messages), List users (GET /api/v1/users), List channels (GET /api/v1/streams).
+
+### Rocket.Chat
+
+`app.rocketchat` · Base URL: `https://your-rocketchat.example.com`
+
+**What it does.** Post messages and list channels and users in a Rocket.Chat workspace.
+
+**Auth.** Auth: **Rocket.Chat OAuth2 access token** (sent as Bearer token). Use an OAuth2 access token from a Rocket.Chat OAuth app (sent as Authorization: Bearer). Personal access tokens that send X-Auth-Token and X-User-Id headers are not supported by the one-token auth field yet; use the HTTP Request node for those. Base URL setting: **Rocket.Chat URL**. Your workspace URL, for example https://chat.example.com. Requests fail until you set it.
+
+**Operations.** Post message (POST /api/v1/chat.postMessage), List channels (GET /api/v1/channels.list), List users (GET /api/v1/users.list).
+
+### Basecamp
+
+`app.basecamp` · Base URL: `https://3.basecampapi.com/{accountId}`
+
+**What it does.** List Basecamp projects and to-do lists, and create to-dos in a project.
+
+**Auth.** Auth: **Basecamp access token** (sent as Bearer token). Create a Launchpad OAuth app at launchpad.37signals.com/integrations, finish the OAuth flow, and paste the access token here.
+
+**Field notes.**
+
+- **Account ID** (`accountId`): The numeric account ID in your Basecamp URL, for example 1234567.
+- **Project ID** (`projectId`): The project (bucket) ID from List projects or the project URL.
+- **To-do list ID** (`todolistId`): Use List to-do lists to find the list ID.
+
+**Operations.** List projects (GET /projects.json), List to-do lists (GET /buckets/{projectId}/todolists.json), Create to-do (POST /buckets/{projectId}/todolists/{todolistId}/todos.json).
+
+### Wrike
+
+`app.wrike` · Base URL: `https://www.wrike.com/api/v4`
+
+**What it does.** List Wrike folders and tasks, and create a task inside a folder.
+
+**Auth.** Auth: **Wrike permanent access token** (sent as Bearer token). Create a permanent access token in Wrike → Apps & Integrations → API, or use an OAuth2 access token. Base URL setting: **API URL**. Use https://www.wrike.com/api/v4, https://app-eu.wrike.com/api/v4, or https://app-us2.wrike.com/api/v4 for your region.
+
+**Field notes.**
+
+- **Folder ID** (`folderId`): Use List folders, or the folder ID from the Wrike URL.
+
+**Operations.** List folders (GET /folders), List tasks (GET /tasks), Create task (POST /folders/{folderId}/tasks).
+
+### Smartsheet
+
+`app.smartsheet` · Base URL: `https://api.smartsheet.com/2.0`
+
+**What it does.** List Smartsheet sheets and rows, and add a row with cells to a sheet.
+
+**Auth.** Auth: **Smartsheet API token** (sent as Bearer token). Generate an API access token in Smartsheet → Personal Settings → API Access, then paste it here.
+
+**Field notes.**
+
+- **Sheet ID** (`sheetId`): The numeric sheet ID from List sheets or the sheet URL.
+- **Cells (JSON array)** (`cells`): A JSON array of cell objects with columnId and value. Find column IDs in the sheet response.
+
+**Operations.** List sheets (GET /sheets), List rows in a sheet (GET /sheets/{sheetId}), Add row (POST /sheets/{sheetId}/rows).
+
+### Coda
+
+`app.coda` · Base URL: `https://coda.io/apis/v1`
+
+**What it does.** List docs, tables, and rows in Coda and insert a new row into a table.
+
+**Auth.** Auth: **Coda API token** (sent as Bearer token). Create an API token in Coda under Account settings → API settings.
+
+**Field notes.**
+
+- **Cells (JSON array)** (`cells`): Each entry needs a column and a value, for example [{"column":"Name","value":"Ada"}].
+
+**Operations.** List docs (GET /docs), List tables (GET /docs/{docId}/tables), List rows (GET /docs/{docId}/tables/{tableId}/rows), Insert row (POST /docs/{docId}/tables/{tableId}/rows).
+
+### Todoist
+
+`app.todoist` · Base URL: `https://api.todoist.com/api/v1`
+
+**What it does.** List projects and tasks in Todoist, create a task, and close it when done.
+
+**Auth.** Auth: **Todoist API token** (sent as Bearer token). Find your personal API token in Todoist under Settings → Integrations → Developer.
+
+**Field notes.**
+
+- **Project ID (optional)** (`projectId`): Leave blank to list tasks from every project.
+
+**Operations.** List projects (GET /projects), List tasks (GET /tasks), Create task (POST /tasks), Close task (POST /tasks/{taskId}/close).
+
+### Miro
+
+`app.miro` · Base URL: `https://api.miro.com/v2`
+
+**What it does.** List boards, read a board, create a board, and add a sticky note in Miro.
+
+**Auth.** Auth: **Miro access token** (sent as Bearer token). Create an access token in Miro under Settings → Integrations → API tokens, or use an OAuth token.
+
+**Operations.** List boards (GET /boards), Get board (GET /boards/{boardId}), Create board (POST /boards), Create sticky note (POST /boards/{boardId}/sticky_notes).
+
+### Figma
+
+`app.figma` · Base URL: `https://api.figma.com/v1`
+
+**What it does.** Read Figma files, list comments on a file, and post a new comment.
+
+**Auth.** Auth: **Figma personal access token** in the `X-Figma-Token` header. Create a personal access token in Figma under Settings → Security → Personal access tokens. Grant file content and comment scopes.
+
+**Field notes.**
+
+- **File key** (`fileKey`): The key in the file link: figma.com/file/<fileKey>/name.
+
+**Operations.** Get file (GET /files/{fileKey}), List comments (GET /files/{fileKey}/comments), Post comment (POST /files/{fileKey}/comments).
+
+### Cal.com
+
+`app.cal-com` · Base URL: `https://api.cal.com/v2`
+
+**What it does.** List event types and bookings, create a booking, and cancel a booking in Cal.com.
+
+**Auth.** Auth: **Cal.com API key** (sent as Bearer token). Create an API key in Cal.com under Settings → Developer → API keys. Keys usually start with cal_.
+
+**Operations.** List event types (GET /event-types), List bookings (GET /bookings), Create booking (POST /bookings), Cancel booking (POST /bookings/{bookingId}/cancel).
+
+### Eventbrite
+
+`app.eventbrite` · Base URL: `https://eventbriteapi.com/v3`
+
+**What it does.** List events and attendees, read one event, and create a new Eventbrite event.
+
+**Auth.** Auth: **Eventbrite private token** (sent as Bearer token). Create a private token in Eventbrite under Account settings → Developer → API keys.
+
+**Operations.** List organization events (GET /organizations/{organizationId}/events/), Get event (GET /events/{eventId}/), List attendees (GET /events/{eventId}/attendees/), Create event (POST /organizations/{organizationId}/events/).
+
+### Habitica
+
+`app.habitica` · Base URL: `https://habitica.com/api/v3`
+
+**What it does.** Manage Habitica tasks and scores. Add a saved HTTP header connection with x-api-user, x-api-key, and x-client headers.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Operations.** Get user (GET /user), List tasks (GET /tasks/user), Create task (POST /tasks/user), Score task (POST /tasks/{taskId}/score/{direction}).
+
+### Toggl
+
+`app.toggl` · Base URL: `https://api.track.toggl.com/api/v9`
+
+**What it does.** List workspaces and time entries, start a time entry, and stop a running timer in Toggl.
+
+**Auth.** Auth: **API token** and **Password**. Use your Toggl API token as the username and the literal text api_token as the password. Find your token at track.toggl.com under Profile → API token.
+
+**Operations.** List workspaces (GET /me/workspaces), List time entries (GET /me/time_entries), Create time entry (POST /workspaces/{workspaceId}/time_entries), Stop time entry (PATCH /workspaces/{workspaceId}/time_entries/{timeEntryId}/stop).
+
+### SendGrid
+
+`app.sendgrid` · Base URL: `https://api.sendgrid.com`
+
+**What it does.** Send transactional email, list templates, and list sender identities with SendGrid.
+
+**Auth.** Auth: **SendGrid API key** (sent as Bearer token). Create an API key in SendGrid Settings > API Keys with Mail Send and Template Read access.
+
+**Operations.** Send email (POST /v3/mail/send), List templates (GET /v3/templates), List sender identities (GET /v3/senders).
+
+### Mailgun
+
+`app.mailgun` · Base URL: `https://api.mailgun.net/v3/your-domain`
+
+**What it does.** Send email and read delivery events through the Mailgun REST API.
+
+**Auth.** Auth: **Username** and **Mailgun API key**. The username is "api" and the password is your private Mailgun API key. Base URL setting: **Domain URL**. Use your sending domain, for example https://api.mailgun.net/v3/mg.example.com for the US region, or https://api.eu.mailgun.net/v3/mg.example.com for the EU region.
+
+**Operations.** Send email (POST /messages), List delivery events (GET /events).
+
+### Postmark
+
+`app.postmark` · Base URL: `https://api.postmarkapp.com`
+
+**What it does.** Send transactional email and read templates and outbound messages with Postmark.
+
+**Auth.** Auth: **Postmark server token** in the `X-Postmark-Server-Token` header. Copy the Server API token from a server in your Postmark account.
+
+**Operations.** Send email (POST /email), List templates (GET /templates), List outbound messages (GET /messages/outbound).
+
+### Resend
+
+`app.resend` · Base URL: `https://api.resend.com`
+
+**What it does.** Send email and list domains and sent emails with Resend.
+
+**Auth.** Auth: **Resend API key** (sent as Bearer token). Create an API key in Resend Dashboard > API Keys. Sending needs a verified domain or the onboarding sender.
+
+**Operations.** Send email (POST /emails), List domains (GET /domains), List sent emails (GET /emails).
+
+### Brevo
+
+`app.brevo` · Base URL: `https://api.brevo.com`
+
+**What it does.** Send transactional email and manage contacts with Brevo (formerly Sendinblue).
+
+**Auth.** Auth: **Brevo API key** in the `api-key` header. Create an API key in Brevo SMTP & API > API Keys.
+
+**Field notes.**
+
+- **Attributes (JSON)** (`attributes`): Optional contact attributes, for example {"FIRSTNAME":"Ada"}.
+
+**Operations.** Send email (POST /v3/smtp/email), List contacts (GET /v3/contacts), Create contact (POST /v3/contacts).
+
+### Mailchimp
+
+`app.mailchimp` · Base URL: `https://us1.api.mailchimp.com/3.0`
+
+**What it does.** List audiences and campaigns and add subscribers with Mailchimp.
+
+**Auth.** Auth: **Username** and **Mailchimp API key**. Mailchimp accepts any username, usually "anystring", with your API key as the password. Base URL setting: **API base URL**. Use your data center, for example https://us1.api.mailchimp.com/3.0. The data center is the part after the dash in your API key.
+
+**Field notes.**
+
+- **Audience ID** (`listId`): The list ID from List audiences or the audience URL in Mailchimp.
+
+**Operations.** List audiences (GET /lists), Add audience member (POST /lists/{listId}/members), List campaigns (GET /campaigns).
+
+### ConvertKit
+
+`app.convertkit` · Base URL: `https://api.convertkit.com/v3`
+
+**What it does.** List subscribers and forms and add subscribers with ConvertKit.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **ConvertKit API key** (`token`): Find your API key in ConvertKit Settings > Advanced. It is sent as the api_key query parameter.
+
+**Operations.** List subscribers (GET /subscribers), Add subscriber (POST /subscribers), List forms (GET /forms).
+
+### Klaviyo
+
+`app.klaviyo` · Base URL: `https://a.klaviyo.com`
+
+**What it does.** Read profiles and lists and create profiles with the Klaviyo API.
+
+**Auth.** Auth: **Authorization value** in the `Authorization` header. Type Klaviyo-API-Key, one space, then your private API key. Requests use API revision 2024-10-15.
+
+**Operations.** List profiles (GET /api/profiles), Create or update profile (POST /api/profiles), List lists (GET /api/lists).
+
+### Customer.io
+
+`app.customerio` · Base URL: `https://track.customer.io`
+
+**What it does.** Identify customers, track events, and read profiles in Customer.io.
+
+**Auth.** Auth: **Customer.io App API key** (sent as Bearer token). Create an App API key in Customer.io under Settings → Account Settings → API Credentials. Use the Track API region for your account.
+
+**Field notes.**
+
+- **Event data (JSON)** (`data`): Optional JSON object with event properties.
+
+**Operations.** Create or update customer (PUT /api/v1/customers/{customerId}), Track event (POST /api/v1/customers/{customerId}/events), Get customer (GET /api/v1/customers/{customerId}).
+
+### ActiveCampaign
+
+`app.activecampaign` · Base URL: `https://your-account.api-us1.com`
+
+**What it does.** Manage contacts and read tags in ActiveCampaign.
+
+**Auth.** Auth: **ActiveCampaign API token** in the `Api-Token` header. Find the API token in ActiveCampaign under Settings → Developer. Base URL setting: **Account API URL**. Find your API URL in ActiveCampaign under Settings → Developer. It looks like https://youraccount.api-us1.com.
+
+**Operations.** List contacts (GET /api/3/contacts), Create contact (POST /api/3/contacts), List tags (GET /api/3/tags).
+
+### Buttondown
+
+`app.buttondown` · Base URL: `https://api.buttondown.email/v1`
+
+**What it does.** Read subscribers, add subscribers, and send newsletters with Buttondown.
+
+**Auth.** Auth: **Buttondown authorization value** in the `Authorization` header. Find the key in Buttondown under Settings → Programming. Enter the whole header value, starting with 'Token ', for example Token abc123.
+
+**Field notes.**
+
+- **Status** (`status`): Subscriber status such as active, unsubscribed, or all. Leave blank for all.
+- **Tags (JSON array)** (`tags`): Optional array of tag strings, for example ["newsletter"].
+
+**Operations.** List subscribers (GET /subscribers), Add subscriber (POST /subscribers), Send email (POST /emails).
+
+### MailerLite
+
+`app.mailerlite` · Base URL: `https://connect.mailerlite.com/api`
+
+**What it does.** List subscribers, add subscribers, and read groups in MailerLite.
+
+**Auth.** Auth: **MailerLite API token** (sent as Bearer token). Create an API token in MailerLite under Integrations → API.
+
+**Field notes.**
+
+- **Status** (`status`): Subscriber status, for example active, unsubscribed, bounced, or junk.
+
+**Operations.** List subscribers (GET /subscribers), Add subscriber (POST /subscribers), List groups (GET /groups).
+
+### Mailjet
+
+`app.mailjet` · Base URL: `https://api.mailjet.com`
+
+**What it does.** Send transactional email and list contacts with Mailjet.
+
+**Auth.** Auth: **API key** and **API secret**. Find the API key and secret in Mailjet under Account → API Key Management.
+
+**Operations.** Send email (POST /v3.1/send), List contacts (GET /v3/REST/contact).
+
+### SparkPost
+
+`app.sparkpost` · Base URL: `https://api.sparkpost.com/api/v1`
+
+**What it does.** Send email and list templates through the SparkPost API.
+
+**Auth.** Auth: **SparkPost API key** in the `Authorization` header. Create an API key in SparkPost under Account → API Keys.
+
+**Operations.** List templates (GET /templates), Send email (POST /transmissions).
+
+### Elastic Email
+
+`app.elasticemail` · Base URL: `https://api.elasticemail.com/v4`
+
+**What it does.** Send email and list contacts with Elastic Email.
+
+**Auth.** Auth: **Elastic Email API key** in the `X-ElasticEmail-ApiKey` header. Create an API key in Elastic Email under Settings → API Settings.
+
+**Operations.** Send email (POST /emails), List contacts (GET /contacts).
+
+### Loops
+
+`app.loops` · Base URL: `https://app.loops.so/api/v1`
+
+**What it does.** Create and find contacts and list mailing lists with Loops.
+
+**Auth.** Auth: **Loops API key** (sent as Bearer token). Create an API key in Loops under Settings → API.
+
+**Operations.** Create contact (POST /contacts/create), Find contact (GET /contacts/find), List mailing lists (GET /lists).
+
+### Pipedrive
+
+`app.pipedrive` · Base URL: `https://{companyDomain}.pipedrive.com/api/v2`
+
+**What it does.** List and create deals, and list people in your Pipedrive CRM.
+
+**Auth.** Auth: **Pipedrive API token** in the `x-api-token` header. Find your API token in Pipedrive under Company settings → Personal preferences → API.
+
+**Field notes.**
+
+- **Company domain** (`companyDomain`): The part before .pipedrive.com in your Pipedrive address, for example acme.
+- **Max results** (`limit`): Use 1 to 500.
+
+**Operations.** List deals (GET /deals), Create deal (POST /deals), List people (GET /persons).
+
+### Zoho CRM
+
+`app.zoho-crm` · Base URL: `https://www.zohoapis.com/crm/v2`
+
+**What it does.** List and create leads and contacts in Zoho CRM.
+
+**Auth.** Auth: **Zoho authorization value** in the `Authorization` header. Paste the full Authorization header value from your Zoho OAuth flow, for example Zoho-oauthtoken 1000.abc. Access tokens expire after about an hour. For accounts in the EU, India, or China, change the base URL in a saved HTTP connection or use an expression.
+
+**Field notes.**
+
+- **Max results** (`perPage`): Use 1 to 200.
+
+**Operations.** List leads (GET /Leads), Create lead (POST /Leads), List contacts (GET /Contacts), Create contact (POST /Contacts).
+
+### Salesflare
+
+`app.salesflare` · Base URL: `https://api.salesflare.com`
+
+**What it does.** List and create contacts, accounts, and opportunities in Salesflare.
+
+**Auth.** Auth: **Salesflare API key** (sent as Bearer token). Create an API key in Salesflare under Settings → API keys. Send it as a Bearer token.
+
+**Operations.** List contacts (GET /contacts), Create contact (POST /contacts), List opportunities (GET /opportunities), List accounts (GET /accounts).
+
+### Attio
+
+`app.attio` · Base URL: `https://api.attio.com/v2`
+
+**What it does.** Query and create records for people, companies, or custom objects in Attio.
+
+**Auth.** Auth: **Attio API key** (sent as Bearer token). Generate a workspace access token in Attio under Developers → New access token.
+
+**Field notes.**
+
+- **Object slug** (`object`): people, companies, deals, or a custom object slug.
+- **Values (JSON)** (`values`): Attribute values for the new record, as a JSON object.
+
+**Operations.** Query records (POST /objects/{object}/records/query), Create record (POST /objects/{object}/records), List people (POST /objects/people/records/query), List companies (POST /objects/companies/records/query).
+
+### Copper
+
+`app.copper` · Base URL: `https://api.copper.com/developer_api/v1`
+
+**What it does.** Search and create people and companies in Copper CRM.
+
+**Auth.** Auth: **Copper API key** in the `X-PW-AccessToken` header. Generate an API key in Copper under System settings → API Keys. Copper also requires X-PW-UserEmail (the token owner email). To send it, add a saved HTTP connection with an X-PW-UserEmail header, or test the token with email optional.
+
+**Operations.** Search people (POST /people/search), Create person (POST /people), Search companies (POST /companies/search), Create company (POST /companies).
+
+### Freshsales
+
+`app.freshsales` · Base URL: `https://your-domain.myfreshworks.com/crm/sales/api`
+
+**What it does.** Read and create contacts in Freshsales (Freshworks CRM).
+
+**Auth.** Auth: **Freshsales authorization value** in the `Authorization` header. Paste the full Authorization header value: Token token=<your API key>. Find the key under Profile Settings → API Settings. Older accounts may use the classic freshsales.io base URL. Base URL setting: **Bundle URL**. Your Freshsales API base URL, for example https://acme.myfreshworks.com/crm/sales/api (classic: https://acme.freshsales.io/api).
+
+**Field notes.**
+
+- **View ID** (`viewId`): Freshsales lists contacts by saved view. Find view IDs with List contact views or in the CRM URL.
+
+**Operations.** List contacts in view (GET /contacts/view/{viewId}), List contact views (GET /contacts/filters), Get contact (GET /contacts/{contactId}), Create contact (POST /contacts).
+
+### Teamleader
+
+`app.teamleader` · Base URL: `https://api.focus.teamleader.eu`
+
+**What it does.** List contacts, companies, and deals in Teamleader Focus.
+
+**Auth.** Auth: **Teamleader access token** (sent as Bearer token). Create an OAuth 2.0 token in the Teamleader Focus developer portal with contacts, companies, and deals scopes. Tokens expire after about an hour.
+
+**Operations.** List contacts (POST /contacts.list), List companies (POST /companies.list), List deals (POST /deals.list).
+
+### Capsule CRM
+
+`app.capsule` · Base URL: `https://api.capsulecrm.com/api/v2`
+
+**What it does.** List, search, and create parties and opportunities in Capsule CRM.
+
+**Auth.** Auth: **Capsule API token** (sent as Bearer token). Create a personal API token in Capsule under My Preferences → API Authentication Tokens, or use an OAuth 2.0 access token.
+
+**Field notes.**
+
+- **Max results** (`perPage`): Use 1 to 100.
+- **Organisation name** (`name`): Used when the party type is organisation.
+- **First name** (`firstName`): Used when the party type is person.
+- **Last name** (`lastName`): Used when the party type is person.
+
+**Operations.** List parties (GET /parties), Search parties (GET /parties/search), Create party (POST /parties), List opportunities (GET /opportunities).
+
+### Intercom
+
+`app.intercom` · Base URL: `https://api.intercom.io`
+
+**What it does.** List and create contacts, list conversations, and reply to customers in Intercom.
+
+**Auth.** Auth: **Intercom access token** (sent as Bearer token). Create a private app or OAuth access token in the Intercom Developer Hub with contacts and conversations scopes.
+
+**Field notes.**
+
+- **Admin ID** (`adminId`): Teammate ID that authors the reply.
+
+**Operations.** List contacts (GET /contacts), Create contact (POST /contacts), List conversations (GET /conversations), Reply to conversation (POST /conversations/{conversationId}/reply).
+
+### Help Scout
+
+`app.help-scout` · Base URL: `https://api.helpscout.net`
+
+**What it does.** Read and create conversations and list customers in Help Scout inboxes.
+
+**Auth.** Auth: **Help Scout OAuth token** (sent as Bearer token). Create an OAuth 2 app under Your Profile → My apps in Help Scout and exchange its client ID and secret for a bearer token valid for two days.
+
+**Field notes.**
+
+- **Mailbox ID** (`mailboxId`): Numeric ID of the Help Scout inbox.
+
+**Operations.** List conversations (GET /v3/conversations), Create conversation (POST /v2/conversations), List customers (GET /v2/customers).
+
+### Freshdesk
+
+`app.freshdesk` · Base URL: `https://your-domain.freshdesk.com`
+
+**What it does.** List and create support tickets and list contacts in Freshdesk.
+
+**Auth.** Auth: **API key** and **Dummy password**. Use your personal Freshdesk API key as the username and any non-empty value such as X as the password. Base URL setting: **Freshdesk URL**. Your Freshdesk portal URL, for example https://acme.freshdesk.com. Use the address shown in your browser when you are signed in.
+
+**Field notes.**
+
+- **Priority** (`priority`): 1 Low, 2 Medium, 3 High, 4 Urgent.
+- **Status** (`status`): 2 Open, 3 Pending, 4 Resolved, 5 Closed.
+
+**Operations.** List tickets (GET /api/v2/tickets), Create ticket (POST /api/v2/tickets), List contacts (GET /api/v2/contacts).
+
+### Gorgias
+
+`app.gorgias` · Base URL: `https://yourdomain.gorgias.com`
+
+**What it does.** List and create support tickets and list customers in Gorgias.
+
+**Auth.** Auth: **Account email** and **API key**. Use the email address on your Gorgias account and an API key from Settings → REST API. Base URL setting: **Gorgias URL**. Your Gorgias helpdesk URL, for example https://acme.gorgias.com. You can copy the base API URL from Settings → REST API.
+
+**Operations.** List tickets (GET /api/tickets), Create ticket (POST /api/tickets), List customers (GET /api/customers).
+
+### Crisp
+
+`app.crisp` · Base URL: `https://api.crisp.chat/v1`
+
+**What it does.** List Crisp website conversations and send messages in a conversation.
+
+**Auth.** Auth: **Token identifier** and **Token key**. Use a Website Token identifier and key from Crisp Settings → Workspace → Advanced configuration → REST API tokens.
+
+**Field notes.**
+
+- **Website ID** (`websiteId`): Find the website ID in the Crisp workspace settings for the website you want to reach.
+- **Per page** (`perPage`): Use a value from 20 to 50.
+- **Session ID** (`sessionId`): The conversation session identifier from List conversations.
+
+**Operations.** List conversations (GET /website/{websiteId}/conversations/{page}), Send message (POST /website/{websiteId}/conversation/{sessionId}/message).
+
+### Zoho Desk
+
+`app.zoho-desk` · Base URL: `https://desk.zoho.com/api/v1`
+
+**What it does.** List and create support tickets and list contacts in Zoho Desk.
+
+**Auth.** Auth: **Zoho Desk OAuth token** (sent as Bearer token). Create an OAuth app or Self Client in the Zoho API Console with Desk.tickets.READ, Desk.tickets.CREATE, Desk.contacts.READ, and Desk.basic.READ scopes. Base URL setting: **API base URL**. Use your Zoho Desk data-centre URL when your account is outside the US, for example https://desk.zoho.eu/api/v1.
+
+**Field notes.**
+
+- **Organization ID** (`orgId`): Find your orgId in Zoho Desk Setup → Developer Space → API. The node sends it as the orgId query parameter; if your account requires the orgId header, add it in a saved connection.
+
+**Operations.** List tickets (GET /tickets), Create ticket (POST /tickets), List contacts (GET /contacts).
+
+### Front
+
+`app.front` · Base URL: `https://api2.frontapp.com`
+
+**What it does.** List Front conversations and contacts and send messages from a Front channel.
+
+**Auth.** Auth: **Front API token** (sent as Bearer token). Create an API token in Front under Settings → Developers → API tokens, or use an OAuth access token.
+
+**Field notes.**
+
+- **Channel ID** (`channelId`): Sending channel ID or channel address alias.
+- **Author ID** (`authorId`): Optional teammate ID to send on behalf of.
+
+**Operations.** List conversations (GET /conversations), List contacts (GET /contacts), Send message (POST /channels/{channelId}/messages).
+
+### Chatwoot
+
+`app.chatwoot` · Base URL: `https://app.chatwoot.com`
+
+**What it does.** List conversations and contacts, and send messages in Chatwoot inboxes.
+
+**Auth.** Auth: **API access token** in the `api_access_token` header. Find your API access token in Chatwoot under Profile Settings. Base URL setting: **Chatwoot URL**. Use https://app.chatwoot.com for the cloud service, or your own Chatwoot server URL for a self-hosted install.
+
+**Field notes.**
+
+- **Account ID** (`accountId`): Numeric account ID from your Chatwoot URL or account settings.
+- **Private note** (`private`): Turn on to save an internal note instead of replying to the customer.
+
+**Operations.** List conversations (GET /api/v1/accounts/{accountId}/conversations), Send message (POST /api/v1/accounts/{accountId}/conversations/{conversationId}/messages), List contacts (GET /api/v1/accounts/{accountId}/contacts).
+
+### PayPal
+
+`app.paypal` · Base URL: `https://api-m.paypal.com`
+
+**What it does.** List transactions, create orders, and capture approved payments with PayPal.
+
+**Auth.** Auth: **PayPal access token** (sent as Bearer token). Get an OAuth 2.0 access token from your PayPal app (client credentials grant) and paste it here. Use a sandbox token with the sandbox base URL while testing.
+
+**Field notes.**
+
+- **Start date (ISO 8601)** (`startDate`): Must include seconds and a timezone. The range can be at most 31 days.
+- **Amount** (`amount`): Decimal string, for example 10.00.
+
+**Operations.** List transactions (GET /v1/reporting/transactions), Create order (POST /v2/checkout/orders), Capture order (POST /v2/checkout/orders/{orderId}/capture).
+
+### Square
+
+`app.square` · Base URL: `https://connect.squareup.com`
+
+**What it does.** List and create payments and list customers through the Square API.
+
+**Auth.** Auth: **Square access token** (sent as Bearer token). Create an access token in the Square Developer dashboard for your application. Use a sandbox token with https://connect.squareupsandbox.com to test.
+
+**Field notes.**
+
+- **Location ID** (`locationId`): Leave blank to use the default location.
+- **Idempotency key** (`idempotencyKey`): Unique per payment. Reusing the same key retries safely.
+- **Payment source ID** (`sourceId`): A card nonce from the Web Payments SDK, a card on file, or CASH / EXTERNAL for offline payments.
+- **Amount (smallest currency unit)** (`amount`): For example 1000 = $10.00 in USD.
+
+**Operations.** List payments (GET /v2/payments), Create payment (POST /v2/payments), List customers (GET /v2/customers).
+
+### WooCommerce
+
+`app.woocommerce` · Base URL: `https://your-store.example.com`
+
+**What it does.** Read orders and create products in a WooCommerce store through the REST API.
+
+**Auth.** Auth: **Consumer key** and **Consumer secret**. Create a read/write API key in WooCommerce: Settings → Advanced → REST API. The store must use HTTPS. Base URL setting: **Store URL**. Your WordPress site address, for example https://shop.example.com (no trailing slash). Leave blank to use the placeholder; requests fail until it is set.
+
+**Operations.** List orders (GET /wp-json/wc/v3/orders), Get order (GET /wp-json/wc/v3/orders/{orderId}), Create product (POST /wp-json/wc/v3/products).
+
+### BigCommerce
+
+`app.bigcommerce` · Base URL: `https://api.bigcommerce.com/stores/{storeHash}/v3`
+
+**What it does.** List orders and products, and create products in a BigCommerce store.
+
+**Auth.** Auth: **BigCommerce API token** in the `X-Auth-Token` header. Create an API account in BigCommerce: Settings → Advanced settings → API accounts, then copy the OAuth access token.
+
+**Field notes.**
+
+- **Store hash** (`storeHash`): The short code in your store API path, for example abc123 in https://api.bigcommerce.com/stores/abc123/v3.
+
+**Operations.** List orders (GET /orders), List products (GET /catalog/products), Create product (POST /catalog/products).
+
+### Paddle
+
+`app.paddle` · Base URL: `https://api.paddle.com`
+
+**What it does.** List transactions, customers, and subscriptions with the Paddle billing API.
+
+**Auth.** Auth: **Paddle API key** (sent as Bearer token). Create an API key in Paddle: Developer tools → Authentication → API keys. Use a sandbox key with https://sandbox-api.paddle.com to test.
+
+**Operations.** List transactions (GET /transactions), List customers (GET /customers), List subscriptions (GET /subscriptions).
+
+### Lemon Squeezy
+
+`app.lemon-squeezy` · Base URL: `https://api.lemonsqueezy.com/v1`
+
+**What it does.** List orders and subscriptions, and read one subscription, in Lemon Squeezy.
+
+**Auth.** Auth: **Lemon Squeezy API key** (sent as Bearer token). Create an API key in Lemon Squeezy: Settings → API, then paste it here.
+
+**Operations.** List orders (GET /orders), List subscriptions (GET /subscriptions), Get subscription (GET /subscriptions/{subscriptionId}).
+
+### Gumroad
+
+`app.gumroad` · Base URL: `https://api.gumroad.com/v2`
+
+**What it does.** List sales and products, and read one sale, through the Gumroad API.
+
+**Auth.** Auth: **Gumroad access token** (sent as Bearer token). Create a token in Gumroad: Settings → Advanced → Applications → Create application, then use the access token.
+
+**Field notes.**
+
+- **After date (YYYY-MM-DD)** (`after`): Only return sales after this date. Leave blank for no limit.
+- **Before date (YYYY-MM-DD)** (`before`): Only return sales before this date. Leave blank for no limit.
+
+**Operations.** List sales (GET /sales), Get sale (GET /sales/{saleId}), List products (GET /products).
+
+### Razorpay
+
+`app.razorpay` · Base URL: `https://api.razorpay.com/v1`
+
+**What it does.** List payments and orders, and create payment links, through the Razorpay API.
+
+**Auth.** Auth: **Key ID** and **Key secret**. Create API keys in the Razorpay dashboard: Account & Settings → API keys. Use test keys while you build.
+
+**Field notes.**
+
+- **Amount (paise)** (`amount`): For example 50000 = ₹500.00.
+
+**Operations.** List payments (GET /payments), List orders (GET /orders), Create payment link (POST /payment_links).
+
+### Mollie
+
+`app.mollie` · Base URL: `https://api.mollie.com/v2`
+
+**What it does.** Create and list payments and customers with the Mollie payments API.
+
+**Auth.** Auth: **Mollie API key** (sent as Bearer token). Create an API key in the Mollie dashboard. Test keys start with test_; live keys start with live_.
+
+**Field notes.**
+
+- **Max payments** (`limit`): Use 1 to 250.
+- **Currency** (`currency`): Three-letter ISO code, for example EUR or USD.
+- **Amount** (`value`): Amount as a string with two decimals, for example 10.00.
+- **Redirect URL** (`redirectUrl`): Optional. The customer returns to this page after paying.
+- **Metadata (JSON)** (`metadata`): Optional JSON object stored on the payment.
+
+**Operations.** List payments (GET /payments), Create payment (POST /payments), List customers (GET /customers), Create customer (POST /customers).
+
+### CoinGecko
+
+`app.coingecko` · Base URL: `https://api.coingecko.com/api/v3`
+
+**What it does.** Read crypto prices and market data from CoinGecko. No API key needed.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Coin IDs** (`ids`): Comma-separated CoinGecko coin IDs.
+- **Currencies** (`vsCurrencies`): Comma-separated currency codes, for example usd,eur.
+- **Coins per page** (`perPage`): Use 1 to 250.
+
+**Operations.** Simple price (GET /simple/price), List coin markets (GET /coins/markets), Get coin by ID (GET /coins/{id}).
+
+### CoinMarketCap
+
+`app.coinmarketcap` · Base URL: `https://pro-api.coinmarketcap.com/v1`
+
+**What it does.** Get crypto quotes and market listings from the CoinMarketCap API.
+
+**Auth.** Auth: **CoinMarketCap API key** in the `X-CMC_PRO_API_KEY` header. Create an API key in your CoinMarketCap developer portal.
+
+**Field notes.**
+
+- **Symbol** (`symbol`): One or more comma-separated symbols, for example BTC,ETH.
+- **Max coins** (`limit`): Use 1 to 5000.
+
+**Operations.** Latest quotes (GET /cryptocurrency/quotes/latest), Latest listings (GET /cryptocurrency/listings/latest).
+
+### Binance Market Data
+
+`app.binance` · Base URL: `https://api.binance.com`
+
+**What it does.** Read public Binance prices, tickers, and candles. No API key needed.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Symbol** (`symbol`): Trading pair, for example BTCUSDT or ETHUSDT.
+- **Candles** (`limit`): Use 1 to 1000.
+
+**Operations.** Ticker price (GET /api/v3/ticker/price), 24 hour ticker (GET /api/v3/ticker/24hr), Candles (klines) (GET /api/v3/klines).
+
+### Alpha Vantage
+
+`app.alpha-vantage` · Base URL: `https://www.alphavantage.co`
+
+**What it does.** Read stock quotes, daily series, and company facts from Alpha Vantage.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Alpha Vantage API key** (`token`): Get a free API key at alphavantage.co. Use demo to test with IBM data.
+- **Output size** (`outputSize`): compact returns the latest 100 points; full returns up to 20 years.
+
+**Operations.** Global quote (GET /query), Daily time series (GET /query), Company overview (GET /query).
+
+### Finnhub
+
+`app.finnhub` · Base URL: `https://finnhub.io/api/v1`
+
+**What it does.** Get stock quotes, company profiles, and symbol search from Finnhub.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Finnhub API key** (`token`): Create a free API key in the Finnhub dashboard.
+
+**Operations.** Stock quote (GET /quote), Company profile (GET /stock/profile2), Search symbols (GET /search).
+
+### Frankfurter Rates
+
+`app.frankfurter` · Base URL: `https://api.frankfurter.app`
+
+**What it does.** Convert currencies and read exchange rates from Frankfurter. No API key needed.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **From currency** (`from`): Three-letter currency code. Leave blank for EUR.
+- **To currencies** (`to`): Comma-separated codes, for example GBP,JPY.
+
+**Operations.** Latest rates (GET /latest), Convert amount (GET /latest), List currencies (GET /currencies).
+
+### Coinbase Rates
+
+`app.coinbase` · Base URL: `https://api.coinbase.com/v2`
+
+**What it does.** Read Coinbase exchange rates, currencies, and spot prices. No API key needed.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Pair** (`pair`): For example BTC-USD or ETH-USD.
+
+**Operations.** Exchange rates (GET /exchange-rates), List currencies (GET /currencies), Spot price (GET /prices/{pair}/spot).
+
+### Sentry
+
+`app.sentry` · Base URL: `https://sentry.io`
+
+**What it does.** Read Sentry issues, projects, and error events for your apps.
+
+**Auth.** Auth: **Sentry auth token** (sent as Bearer token). Create an auth token in Sentry under Settings → Auth Tokens. Use an organization or project token with issue and project read access. Base URL setting: **Sentry URL**. Leave blank for https://sentry.io. For self-hosted Sentry, enter your base URL such as https://sentry.example.com.
+
+**Field notes.**
+
+- **Organization slug** (`orgSlug`): The organization slug from your Sentry URL, for example acme in sentry.io/organizations/acme/.
+- **Project slug** (`projectSlug`): The project slug from your Sentry project settings.
+- **Search query** (`query`): Sentry search syntax, for example is:unresolved or level:error.
+- **Issue ID** (`issueId`): Numeric issue ID from List issues.
+
+**Operations.** List issues (GET /api/0/projects/{orgSlug}/{projectSlug}/issues/), List projects (GET /api/0/organizations/{orgSlug}/projects/), List issue events (GET /api/0/issues/{issueId}/events/).
+
+### PagerDuty
+
+`app.pagerduty` · Base URL: `https://api.pagerduty.com`
+
+**What it does.** List and create PagerDuty incidents and read your services.
+
+**Auth.** Auth: **PagerDuty API key** in the `Authorization` header. Create an API key in PagerDuty under Integrations → API Access Keys. Enter it here as 'Token token=<key>' so the Authorization header is valid.
+
+**Field notes.**
+
+- **Limit** (`limit`): Use 1 to 100.
+- **Service ID** (`serviceId`): Service ID from List services.
+
+**Operations.** List incidents (GET /incidents), Create incident (POST /incidents), List services (GET /services).
+
+### Opsgenie
+
+`app.opsgenie` · Base URL: `https://api.opsgenie.com/v2`
+
+**What it does.** List and create Opsgenie alerts and read one alert by ID.
+
+**Auth.** Auth: **Opsgenie API key** in the `Authorization` header. Create an API integration key in Opsgenie. Enter it here as 'GenieKey <key>' so the Authorization header is valid. Base URL setting: **Opsgenie URL**. Leave blank for the US API (https://api.opsgenie.com/v2). For EU accounts enter https://api.eu.opsgenie.com/v2.
+
+**Field notes.**
+
+- **Limit** (`limit`): Use 1 to 100.
+- **Search query** (`query`): Optional Opsgenie query, for example status:open.
+- **Message** (`message`): Short alert summary, up to 130 characters.
+- **Alias** (`alias`): Optional alias used to deduplicate alerts.
+
+**Operations.** List alerts (GET /alerts), Create alert (POST /alerts), Get alert (GET /alerts/{identifier}).
+
+### Vercel
+
+`app.vercel` · Base URL: `https://api.vercel.com`
+
+**What it does.** List Vercel deployments and projects, and read one deployment.
+
+**Auth.** Auth: **Vercel access token** (sent as Bearer token). Create an access token in Vercel under Account Settings → Tokens.
+
+**Field notes.**
+
+- **Limit** (`limit`): Use 1 to 100.
+- **Deployment ID** (`deploymentId`): The id or url from List deployments.
+
+**Operations.** List deployments (GET /v6/deployments), List projects (GET /v9/projects), Get deployment (GET /v13/deployments/{deploymentId}).
+
+### Netlify
+
+`app.netlify` · Base URL: `https://api.netlify.com/api/v1`
+
+**What it does.** List Netlify sites and deploys and start a new site build.
+
+**Auth.** Auth: **Netlify personal access token** (sent as Bearer token). Create a personal access token in Netlify under User settings → Applications → Personal access tokens.
+
+**Field notes.**
+
+- **Site ID** (`siteId`): Site ID or API ID from List sites.
+
+**Operations.** List sites (GET /sites), List site deploys (GET /sites/{siteId}/deploys), Start a build (POST /sites/{siteId}/builds).
+
+### Cloudflare
+
+`app.cloudflare` · Base URL: `https://api.cloudflare.com/client/v4`
+
+**What it does.** List Cloudflare zones and DNS records and purge cached files.
+
+**Auth.** Auth: **Cloudflare API token** (sent as Bearer token). Create an API token in Cloudflare under My Profile → API Tokens with Zone Read and Cache Purge permissions.
+
+**Field notes.**
+
+- **Zone name** (`name`): Optional domain filter, for example example.com.
+- **Results per page** (`perPage`): Use 5 to 50.
+- **Zone ID** (`zoneId`): Zone ID from List zones.
+- **Record name** (`recordName`): Optional full record name, for example www.example.com.
+- **Purge everything** (`purgeEverything`): Purges the whole zone cache when true.
+
+**Operations.** List zones (GET /zones), List DNS records (GET /zones/{zoneId}/dns_records), Purge cache (POST /zones/{zoneId}/purge_cache).
+
+### Render
+
+`app.render` · Base URL: `https://api.render.com/v1`
+
+**What it does.** List Render services and deploys and trigger a new deploy.
+
+**Auth.** Auth: **Render API key** (sent as Bearer token). Create an API key in the Render Dashboard under Account Settings → API Keys.
+
+**Field notes.**
+
+- **Limit** (`limit`): Use 1 to 100.
+- **Service ID** (`serviceId`): The service ID from List services, for example srv-….
+
+**Operations.** List services (GET /services), List service deploys (GET /services/{serviceId}/deploys), Trigger deploy (POST /services/{serviceId}/deploys).
+
+### DigitalOcean
+
+`app.digitalocean` · Base URL: `https://api.digitalocean.com/v2`
+
+**What it does.** List DigitalOcean droplets, App Platform apps, and domains.
+
+**Auth.** Auth: **DigitalOcean API token** (sent as Bearer token). Create a personal access token in DigitalOcean under API → Tokens.
+
+**Field notes.**
+
+- **Results per page** (`perPage`): Use 1 to 200.
+- **Tag name** (`tag`): Optional tag filter.
+
+**Operations.** List droplets (GET /droplets), List apps (GET /apps), List domains (GET /domains).
+
+### Bitbucket
+
+`app.bitbucket` · Base URL: `https://api.bitbucket.org/2.0`
+
+**What it does.** List repositories, pull requests, and issues in a Bitbucket workspace.
+
+**Auth.** Auth: **Bitbucket username** and **App password**. Create an app password in Bitbucket personal settings with repository and issue read access.
+
+**Field notes.**
+
+- **Workspace** (`workspace`): Workspace slug or ID, for example acme.
+- **Filter query** (`query`): Bitbucket query language, for example state="new".
+
+**Operations.** List repositories (GET /repositories/{workspace}), List pull requests (GET /repositories/{workspace}/{repoSlug}/pullrequests), List issues (GET /repositories/{workspace}/{repoSlug}/issues).
+
+### Docker Hub
+
+`app.dockerhub` · Base URL: `https://hub.docker.com/v2`
+
+**What it does.** List repositories and tags, and read repository details from Docker Hub.
+
+**Auth.** Auth: **Docker Hub access token** (sent as Bearer token). Create a personal access token in Docker Hub account settings. Public repositories work with a token or a saved connection.
+
+**Field notes.**
+
+- **Namespace** (`namespace`): Docker Hub username or organization name.
+
+**Operations.** List repositories (GET /namespaces/{namespace}/repositories), Get repository (GET /namespaces/{namespace}/repositories/{repository}), List tags (GET /namespaces/{namespace}/repositories/{repository}/tags).
+
+### npm Registry
+
+`app.npm` · Base URL: `https://registry.npmjs.org`
+
+**What it does.** Search public npm packages and read package metadata and version details.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Package name** (`packageName`): Use the full name, for example react or @types/node. Slashes are URL-encoded automatically.
+- **Version or tag** (`version`): A version number such as 19.0.0 or a dist-tag such as latest.
+
+**Operations.** Search packages (GET /-/v1/search), Get package (GET /{packageName}), Get package version (GET /{packageName}/{version}).
+
+### CircleCI
+
+`app.circleci` · Base URL: `https://circleci.com/api/v2`
+
+**What it does.** List project pipelines, read pipeline workflows, and trigger new CircleCI builds.
+
+**Auth.** Auth: **CircleCI API token** in the `Circle-Token` header. Create a personal API token in CircleCI user settings. Project tokens are not supported by API v2.
+
+**Field notes.**
+
+- **Project slug** (`projectSlug`): VCS, organization, and repository, for example gh/acme/web. GitHub App projects use circleci as the VCS and project IDs.
+
+**Operations.** List project pipelines (GET /project/{projectSlug}/pipeline), List pipeline workflows (GET /pipeline/{pipelineId}/workflow), Get workflow (GET /workflow/{workflowId}), Trigger pipeline (POST /project/{projectSlug}/pipeline).
+
+### Buildkite
+
+`app.buildkite` · Base URL: `https://api.buildkite.com/v2`
+
+**What it does.** List Buildkite pipelines and builds, and create a new build for a pipeline.
+
+**Auth.** Auth: **Buildkite API token** (sent as Bearer token). Create an API access token in Buildkite personal settings with read and build permissions.
+
+**Field notes.**
+
+- **Commit** (`commit`): Commit SHA or ref to build.
+
+**Operations.** List pipelines (GET /organizations/{orgSlug}/pipelines), List builds (GET /organizations/{orgSlug}/pipelines/{pipelineSlug}/builds), Create build (POST /organizations/{orgSlug}/pipelines/{pipelineSlug}/builds).
+
+### Grafana
+
+`app.grafana` · Base URL: `https://your-domain.grafana.net`
+
+**What it does.** Search dashboards, read dashboard details, and list data sources in Grafana.
+
+**Auth.** Auth: **Grafana service account token** (sent as Bearer token). Create a service account token in Grafana administration with dashboard and data source read access. Base URL setting: **Grafana URL**. Your Grafana base URL, for example https://acme.grafana.net or https://grafana.example.com.
+
+**Operations.** List dashboards (GET /api/search), Get dashboard (GET /api/dashboards/uid/{dashboardUid}), List data sources (GET /api/datasources).
+
+### Datadog
+
+`app.datadog` · Base URL: `https://api.datadoghq.com`
+
+**What it does.** List Datadog monitors, query events, and list hosts with the Datadog API.
+
+**Auth.** Auth: **Datadog API key** in the `DD-API-KEY` header. Datadog also needs an application key. Add DD-APPLICATION-KEY as a header in a saved HTTP connection and pick that connection here. Base URL setting: **Datadog API URL**. Use https://api.datadoghq.eu for the EU region.
+
+**Field notes.**
+
+- **Group states** (`groupStates`): Comma-separated states.
+- **Start time** (`start`): Unix seconds or ISO time. Datadog requires start and end.
+- **Filter** (`filter`): Optional text to filter host names.
+
+**Operations.** List monitors (GET /api/v1/monitor), List events (GET /api/v1/events), List hosts (GET /api/v1/hosts).
+
+### SonarCloud
+
+`app.sonarcloud` · Base URL: `https://sonarcloud.io/api`
+
+**What it does.** Search SonarCloud projects, read code measures and issues, and check the quality gate.
+
+**Auth.** Auth: **SonarCloud token** (sent as Bearer token). Generate a personal access token in SonarCloud account security settings.
+
+**Field notes.**
+
+- **Metric keys** (`metricKeys`): Comma-separated metric keys.
+
+**Operations.** Search projects and components (GET /components/search), Get component measures (GET /measures/component), Search issues (GET /issues/search), Get quality gate status (GET /qualitygates/project_status).
+
+### Supabase
+
+`app.supabase` · Base URL: `https://your-project.supabase.co`
+
+**What it does.** Read, add, and delete rows in Supabase tables through the REST API.
+
+**Auth.** Auth: **Supabase anon or service role key** in the `apikey` header. Find the anon or service_role key under Project Settings → API. The key is sent in the apikey header. For user-scoped access, also add an Authorization: Bearer header through a saved HTTP connection. Base URL setting: **Project URL**. Your Supabase project URL, for example https://acme.supabase.co. Find it under Project Settings → Data API. The request adds /rest/v1 after this address.
+
+**Field notes.**
+
+- **Table** (`table`): Table or view name in the public schema.
+- **Columns** (`select`): Comma-separated columns, for example id,name,email. Use * for all columns.
+- **Order by** (`order`): PostgREST order syntax, for example created_at.desc.
+- **Row limit** (`limit`): Maximum rows to return. Use 1 to 1000.
+- **Rows (JSON)** (`rows`): A JSON array of rows to add.
+- **Row filter** (`id`): PostgREST filter for the id column. For example eq.42 finds the row with id 42. Use the filter format from the Supabase docs.
+
+**Operations.** Select rows (GET /rest/v1/{table}), Insert rows (POST /rest/v1/{table}), Delete rows (DELETE /rest/v1/{table}).
+
+### Firebase Firestore
+
+`app.firestore` · Base URL: `https://firestore.googleapis.com/v1`
+
+**What it does.** List, read, or query documents in a Google Cloud Firestore database.
+
+**Auth.** Auth: **Google OAuth access token** (sent as Bearer token). Create an access token for a service account or OAuth flow with the Firebase/Firestore scope https://www.googleapis.com/auth/datastore. Tokens expire after about one hour.
+
+**Field notes.**
+
+- **Google Cloud project ID** (`projectId`): The project ID that owns the Firestore database. Leave the database ID as (default) unless you use a named database.
+- **Collection** (`collection`): Top-level collection name.
+- **Page size** (`pageSize`): Maximum documents to return per page (1 to 300).
+- **Document ID** (`documentId`): The document ID inside the collection.
+- **Max results** (`limit`): Maximum documents to return.
+
+**Operations.** List documents (GET /projects/{projectId}/databases/(default)/documents/{collection}), Get document (GET /projects/{projectId}/databases/(default)/documents/{collection}/{documentId}), Run structured query (POST /projects/{projectId}/databases/(default)/documents:runQuery).
+
+### Upstash Redis
+
+`app.upstash-redis` · Base URL: `https://your-db.upstash.io`
+
+**What it does.** Get, set, delete, and pipeline keys in an Upstash Redis database over REST.
+
+**Auth.** Auth: **Upstash REST token** (sent as Bearer token). Copy the REST token from the database details page in the Upstash console. Base URL setting: **Database REST URL**. The REST URL from the Upstash console, for example https://us1-merry-cat-12345.upstash.io. Do not include a trailing slash.
+
+**Field notes.**
+
+- **Value** (`value`): A plain text value. Values are URL-encoded.
+- **Commands (JSON)** (`commands`): A JSON array of Redis commands. Each command is an array with the command name first.
+
+**Operations.** Get value (GET /get/{key}), Set value (POST /set/{key}/{value}), Delete key (POST /del/{key}), Run commands (pipeline) (POST /pipeline).
+
+### Pinecone
+
+`app.pinecone` · Base URL: `https://your-index.svc.region.pinecone.io`
+
+**What it does.** Query, upsert, and fetch vectors in a Pinecone vector index.
+
+**Auth.** Auth: **Pinecone API key** in the `Api-Key` header. Create an API key under API Keys in the Pinecone console. Base URL setting: **Index host URL**. The index host from the Pinecone console, for example https://acme-index-abc123.svc.us-east1-gcp.pinecone.io. Use the index host, not the control plane API.
+
+**Field notes.**
+
+- **Query vector (JSON)** (`vector`): A JSON array of numbers for the query embedding.
+- **Top matches** (`topK`): How many nearest matches to return.
+- **Namespace** (`namespace`): Optional namespace to search inside. Leave blank for the default namespace.
+- **Vectors (JSON)** (`vectors`): A JSON array of vectors. Each vector needs an id and a values array.
+- **Vector IDs** (`ids`): Comma-separated vector IDs to fetch.
+
+**Operations.** Query vectors (POST /query), Upsert vectors (POST /vectors/upsert), Fetch vectors (GET /vectors/fetch).
+
+### Qdrant
+
+`app.qdrant` · Base URL: `http://localhost:6333`
+
+**What it does.** List collections, upsert points, and search vectors in a Qdrant cluster.
+
+**Auth.** Auth: **Qdrant API key** in the `api-key` header. Create an API key in the Qdrant Cloud console. Local instances without auth can add a dummy key. Base URL setting: **Qdrant URL**. Your Qdrant cluster URL, for example https://xyz.cloud.qdrant.io:6333 or http://localhost:6333. Leave blank to use http://localhost:6333.
+
+**Field notes.**
+
+- **Points (JSON)** (`points`): A JSON array of points. Each point needs an id and a vector array.
+- **Query vector (JSON)** (`vector`): A JSON array of numbers for the query embedding.
+- **Matches to return** (`limit`): How many nearest points to return.
+
+**Operations.** List collections (GET /collections), Upsert points (PUT /collections/{collectionName}/points), Search points (POST /collections/{collectionName}/points/query).
+
+### Weaviate
+
+`app.weaviate` · Base URL: `http://localhost:8080/v1`
+
+**What it does.** Inspect collections and create, read, or delete objects in Weaviate.
+
+**Auth.** Auth: **Weaviate API key** (sent as Bearer token). Use the API key from Weaviate Cloud, or any saved HTTP connection with an Authorization header for secured clusters. Base URL setting: **Weaviate URL (with /v1)**. Your Weaviate instance URL including /v1, for example https://xyz.weaviate.cloud/v1. For a local instance with no auth, leave this default and add any placeholder token.
+
+**Field notes.**
+
+- **Properties (JSON)** (`properties`): A JSON object with the property values for the new object.
+
+**Operations.** List collections (GET /schema), Create object (POST /objects), Get object (GET /objects/{className}/{id}), Delete object (DELETE /objects/{className}/{id}).
+
+### Convex
+
+`app.convex` · Base URL: `https://your-deployment.convex.cloud`
+
+**What it does.** Call Convex queries, mutations, and actions on your backend deployment.
+
+**Auth.** Auth: **Convex Authorization value** in the `Authorization` header. Paste "Convex <deploy-key>" with a deploy key from Settings → URL & Deploy Key, or "Bearer <token>" with a user token from your auth provider. Base URL setting: **Deployment URL**. Your development or production deployment URL from the Convex dashboard, for example https://acoustic-panther-728.convex.cloud. Do not include /api.
+
+**Field notes.**
+
+- **Function path** (`path`): The Convex function path, for example messages:list.
+- **Arguments (JSON)** (`args`): A JSON object with the function arguments.
+
+**Operations.** Run query (POST /api/query), Run mutation (POST /api/mutation), Run action (POST /api/action).
+
+### Typesense
+
+`app.typesense` · Base URL: `http://localhost:8108`
+
+**What it does.** Search, list, index, and delete documents in a Typesense collection.
+
+**Auth.** Auth: **Typesense API key** in the `X-TYPESENSE-API-KEY` header. Use the admin API key or a search-only key from the Typesense cluster. Base URL setting: **Typesense URL**. Your Typesense node URL, for example http://localhost:8108 or https://xyz.a1.typesense.net. Leave blank to use http://localhost:8108.
+
+**Field notes.**
+
+- **Search text** (`q`): Text to search for. Use * to match everything.
+- **Search fields** (`queryBy`): Comma-separated string fields to search.
+- **Filter** (`filterBy`): Optional Typesense filter, for example num_employees:>100.
+- **Results per page** (`perPage`): How many documents to return.
+- **Document (JSON)** (`document`): A JSON object with the document fields. The document needs the id field if your schema sets one.
+
+**Operations.** Search documents (GET /collections/{collectionName}/documents/search), List collections (GET /collections), Upsert document (POST /collections/{collectionName}/documents), Delete document (DELETE /collections/{collectionName}/documents/{documentId}).
+
+### Meilisearch
+
+`app.meilisearch` · Base URL: `http://localhost:7700`
+
+**What it does.** Search, list, add, and delete documents in Meilisearch indexes.
+
+**Auth.** Auth: **Meilisearch API key** (sent as Bearer token). Use the master key or a search or write API key from Meilisearch. Base URL setting: **Server URL**. Your Meilisearch URL, for example https://search.example.com. Leave blank for http://localhost:7700.
+
+**Field notes.**
+
+- **Limit** (`limit`): Use 1 to 1000.
+
+**Operations.** List indexes (GET /indexes), Search an index (GET /indexes/{indexUid}/search), Add documents (POST /indexes/{indexUid}/documents), Delete document (DELETE /indexes/{indexUid}/documents/{documentId}).
+
+### ClickHouse
+
+`app.clickhouse` · Base URL: `http://localhost:8123`
+
+**What it does.** Run SQL queries and commands on a ClickHouse HTTP endpoint.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings. Base URL setting: **Server URL**. Your ClickHouse HTTP URL, for example https://abc.clickhouse.cloud:8443. Leave blank for http://localhost:8123.
+
+**Field notes.**
+
+- **Password** (`password`): Optional. The password is sent as a query parameter for the HTTP API. Prefer connections with a saved header on shared servers.
+
+**Operations.** Run SELECT query (GET /), List tables (GET /), Run SQL command (POST /).
+
+### Directus
+
+`app.directus` · Base URL: `http://localhost:8055`
+
+**What it does.** Read and write items in Directus collections through the REST API.
+
+**Auth.** Auth: **Directus static token** (sent as Bearer token). Create a static token for a Directus user or role with access to the collection. Base URL setting: **Directus URL**. Your Directus server URL, for example https://cms.example.com. Leave blank for http://localhost:8055.
+
+**Operations.** List items (GET /items/{collection}), Get item (GET /items/{collection}/{itemId}), Create item (POST /items/{collection}), Update item (PATCH /items/{collection}/{itemId}), Delete item (DELETE /items/{collection}/{itemId}).
+
+### Elasticsearch
+
+`app.elasticsearch` · Base URL: `http://localhost:9200`
+
+**What it does.** Search, index, and fetch documents on an Elasticsearch cluster.
+
+**Auth.** Auth: **Username** and **Password**. Use your Elasticsearch username and password, or the API key as the password. Base URL setting: **Elasticsearch URL**. Your Elasticsearch or Elastic Cloud URL, for example https://abc.es.us-east-1.aws.found.io:9243. Leave blank for http://localhost:9200.
+
+**Operations.** Search an index (POST /{index}/_search), Get document (GET /{index}/_doc/{docId}), Index document (POST /{index}/_doc), Cluster health (GET /_cluster/health).
+
+### Baserow
+
+`app.baserow` · Base URL: `https://api.baserow.io`
+
+**What it does.** List, create, and delete rows in a Baserow database table.
+
+**Auth.** Auth: **Baserow token header** in the `Authorization` header. Baserow database tokens use the header value "Token YOUR_TOKEN". Paste the whole value, including Token. Base URL setting: **Baserow URL**. Use https://api.baserow.io for Baserow Cloud, or your own server URL. Leave blank for https://api.baserow.io.
+
+**Operations.** List rows (GET /api/database/rows/table/{tableId}/), Create row (POST /api/database/rows/table/{tableId}/), List fields (GET /api/database/fields/table/{tableId}/), Delete row (DELETE /api/database/rows/table/{tableId}/{rowId}/).
+
+### NocoDB
+
+`app.nocodb` · Base URL: `https://app.nocodb.com`
+
+**What it does.** List, create, update, and delete records in NocoDB tables.
+
+**Auth.** Auth: **NocoDB API token** in the `xc-token` header. Create an API token in NocoDB account settings. The v2 REST API is used here. Base URL setting: **NocoDB URL**. Use https://app.nocodb.com for NocoDB Cloud, or your self-hosted URL. Leave blank for https://app.nocodb.com.
+
+**Operations.** List records (GET /api/v2/tables/{tableId}/records), Create record (POST /api/v2/tables/{tableId}/records), Update record (PATCH /api/v2/tables/{tableId}/records), Delete record (DELETE /api/v2/tables/{tableId}/records).
+
+### CouchDB
+
+`app.couchdb` · Base URL: `http://localhost:5984`
+
+**What it does.** List databases, read documents, and save documents in CouchDB.
+
+**Auth.** Auth: **Username** and **Password**. Use a CouchDB admin or database user and password. Base URL setting: **CouchDB URL**. Your CouchDB URL, for example https://db.example.com. Leave blank for http://localhost:5984.
+
+**Field notes.**
+
+- **Document (JSON)** (`document`): To update an existing document, include its _rev value.
+
+**Operations.** List databases (GET /_all_dbs), List documents (GET /{db}/_all_docs), Get document (GET /{db}/{docId}), Save document (PUT /{db}/{docId}).
+
+### Google BigQuery
+
+`app.bigquery` · Base URL: `https://bigquery.googleapis.com/bigquery/v2`
+
+**What it does.** Run SQL queries and list datasets or tables in Google BigQuery.
+
+**Auth.** Auth: **Google OAuth access token** (sent as Bearer token). Use a Google OAuth 2.0 access token with the BigQuery scope.
+
+**Field notes.**
+
+- **Project ID** (`projectId`): Your Google Cloud project ID.
+
+**Operations.** Run SQL query (POST /projects/{projectId}/queries), List datasets (GET /projects/{projectId}/datasets), List tables (GET /projects/{projectId}/datasets/{datasetId}/tables), Get table (GET /projects/{projectId}/datasets/{datasetId}/tables/{tableId}), Insert rows (POST /projects/{projectId}/datasets/{datasetId}/tables/{tableId}/insertAll).
+
+### Bluesky
+
+`app.bluesky` · Base URL: `https://bsky.social`
+
+**What it does.** Read profiles and timelines, and publish posts on Bluesky.
+
+**Auth.** Auth: **Bluesky access token** (sent as Bearer token). Create an app password in Bluesky settings and exchange it for an access token with com.atproto.server.createSession, or paste a session access JWT here.
+
+**Field notes.**
+
+- **Posts to return** (`limit`): Use 1 to 100.
+- **Post text** (`text`): Keep it within the Bluesky character limit.
+
+**Operations.** Get profile (GET /xrpc/app.bsky.actor.getProfile), Get home timeline (GET /xrpc/app.bsky.feed.getTimeline), Create post (POST /xrpc/com.atproto.repo.createRecord).
+
+### Mastodon
+
+`app.mastodon` · Base URL: `https://mastodon.social`
+
+**What it does.** Post statuses, read your home timeline, and search Mastodon.
+
+**Auth.** Auth: **Mastodon access token** (sent as Bearer token). Create an application in Preferences → Development on your Mastodon instance and use its access token. Base URL setting: **Instance URL**. Your Mastodon server URL, for example https://mastodon.social. Leave blank to use mastodon.social.
+
+**Field notes.**
+
+- **Posts to return** (`limit`): Use 1 to 40.
+
+**Operations.** Create status (POST /api/v1/statuses), Get home timeline (GET /api/v1/timelines/home), Search (GET /api/v2/search).
+
+### Reddit
+
+`app.reddit` · Base URL: `https://oauth.reddit.com`
+
+**What it does.** Read posts from subreddits and search Reddit with an OAuth token.
+
+**Auth.** Auth: **Reddit OAuth access token** (sent as Bearer token). Create a Reddit app at reddit.com/prefs/apps and get an OAuth access token with the read scope through the authorization code flow.
+
+**Field notes.**
+
+- **Subreddit** (`subreddit`): Name without r/.
+- **Posts to return** (`limit`): Use 1 to 100.
+
+**Operations.** List hot posts (GET /r/{subreddit}/hot), List new posts (GET /r/{subreddit}/new), Search subreddit (GET /r/{subreddit}/search).
+
+### X (Twitter)
+
+`app.x-twitter` · Base URL: `https://api.twitter.com/2`
+
+**What it does.** Look up users, search recent posts, and publish posts on X.
+
+**Auth.** Auth: **X API token** (sent as Bearer token). Create an app in the X developer portal. Read operations accept an app-only bearer token; posting needs a user-context OAuth 2.0 token.
+
+**Field notes.**
+
+- **Username** (`username`): Handle without the @ sign.
+- **Max results** (`maxResults`): Use 10 to 100.
+
+**Operations.** Look up user by username (GET /users/by/username/{username}), Search recent posts (GET /tweets/search/recent), Post tweet (POST /tweets).
+
+### YouTube
+
+`app.youtube` · Base URL: `https://www.googleapis.com/youtube/v3`
+
+**What it does.** Search videos, read video details, and look up channels on YouTube.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **YouTube API key** (`token`): Create an API key in Google Cloud Console and enable the YouTube Data API v3. The key is sent as the key query parameter.
+- **Max results** (`maxResults`): Use 1 to 50.
+- **Video ID** (`videoId`): Comma-separated video IDs are allowed.
+- **Channel handle** (`handle`): Include the @ sign.
+
+**Operations.** Search videos (GET /search), Get video details (GET /videos), Get channel details (GET /channels).
+
+### Twitch
+
+`app.twitch` · Base URL: `https://api.twitch.tv/helix`
+
+**What it does.** Read live streams, user profiles, and top games from Twitch.
+
+**Auth.** Auth: **Client ID** in the `Client-Id` header. Twitch also needs an Authorization: Bearer <app access token> header. Save both headers in a Connections HTTP header connection and pick it here, or put the Authorization header in that connection.
+
+**Field notes.**
+
+- **Streamer login** (`userLogin`): Channel login, for example twitch. Leave blank for top streams.
+- **Streams to return** (`first`): Use 1 to 100.
+- **User logins** (`logins`): One or more comma-separated logins.
+
+**Operations.** List live streams (GET /streams), Get users (GET /users), List top games (GET /games/top).
+
+### Spotify
+
+`app.spotify` · Base URL: `https://api.spotify.com/v1`
+
+**What it does.** Search Spotify, read playlists, and list recently played tracks.
+
+**Auth.** Auth: **Spotify access token** (sent as Bearer token). Create an app in the Spotify Developer Dashboard and get a user access token with the needed scopes through the authorization code flow.
+
+**Field notes.**
+
+- **Results per type** (`limit`): Use 1 to 50.
+
+**Operations.** Search Spotify (GET /search), Get playlist (GET /playlists/{playlistId}), List recently played (GET /me/player/recently-played).
+
+### DEV Community
+
+`app.devto` · Base URL: `https://dev.to/api`
+
+**What it does.** Read and publish DEV Community articles with your API key.
+
+**Auth.** Auth: **DEV API key** in the `api-key` header. Create an API key in dev.to Settings → Extensions → DEV Community API Keys.
+
+**Field notes.**
+
+- **Tag** (`tag`): For example webdev or automation.
+- **Author username** (`username`): Leave blank for all authors.
+- **Articles to return** (`perPage`): Use 1 to 1000.
+
+**Operations.** List articles (GET /articles), List my articles (GET /articles/me), Create article (POST /articles).
+
+### TMDB
+
+`app.tmdb` · Base URL: `https://api.themoviedb.org/3`
+
+**What it does.** Search movies, read film details, and list weekly trends from The Movie Database.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **TMDB API key** (`token`): Create a free key at themoviedb.org under Settings → API. It is sent as the api_key query parameter on v3 requests.
+- **Page** (`page`): Page of results to return.
+
+**Operations.** Search movies (GET /search/movie), Get movie (GET /movie/{movieId}), Trending this week (GET /trending/all/week).
+
+### OMDb
+
+`app.omdb` · Base URL: `https://www.omdbapi.com`
+
+**What it does.** Look up movie and series details by title or IMDb ID from the OMDb API.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **OMDb API key** (`token`): Get a free key at omdbapi.com/apikey.aspx. It is sent as the apikey query parameter.
+- **Type** (`type`): Leave blank to search every title type.
+- **Page** (`page`): Page of results to return.
+
+**Operations.** Search titles (GET /), Get by IMDb ID (GET /).
+
+### Open Library
+
+`app.open-library` · Base URL: `https://openlibrary.org`
+
+**What it does.** Search books and read work and author details from the free Open Library API.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Results to return** (`limit`): Use 1 to 100.
+
+**Operations.** Search books (GET /search.json), Get work (GET /works/{workId}.json), Get author (GET /authors/{authorId}.json).
+
+### Wikipedia
+
+`app.wikipedia` · Base URL: `https://{language}.wikipedia.org`
+
+**What it does.** Read page summaries, search articles, and pull plain-text extracts from Wikipedia.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Language code** (`language`): Two-letter Wikipedia language code, for example en, es, fr, or de.
+- **Results to return** (`limit`): Use 1 to 50.
+
+**Operations.** Page summary (GET /api/rest_v1/page/summary/{title}), Search articles (GET /w/api.php), Get page extract (GET /w/api.php).
+
+### Stack Exchange
+
+`app.stackexchange` · Base URL: `https://api.stackexchange.com/2.3`
+
+**What it does.** Search Stack Overflow and other Stack Exchange sites for questions and answers.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Site** (`site`): Stack Exchange site slug, for example stackoverflow, serverfault, superuser, or askubuntu.
+- **Page size** (`pageSize`): Use 1 to 100.
+- **Sort by** (`sort`): Relevance applies to search; other sites and endpoints accept activity, creation, or votes.
+- **Tagged with** (`tagged`): Optional. Semicolon-separated tags.
+
+**Operations.** Search questions (GET /search/advanced), List questions (GET /questions), List answers (GET /answers).
+
+### Google Books
+
+`app.google-books` · Base URL: `https://www.googleapis.com/books/v1`
+
+**What it does.** Search the Google Books catalog and read volume details such as authors and ISBNs.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Google Books API key** (`token`): Optional API key from Google Cloud Console. It is sent as the key query parameter to raise rate limits.
+- **Max results** (`maxResults`): Use 1 to 40.
+
+**Operations.** Search books (GET /volumes), Get volume (GET /volumes/{volumeId}).
+
+### NewsAPI
+
+`app.newsapi` · Base URL: `https://newsapi.org/v2`
+
+**What it does.** Search news articles and pull top headlines by category and country from NewsAPI.
+
+**Auth.** Auth: **NewsAPI key** in the `X-Api-Key` header. Create a free key at newsapi.org. It is sent in the X-Api-Key header.
+
+**Field notes.**
+
+- **Category** (`category`): Pick one category, or leave blank when you use a search query or country.
+- **Country code** (`country`): Two-letter country code such as us, gb, or de.
+- **Page size** (`pageSize`): Use 1 to 100.
+
+**Operations.** Top headlines (GET /top-headlines), Search all articles (GET /everything), List sources (GET /top-headlines/sources).
+
+### OpenWeatherMap
+
+`app.openweathermap` · Base URL: `https://api.openweathermap.org/data/2.5`
+
+**What it does.** Get current weather and multi-hour forecasts for any city or coordinate pair.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **OpenWeatherMap API key** (`token`): Create a free key at openweathermap.org. It is sent as the appid query parameter.
+- **Units** (`units`): Metric uses Celsius, imperial uses Fahrenheit, standard uses Kelvin.
+- **City** (`city`): City name, optionally with a country code.
+- **Three-hour steps** (`count`): Use 1 to 40 steps. Each step covers three hours.
+
+**Operations.** Current weather (GET /weather), Five-day forecast (GET /forecast), Current weather by coordinates (GET /weather).
+
+### OpenAI API
+
+`app.openai-api` · Base URL: `https://api.openai.com/v1`
+
+**What it does.** Send chat prompts, list models, and create embeddings with your own OpenAI API key.
+
+**Auth.** Auth: **OpenAI API key** (sent as Bearer token). Create a key at platform.openai.com/api-keys. Stored in the workflow config; exports strip secrets.
+
+**Field notes.**
+
+- **Messages (JSON)** (`messages`): A JSON array of chat messages with role and content.
+- **Input text** (`input`): Text to turn into an embedding vector.
+
+**Operations.** Chat completion (POST /chat/completions), List models (GET /models), Create embedding (POST /embeddings).
+
+### Anthropic Claude
+
+`app.anthropic` · Base URL: `https://api.anthropic.com/v1`
+
+**What it does.** Send messages to Claude models with your Anthropic API key and list available models.
+
+**Auth.** Auth: **Anthropic API key** in the `x-api-key` header. Create a key in the Claude Console. Stored in the workflow config; exports strip secrets.
+
+**Field notes.**
+
+- **System prompt** (`system`): Optional role and rules sent before the messages.
+- **Messages (JSON)** (`messages`): A JSON array of user and assistant messages.
+
+**Operations.** Create message (POST /messages), List models (GET /models).
+
+### Google Gemini
+
+`app.gemini` · Base URL: `https://generativelanguage.googleapis.com/v1beta`
+
+**What it does.** Generate text and embeddings with Gemini models using a Google AI Studio API key.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Field notes.**
+
+- **Gemini API key** (`token`): Create a key in Google AI Studio. Sent as the key query parameter and kept in the workflow config; exports strip secrets.
+
+**Operations.** Generate content (POST /models/{model}:generateContent), List models (GET /models), Embed content (POST /models/{model}:embedContent).
+
+### Mistral AI
+
+`app.mistral` · Base URL: `https://api.mistral.ai/v1`
+
+**What it does.** Run chat completions, text embeddings, and model listings with Mistral AI.
+
+**Auth.** Auth: **Mistral API key** (sent as Bearer token). Create a key in the Mistral console. Stored in the workflow config; exports strip secrets.
+
+**Operations.** Chat completion (POST /chat/completions), List models (GET /models), Create embedding (POST /embeddings).
+
+### Cohere
+
+`app.cohere` · Base URL: `https://api.cohere.com`
+
+**What it does.** Generate chat replies and text embeddings with Cohere models using your own API key.
+
+**Auth.** Auth: **Cohere API key** (sent as Bearer token). Create a key in the Cohere dashboard. Stored in the workflow config; exports strip secrets.
+
+**Operations.** Chat (POST /v2/chat), Embed text (POST /v2/embed), List models (GET /v1/models).
+
+### Groq
+
+`app.groq` · Base URL: `https://api.groq.com/openai/v1`
+
+**What it does.** Run fast chat completions and list models on Groq with an OpenAI-compatible API.
+
+**Auth.** Auth: **Groq API key** (sent as Bearer token). Create a key in the Groq console. Stored in the workflow config; exports strip secrets.
+
+**Operations.** Chat completion (POST /chat/completions), List models (GET /models).
+
+### Perplexity
+
+`app.perplexity` · Base URL: `https://api.perplexity.ai`
+
+**What it does.** Ask Perplexity models questions and get answers with web-grounded sources.
+
+**Auth.** Auth: **Perplexity API key** (sent as Bearer token). Create a key in the Perplexity API portal. Stored in the workflow config; exports strip secrets.
+
+**Operations.** Chat completion (POST /chat/completions), List models (GET /orchestrator/v1/models).
+
+### OpenRouter
+
+`app.openrouter` · Base URL: `https://openrouter.ai/api/v1`
+
+**What it does.** Call many AI models through one OpenRouter API key and check key usage.
+
+**Auth.** Auth: **OpenRouter API key** (sent as Bearer token). Create a key at openrouter.ai/keys. Stored in the workflow config; exports strip secrets.
+
+**Field notes.**
+
+- **Model** (`model`): Use a model id from openrouter.ai/models, such as openrouter/free.
+
+**Operations.** Chat completion (POST /chat/completions), List models (GET /models), Check API key (GET /key).
+
+### Replicate
+
+`app.replicate` · Base URL: `https://api.replicate.com/v1`
+
+**What it does.** Run image, video, audio, and text models hosted on Replicate.
+
+**Auth.** Auth: **Replicate API token** (sent as Bearer token). Create a token at replicate.com/account/api-tokens.
+
+**Field notes.**
+
+- **Model version** (`version`): Version ID from the model page, or owner/name if the model accepts it.
+- **Input (JSON)** (`input`): Model inputs as a JSON object. Each model has its own input fields.
+
+**Operations.** Create prediction (POST /predictions), Get prediction (GET /predictions/{predictionId}), List models (GET /models).
+
+### Hugging Face Hub
+
+`app.huggingface` · Base URL: `https://huggingface.co`
+
+**What it does.** Search models, datasets, and demos on the Hugging Face Hub. No key needed.
+
+**Auth.** No API key is needed for the operations listed in the node help. Some services still need a token field for specific operations; check the node settings.
+
+**Operations.** Search models (GET /api/models), Search datasets (GET /api/datasets), Search Spaces demos (GET /api/spaces).
+
+### ElevenLabs
+
+`app.elevenlabs` · Base URL: `https://api.elevenlabs.io/v1`
+
+**What it does.** List voices and turn text into speech with ElevenLabs.
+
+**Auth.** Auth: **ElevenLabs API key** in the `xi-api-key` header. Create an API key in your ElevenLabs profile settings.
+
+**Field notes.**
+
+- **Voice ID** (`voiceId`): Pick a voice ID from List voices. The default is the Rachel voice.
+- **Text to speak** (`text`): Use {{ $json.field }} to speak values from earlier steps.
+- **Model ID** (`modelId`): Model used for speech generation, for example eleven_multilingual_v2 or eleven_turbo_v2_5.
+
+**Operations.** List voices (GET /voices), List models (GET /models), Text to speech (audio) (POST /text-to-speech/{voiceId}).
+
+### Deepgram
+
+`app.deepgram` · Base URL: `https://api.deepgram.com/v1`
+
+**What it does.** Transcribe audio and read Deepgram projects and balances.
+
+**Auth.** Auth: **Deepgram API key** (sent as Bearer token). Create an API key in the Deepgram console under API Keys.
+
+**Field notes.**
+
+- **Audio URL** (`url`): A public link to an audio file Deepgram can download.
+- **Model** (`model`): Deepgram speech model name, for example nova-2 or nova-3.
+
+**Operations.** List projects (GET /projects), List balances (GET /projects/{projectId}/balances), Transcribe audio URL (POST /listen).
+
+### DeepL
+
+`app.deepl` · Base URL: `https://api-free.deepl.com/v2`
+
+**What it does.** Translate text and check DeepL usage and supported languages.
+
+**Auth.** Auth: **DeepL API key** in the `DeepL-Auth-Key` header. Find your authentication key in your DeepL account. Free keys end with :fx. Base URL setting: **API URL**. Free keys use https://api-free.deepl.com/v2. DeepL API Pro keys use https://api.deepl.com/v2.
+
+**Field notes.**
+
+- **Target language** (`targetLang`): Language code such as EN, ES, DE, FR, or JA. See List languages for codes.
+- **Source language (optional)** (`sourceLang`): Leave blank to let DeepL detect the source language.
+
+**Operations.** Translate text (POST /translate), List languages (GET /languages), Get usage (GET /usage).
+
+### Together AI
+
+`app.together` · Base URL: `https://api.together.xyz/v1`
+
+**What it does.** Run chat and embedding models with the Together AI API.
+
+**Auth.** Auth: **Together AI API key** (sent as Bearer token). Create an API key in your Together AI account settings.
+
+**Field notes.**
+
+- **Model** (`model`): Use a chat model from the Together AI model list.
+- **Embedding model** (`embeddingModel`): Use an embedding model from the Together AI model list.
+
+**Operations.** Chat completion (POST /chat/completions), List models (GET /models), Create embeddings (POST /embeddings).
+
+### Fireworks AI
+
+`app.fireworks` · Base URL: `https://api.fireworks.ai/inference/v1`
+
+**What it does.** Run fast chat models and list models on Fireworks AI.
+
+**Auth.** Auth: **Fireworks API key** (sent as Bearer token). Create an API key at fireworks.ai/account/settings/api-keys.
+
+**Field notes.**
+
+- **Model** (`model`): Model path from the Fireworks model library, for example accounts/fireworks/models/…
+
+**Operations.** Chat completion (POST /chat/completions), List models (GET /models).
+
+### DeepInfra
+
+`app.deepinfra` · Base URL: `https://api.deepinfra.com/v1/openai`
+
+**What it does.** Run chat models and list models with the DeepInfra API.
+
+**Auth.** Auth: **DeepInfra API token** (sent as Bearer token). Create an API token in the DeepInfra dashboard.
+
+**Field notes.**
+
+- **Model** (`model`): Model name from the DeepInfra model catalog.
+
+**Operations.** Chat completion (POST /chat/completions), List models (GET /models).
