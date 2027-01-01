@@ -18,10 +18,14 @@ import type {
 } from '../shared/types';
 import { getNodeType, newId } from '../shared/catalog';
 import { htmlToMarkdown, markdownToHtml } from '../shared/markdown';
+import { buildXml, parseXml } from '../shared/xml';
+import { extractHtmlLinks, extractHtmlTitle, htmlToText } from '../shared/html';
 import { completeChat, parseJsonLoose } from './ai';
 import { executeIntegration } from './integrations';
 import { executeCustomNode } from './custom-nodes';
 import { fetchOutboundText, OutboundError, redactUrl, type OutboundFetchResult } from './outbound';
+import { normalizePinnedData } from '../shared/pin-data';
+import { formatDateTimeTokens } from '../shared/locale';
 import {
   createExpressionContext,
   isPlainObject,
@@ -2064,12 +2068,87 @@ async function executeNode(state: RunState): Promise<ItemsByHandle> {
       return { main: output };
     }
 
+    case 'core.xml': {
+      const operation = cfgString(state, 'operation', 'parse');
+      if (operation !== 'parse' && operation !== 'build') {
+        throw new Error(`Unknown XML operation "${operation}". Use parse or build.`);
+      }
+      const valueRaw = configValue(state, 'value') ?? '';
+      const rootRaw = configValue(state, 'rootName') ?? 'root';
+      const outputKey = outField(state, 'data');
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        let result: unknown;
+        if (operation === 'parse') {
+          const resolved = resolveValue(valueRaw, ctx);
+          if (typeof resolved !== 'string') {
+            throw new Error('XML parse needs a text value.');
+          }
+          const parsed = parseXml(resolved);
+          if (!parsed.ok) throw new Error(`XML parse failed: ${parsed.error}`);
+          result = parsed.value;
+        } else {
+          let resolved = resolveValue(valueRaw, ctx);
+          if (typeof resolved === 'string') {
+            const trimmed = resolved.trim();
+            if (!trimmed) throw new Error('XML build needs a JSON value.');
+            try {
+              resolved = JSON.parse(trimmed);
+            } catch (err) {
+              throw new Error(`XML build input is not valid JSON: ${errorToMessage(err)}`);
+            }
+          }
+          const rootName = resolveText(rootRaw, ctx).trim() || 'root';
+          const built = buildXml(rootName, resolved);
+          if (!built.ok) throw new Error(`XML build failed: ${built.error}`);
+          result = built.value;
+        }
+        output.push({ json: { ...item.json, [outputKey]: result } });
+      }
+      return { main: output };
+    }
+
+    case 'core.html': {
+      const operation = cfgString(state, 'operation', 'text');
+      if (operation !== 'text' && operation !== 'title' && operation !== 'links') {
+        throw new Error(`Unknown HTML operation "${operation}". Use text, title, or links.`);
+      }
+      const valueRaw = configValue(state, 'value') ?? '';
+      const outputKey = outField(state, 'data');
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        const resolved = resolveValue(valueRaw, ctx);
+        const html =
+          typeof resolved === 'string'
+            ? resolved
+            : resolved === undefined || resolved === null
+              ? ''
+              : typeof resolved === 'object'
+                ? JSON.stringify(resolved)
+                : String(resolved);
+        let result: unknown;
+        if (operation === 'text') result = htmlToText(html);
+        else if (operation === 'title') result = extractHtmlTitle(html);
+        else result = extractHtmlLinks(html);
+        output.push({ json: { ...item.json, [outputKey]: result } });
+      }
+      return { main: output };
+    }
+
     case 'core.stopError': {
       const raw = configValue(state, 'message');
       const item = inputItems[0] ?? { json: {} };
       const rendered = raw === undefined || raw === null ? '' : resolveText(raw, ctxFor(state, item, 0)).trim();
       throw new Error(rendered || 'Workflow stopped by Stop and Error node.');
     }
+
+    case 'core.note':
+      // Sticky notes are canvas annotations. They are filtered out before the run loop.
+      return { main: [] };
 
     case 'core.merge': {
       const input1 = inputByHandle.input1 ?? [];
@@ -2265,16 +2344,10 @@ async function executeNode(state: RunState): Promise<ItemsByHandle> {
           } else if (operation === 'format') {
             if (!formatSpec.trim()) result = date.toISOString();
             else {
-              const pad = (n: number, size = 2) => String(n).padStart(size, '0');
-              const tokens: Record<string, string> = {
-                YYYY: pad(date.getUTCFullYear(), 4),
-                MM: pad(date.getUTCMonth() + 1),
-                DD: pad(date.getUTCDate()),
-                HH: pad(date.getUTCHours()),
-                mm: pad(date.getUTCMinutes()),
-                ss: pad(date.getUTCSeconds()),
-              };
-              result = formatSpec.replace(/YYYY|MM|DD|HH|mm|ss/g, (token) => tokens[token] ?? token);
+              result = formatDateTimeTokens(date, formatSpec, {
+                locale: state.workflow.settings?.locale,
+                timezone: state.workflow.settings?.timezone,
+              });
             }
           } else {
             throw new Error(`Unknown Date & Time operation "${operation}".`);
@@ -2382,6 +2455,7 @@ async function executeNode(state: RunState): Promise<ItemsByHandle> {
       for (const item of inputItems) {
         const childRun = await runWorkflow(childForRun, {
           mode: 'test',
+          allowPinnedData: state.options.allowPinnedData === true,
           triggerData: item.json,
           credentials: state.options.credentials,
           variables: state.options.variables,
@@ -2500,6 +2574,7 @@ function normalizeEdges(workflow: Workflow, nodeMap: Map<string, WorkflowNode>):
     const source = nodeMap.get(edge.source);
     const target = nodeMap.get(edge.target);
     if (!source || !target) continue;
+    if (source.type === 'core.note' || target.type === 'core.note') continue;
     const sourceDef = getNodeType(source.type);
     const targetDef = getNodeType(target.type);
     const outputs = sourceDef?.outputs?.length ? sourceDef.outputs : [DEFAULT_OUTPUT];
@@ -2583,7 +2658,7 @@ function makeStep(
   startedMs: number,
   input: Item[],
   output: ItemsByHandle,
-  extra: { error?: string; logs?: string[]; attempts?: number } = {},
+  extra: { error?: string; logs?: string[]; attempts?: number; pinned?: boolean } = {},
 ): StepRun {
   const finished = Date.now();
   const step: StepRun = {
@@ -2600,6 +2675,7 @@ function makeStep(
   if (extra.error) step.error = extra.error;
   if (extra.logs && extra.logs.length) step.logs = extra.logs;
   if (extra.attempts !== undefined) step.attempts = extra.attempts;
+  if (extra.pinned) step.pinned = true;
   return step;
 }
 
@@ -2670,7 +2746,11 @@ export async function runWorkflow(workflow: Workflow, options: RunOptions = {}):
     }
     if (deadlinePassed() || waitMs >= remaining) throw makeTimeoutError();
   };
-  const runOptions: RunOptions = deadlineAt === undefined ? options : { ...options, sleep: sleepUntilDeadline };
+  const allowPinnedData = options.allowPinnedData ?? (mode === 'manual' || mode === 'test');
+  const runOptions: RunOptions = {
+    ...(deadlineAt === undefined ? options : { ...options, sleep: sleepUntilDeadline }),
+    allowPinnedData,
+  };
   const steps: StepRun[] = [];
   let triggerNodeId: string | undefined;
   let terminalOutput: Item[] = [];
@@ -2678,28 +2758,39 @@ export async function runWorkflow(workflow: Workflow, options: RunOptions = {}):
   try {
     if ((options.depth ?? 0) > 4) throw new Error('Sub-workflow nesting is limited to 4 levels.');
     const nodes = Array.isArray(workflow.nodes) ? workflow.nodes : [];
+    const runnableNodes = nodes.filter((node) => node && node.type !== 'core.note');
     const nodeMap = new Map<string, WorkflowNode>();
-    for (const node of nodes) {
+    for (const node of runnableNodes) {
       if (node && typeof node.id === 'string') nodeMap.set(node.id, node);
     }
     if (nodes.length === 0) {
       throw new Error('This workflow has no nodes. Add a trigger or an action first.');
     }
+    if (runnableNodes.length === 0) {
+      throw new Error('This workflow has no runnable steps. Sticky notes do not run.');
+    }
 
-    const firstTrigger = nodes.find((node) => getNodeType(node.type)?.trigger);
+    const firstTrigger = runnableNodes.find((node) => getNodeType(node.type)?.trigger);
     const requestedStart = options.startNodeId;
     let startNode: WorkflowNode | undefined;
     if (requestedStart) {
       startNode = nodeMap.get(requestedStart);
-      if (!startNode) throw new Error(`Start node "${requestedStart}" was not found in this workflow.`);
+      if (!startNode) {
+        const isNote = nodes.some((node) => node.id === requestedStart && node.type === 'core.note');
+        if (isNote) {
+          startNode = firstTrigger ?? runnableNodes[0];
+        } else {
+          throw new Error(`Start node "${requestedStart}" was not found in this workflow.`);
+        }
+      }
     } else {
-      startNode = firstTrigger ?? nodes[0];
+      startNode = firstTrigger ?? runnableNodes[0];
     }
     triggerNodeId = getNodeType(startNode.type)?.trigger ? startNode.id : firstTrigger?.id;
 
     const normEdges = normalizeEdges(workflow, nodeMap);
-    const reachable = computeReachable(startNode.id, nodes, normEdges);
-    const reachNodes = nodes.filter((node) => reachable.has(node.id));
+    const reachable = computeReachable(startNode.id, runnableNodes, normEdges);
+    const reachNodes = runnableNodes.filter((node) => reachable.has(node.id));
     const reachEdges = normEdges.filter((edge) => reachable.has(edge.source) && reachable.has(edge.target));
 
     // Detect cycles before doing any work.
@@ -2803,6 +2894,22 @@ export async function runWorkflow(workflow: Workflow, options: RunOptions = {}):
         completed.set(nodeId, {});
         namedOutputs[node.name] = { json: {}, all: [] };
         deliver(nodeId, {});
+        continue;
+      }
+
+      // Pinned data is a manual/testing aid. Live modes (webhook, schedule, form,
+      // chat, error) ignore it and run the real node.
+      const pinnedItems = runOptions.allowPinnedData === true ? normalizePinnedData(node.pinnedData) : undefined;
+      if (pinnedItems !== undefined) {
+        const outputs: ItemsByHandle = { [firstOutputId]: pinnedItems };
+        const step = makeStep(node, 'success', startedStepMs, stepInput, outputs, {
+          logs: ['Used pinned data; this node did not run.'],
+          pinned: true,
+        });
+        steps.push(step);
+        completed.set(nodeId, outputs);
+        namedOutputs[node.name] = summarizeNodeOutput(outputs, def);
+        deliver(nodeId, outputs);
         continue;
       }
 

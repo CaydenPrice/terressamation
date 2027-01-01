@@ -5,6 +5,8 @@ import { BROWSER_EDITION } from './lib/edition';
 import { Dashboard } from './pages/Dashboard';
 import { Templates } from './pages/Templates';
 import { Executions } from './pages/Executions';
+import { WebhookLog } from './pages/WebhookLog';
+import { AuditLog } from './pages/AuditLog';
 import { Connections } from './pages/Connections';
 import { Variables } from './pages/Variables';
 import { Developers } from './pages/Developers';
@@ -69,6 +71,8 @@ export default function App() {
           <Route path="/templates" element={<Templates />} />
           <Route path="/executions" element={<Executions />} />
           <Route path="/executions/:runId" element={<Executions />} />
+          <Route path="/webhook-log" element={<WebhookLog />} />
+          <Route path="/audit-log" element={<AuditLog />} />
           <Route path="/connections" element={<Connections />} />
           <Route path="/variables" element={<Variables />} />
           <Route path="/developers" element={<Developers />} />

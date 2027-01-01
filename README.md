@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-181914?style=flat-square" alt="License: MIT" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.9.0-0f9d7a?style=flat-square" alt="Version 1.9.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.10.0-0f9d7a?style=flat-square" alt="Version 1.10.0" /></a>
   <a href="https://caydenwolfe.github.io/terressamation/"><img src="https://img.shields.io/badge/browser_edition-live-d6fb5a?style=flat-square&labelColor=181914" alt="Browser edition is live" /></a>
   <a href="package.json"><img src="https://img.shields.io/badge/node-%E2%89%A520.19-0f9d7a?style=flat-square" alt="Node.js 20.19 or newer" /></a>
   <a href="mailto:kidder797@gmail.com?subject=Terressamation%20sponsorship"><img src="https://img.shields.io/badge/sponsorship-contact-ff6b45?style=flat-square" alt="Contact for sponsorship" /></a>
@@ -58,6 +58,7 @@ No download, no account, and no API key. Workflows, runs, variables, folders, cu
 - **Phone ready.** Responsive studio and builder layouts, a web app manifest, and a Home Screen web clip for iPhone and iPad.
 - **Faster, safer builder tools.** Multi-select steps with Shift/Ctrl/Cmd-click or Shift-drag, copy/cut/paste/duplicate with `Ctrl/⌘+C/X/V/D`, and a **Templates** drawer that adds a template's steps to the current workflow. **Checks** flags missing triggers, missing or clashing public paths, missing required fields, disconnected or dead-end steps, and likely secrets; publishing a draft with errors asks for confirmation first. Compare a saved version with the current workflow before restoring, and review a summary preview of an imported file before anything is created. In Inspector text fields, expression suggestions open inside `{{ ... }}` (or with `Ctrl/⌘+Space`), and a **Live preview** shows the result with sample data using the same safe interpreter as runs.
 - **Run links, new nodes, and data views.** Opening a run updates the URL so `/executions/<id>` works on refresh and can be copied with **Copy link**. Live workflow cards show one-click **Open form**, **Open chat**, and **Test webhook** links. New core nodes cover **Stop and Error**, **GraphQL Request** (with the same outbound guard as HTTP Request), and **Markdown** (safe Markdown to HTML and HTML to Markdown). Step output can be viewed as JSON, a table, or an inferred schema tree. Use **Retention** on the Runs page to keep the last 10–5,000 runs (default 500) and delete runs older than a chosen number of days in either edition. Set an optional **Workflow timeout** (1–600 seconds) to stop long runs across waits, retries, network calls, and sub-workflows. A workflow CLI test runner runs exported workflows and cases files offline against the same engine; see [docs/CLI.md](docs/CLI.md).
+- **Connections, safety, and operations (v1.10.0).** **Connections** now lists your local API key metadata (name, prefix, scopes, created, last used, expiry, status) without ever showing a full key, and keeps browser-edition data in this browser only. Public form, chat, and webhook links can expire or stop after a set number of accepted submissions; outbound allow/deny lists add host policy on top of the SSRF guard. The builder adds tag editing and filtering, **Insert data** expression pills, selective version restore, canvas **Sticky Notes**, a **Test cases** panel that runs cases JSON against the saved workflow, and **Pin output** so manual tests can mock a step while live triggers and REST API v1 runs ignore it. A **Webhook log** page records recent attempts with redacted details and one-click replay, and an append-only **Audit log** records security-relevant actions locally without secrets. AI nodes can fetch available models from their connection. Workflows gain a locale for localized dates and numbers. A warm **dark theme** is optional from the sidebar. New **XML** and **HTML** nodes and `$if`, `$max`, and `$min` expression helpers round out the node and expression set. Server operators can opt into structured JSON logs with request IDs, and the outbound guard stays on by default.
 - **Inspectable by default.** Every run shows each step's input, output, timing, logs, and error. Export and import use plain JSON.
 
 ## Browser edition vs server edition
@@ -74,7 +75,8 @@ No download, no account, and no API key. Workflows, runs, variables, folders, cu
 | Folders, workflow download, custom API nodes | Yes, in this browser's local storage | Yes, in your data folder |
 | Documentation tab and node guide | Yes, including the full node reference | Yes |
 | Where data lives | This browser's local storage (no cookies for work data) | Your data folder (`./.data` or `/data`) |
-| Webhooks, forms and chat | Local demo: webhook tester and local form/chat pages on this device only | Public URLs while the workflow is Live |
+| Webhooks, forms and chat | Local demo: webhook tester and local form/chat pages on this device only; optional link expiry and submission caps | Public URLs while the workflow is Live; optional link expiry and submission caps |
+| Webhook and audit logs | Local-only in this browser | Stored in your server data folder; studio access needed |
 | Scheduled runs | Local demo while this site is open in a tab; cron expressions and workflow timezone supported | Always on while the server runs; cron expressions and workflow timezone supported |
 | Saved connections and provider keys | Local demo, kept in this browser only | Encrypted at rest on your server |
 | REST API keys (`/api/v1`) | Local demo keys with `read` / `run` / `write` scopes, optional expiry, and a **Try it locally** console in this browser | Yes, scoped keys with optional expiry for outside apps and scripts |
@@ -86,7 +88,7 @@ Both editions run the same code. Import and export files move workflows between 
 
 The browser edition is static files on GitHub Pages (free plan, public repository). GitHub's [Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) list a 1 GB published site limit, a recommended repository size under 1 GB, a soft bandwidth limit of 100 GB per month, a soft limit of 10 builds per hour from a branch, a 10-minute deployment timeout, and possible HTTP 429 rate limiting. GitHub Pages is not allowed for commercial transactions, e-commerce, or SaaS.
 
-This project keeps the site tiny: the whole `docs/` folder (built studio plus guides) is about 2.4 MB, there is no analytics or third-party script, and there is no GitHub Actions Pages workflow. Nothing from your browser is written to GitHub servers or to the `terressamation` repository. Only normal page loads reach GitHub Pages, like any website. See [docs/PRIVACY.md](docs/PRIVACY.md#github-pages-limits) for details and for running the server edition if you want zero GitHub hosting.
+This project keeps the site tiny: the whole `docs/` folder (built studio plus guides) is about 2.6 MB, there is no analytics or third-party script, and there is no GitHub Actions Pages workflow. Nothing from your browser is written to GitHub servers or to the `terressamation` repository. Only normal page loads reach GitHub Pages, like any website. See [docs/PRIVACY.md](docs/PRIVACY.md#github-pages-limits) for details and for running the server edition if you want zero GitHub hosting.
 
 ## Screenshots
 
@@ -128,15 +130,15 @@ Twelve editable, runnable blueprints. Every one runs right away with Demo AI.
 
 ### Node library
 
-60+ built-in node types over six categories, plus your own custom API nodes under **Actions**. Every node processes a list of items, like n8n. New core nodes include **GraphQL Request**, **Markdown**, and **Stop and Error**.
+60+ built-in node types over six categories, plus your own custom API nodes under **Actions**. Every node processes a list of items, like n8n. New core nodes include **GraphQL Request**, **Markdown**, **XML**, **HTML**, **Sticky Note**, and **Stop and Error**.
 
 | Category | Nodes |
 | --- | --- |
 | **Triggers** | Manual Trigger, Webhook Trigger (open, header token, Basic auth, or HMAC-SHA256 signature), Schedule Trigger, Form Trigger, Chat Trigger |
 | **AI** | AI Agent, AI Summarizer, AI Classifier, AI Extract, AI Sentiment, AI Translate |
 | **Logic** | IF, Filter, Switch |
-| **Data** | Split Out, Aggregate, Limit, Sort, Remove Duplicates, JSON, CSV |
-| **Core** | HTTP Request, GraphQL Request, Markdown, Edit Fields, Code, Merge, Wait, Date & Time, Crypto, Sub-workflow, Respond to Webhook, Stop and Error |
+| **Data** | Split Out, Aggregate, Limit, Sort, Remove Duplicates, JSON, CSV, XML, HTML |
+| **Core** | HTTP Request, GraphQL Request, Markdown, Edit Fields, Code, Merge, Wait, Date & Time, Crypto, Sub-workflow, Respond to Webhook, Stop and Error, Sticky Note |
 | **Actions** | Slack, Discord, plus 31 app and integration nodes (see below) |
 
 Branches use named outputs (`true` / `false`, `kept` / `discarded`, `case1`–`case3` / `no match`). Merge joins two inputs. Code runs JavaScript with `$input.all()`, `$json`, `$itemIndex`, `$now`, top-level `await`, and captured `console.log`.
@@ -190,7 +192,7 @@ Need a key, token, or scope? See **[docs/CONNECTIONS.md](docs/CONNECTIONS.md)** 
 - **Checks and publish preflight:** the **Checks** button counts errors, warnings, and notes for empty workflows, missing or disabled triggers, missing or duplicate public paths (including Live path clashes with other workflows), missing required fields, disconnected or dead-end steps, and likely secrets in ordinary fields. Copy the report, or fix issues before going Live; publishing a draft with errors asks for confirmation with **Cancel** or **Publish anyway**.
 - **Step testing and data views:** run the whole workflow or inspect any step's input, output, logs, and timing. Inspect input, output, and final results as **JSON**, **Table**, or **Schema** tabs in the Inspector, run panel, and run detail modal. Skipped and failed nodes are marked on the canvas.
 - **Reliability:** per-node **retry on fail**, per-node **continue on error**, workflow error mode, and an error workflow setting.
-- **Version history, compare, and restore:** every meaningful save snapshots the previous version. Click **Compare** next to a version to see a visual diff of details, settings, steps, field changes, and connections against the current workflow; secret-looking values are hidden. Restore replaces the whole version and asks for confirmation first.
+- **Version history, compare, and restore:** every meaningful save snapshots the previous version. Click **Compare** next to a version to see a visual diff of details, settings, steps, field changes, and connections against the current workflow; secret-looking values are hidden. Restore replaces the whole version and asks for confirmation first, or restore individual details, node fields, notes, and steps from the diff.
 - **Import preview:** importing a Terressamation or n8n JSON file shows a summary preview first (source, file name, workflow name, step/connection/trigger counts, warnings, and skipped items). Files with Code steps keep the explicit trust confirmation. Nothing is created until you confirm; files over 2 MB are rejected.
 - **Run links and Try-it links:** opening a run updates the address to `/executions/<id>` (browser edition: `#/executions/<id>`), so the link can be refreshed, shared, or copied with **Copy link** on the same browser or server. Live workflow cards show **Open form**, **Open chat**, and **Test webhook** links for active triggers with paths.
 - **Cron and timezone schedules:** the Schedule Trigger supports minutes, hours, daily at a 24h time, or custom cron (5 fields, or 6 with leading seconds; lists, ranges, steps, and month/weekday names). Set an IANA **Timezone** in workflow settings to apply to daily and cron runs; blank uses server/browser local time, and daylight saving changes are handled safely.

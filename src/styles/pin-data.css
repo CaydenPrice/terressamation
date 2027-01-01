@@ -1,0 +1,160 @@
+/* Pinned test data controls in the Run panel. Uses shared design tokens. */
+
+.pin-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--amber-soft);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.pin-banner > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--amber-ink);
+}
+
+.pin-banner-copy {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.pin-banner-copy strong {
+  font-weight: 650;
+}
+
+.pin-banner-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pin-banner-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 9px;
+  border: 1px solid color-mix(in srgb, var(--amber-ink) 26%, transparent);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  max-width: 100%;
+}
+
+.pin-banner-list li > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 180px;
+}
+
+.pin-banner-unpin {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 24px;
+  padding: 2px 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--amber-ink);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.pin-banner-unpin:hover {
+  background: var(--amber-soft);
+  border-color: color-mix(in srgb, var(--amber-ink) 26%, transparent);
+}
+
+.pin-banner-unpin:focus-visible,
+.pin-btn:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--teal));
+  outline-offset: 2px;
+}
+
+.pin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pin-btn:hover {
+  border-color: var(--amber-ink);
+  color: var(--ink);
+}
+
+.pin-btn.is-pinned {
+  border-color: color-mix(in srgb, var(--amber-ink) 35%, var(--line));
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+}
+
+.pin-chip {
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+  border-color: color-mix(in srgb, var(--amber-ink) 24%, transparent);
+}
+
+.pin-note {
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+  border-color: color-mix(in srgb, var(--amber-ink) 20%, transparent);
+}
+
+.pin-note > svg {
+  color: var(--amber-ink);
+}
+
+@media (max-width: 720px) {
+  .pin-banner {
+    padding: 9px 12px;
+  }
+
+  .pin-btn {
+    min-height: 34px;
+  }
+
+  .pin-banner-unpin {
+    min-height: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pin-btn,
+  .pin-banner-unpin {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .pin-banner,
+  .pin-btn.is-pinned,
+  .pin-chip,
+  .pin-note {
+    border: 1px solid CanvasText;
+  }
+}

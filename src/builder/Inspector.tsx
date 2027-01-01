@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { Fragment, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -12,6 +12,7 @@ import {
   Layers,
   MessagesSquare,
   MinusCircle,
+  Plus,
   Settings2,
   ShieldCheck,
   SlidersHorizontal,
@@ -23,13 +24,17 @@ import {
   Zap,
 } from 'lucide-react';
 import { CATEGORY_META, getNodeDefFor, getNodeType, providerLabel } from '../../shared/catalog';
+import { supportsModelDiscovery } from '../../shared/ai-models';
 import { isValidTimeZone } from '../../shared/schedule';
+import { COMMON_WORKFLOW_LOCALES, parseWorkflowLocaleSetting } from '../../shared/locale';
 import type { FieldDef, NodeSettings, StepRun, WorkflowNode } from '../../shared/types';
 import { IconForName } from '../components/home/icons';
 import { useAppStore } from '../store/appStore';
 import { BROWSER_EDITION } from '../lib/edition';
+import { addWorkflowTag, removeWorkflowTag, sanitizeTags } from '../lib/workflowTags';
 import { formatDuration } from '../lib/workflow';
 import { FieldControl } from './inspector/FieldControl';
+import { ModelPicker } from './inspector/ModelPicker';
 import { CopyButton, JsonView } from './inspector/JsonView';
 import { DataViews } from '../components/DataViews';
 import type { InspectorProps } from './types';
@@ -493,9 +498,25 @@ function WorkflowSettingsView({
   const tagsId = `${baseId}-tags`;
   const timezoneId = `${baseId}-timezone`;
   const timezoneListId = `${baseId}-timezones`;
+  const localeId = `${baseId}-locale`;
+  const localeListId = `${baseId}-locales`;
   const timezone = workflow.settings?.timezone ?? '';
   const timezoneInvalid = Boolean(timezone.trim()) && !isValidTimeZone(timezone);
+  const savedLocale = workflow.settings?.locale ?? '';
+  const [localeInput, setLocaleInput] = useState(savedLocale);
+  const localeResult = parseWorkflowLocaleSetting(localeInput);
+  const localeError = localeResult.ok ? null : localeResult.error;
+  useEffect(() => {
+    setLocaleInput(savedLocale);
+  }, [workflow.id, savedLocale]);
   const savedTimeoutMs = workflow.settings?.timeoutMs;
+  const workflowTags = sanitizeTags(workflow.tags);
+  const [tagInput, setTagInput] = useState('');
+  const [tagError, setTagError] = useState<string | null>(null);
+  useEffect(() => {
+    setTagInput('');
+    setTagError(null);
+  }, [workflow.id]);
   const [timeoutInput, setTimeoutInput] = useState(
     typeof savedTimeoutMs === 'number' && savedTimeoutMs > 0 ? String(savedTimeoutMs / 1000) : '',
   );
@@ -524,6 +545,22 @@ function WorkflowSettingsView({
   }, [loadWorkflows]);
   const errorWorkflowId = workflow.settings?.errorWorkflowId ?? '';
   const handlerCandidates = workflows.filter((entry) => entry.id !== workflow.id);
+
+  function commitTag() {
+    const result = addWorkflowTag(workflow.tags, tagInput);
+    if (result.error) {
+      setTagError(result.error);
+      return;
+    }
+    onChangeWorkflow({ tags: result.tags });
+    setTagInput('');
+    setTagError(null);
+  }
+
+  function removeTag(tag: string) {
+    onChangeWorkflow({ tags: removeWorkflowTag(workflow.tags, tag) });
+    setTagError(null);
+  }
 
   return (
     <aside className="inspector" aria-label="Workflow settings">
@@ -564,26 +601,65 @@ function WorkflowSettingsView({
           <p className="insp-help">A short note for future you. It appears on the workflow card in Studio.</p>
         </div>
 
-        <div className="insp-field">
-          <label className="insp-label" htmlFor={tagsId}>
+        <div className="insp-field tag-editor-field">
+          <span className="insp-label" id={`${tagsId}-label`}>
             Tags <span className="insp-optional">optional</span>
-          </label>
-          <input
-            id={tagsId}
-            className="insp-input"
-            value={(workflow.tags ?? []).join(', ')}
-            placeholder="sales, support, daily"
-            onChange={(event) =>
-              onChangeWorkflow({
-                tags: event.target.value
-                  .split(',')
-                  .map((tag) => tag.trim())
-                  .filter((tag, index, list) => Boolean(tag) && list.indexOf(tag) === index)
-                  .slice(0, 12),
-              })
-            }
-          />
-          <p className="insp-help">Separate tags with commas. They help you group workflows in Studio.</p>
+          </span>
+          {workflowTags.length > 0 ? (
+            <ul className="tag-editor-list" aria-labelledby={`${tagsId}-label`}>
+              {workflowTags.map((tag) => (
+                <li className="tag-chip" key={tag}>
+                  <span className="tag-chip-label">{tag}</span>
+                  <button
+                    type="button"
+                    className="tag-chip-remove"
+                    aria-label={`Remove tag ${tag}`}
+                    title={`Remove tag ${tag}`}
+                    onClick={() => removeTag(tag)}
+                  >
+                    <X size={12} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="tag-editor-empty">No tags yet.</p>
+          )}
+          <div className="tag-editor-add">
+            <input
+              id={tagsId}
+              className="insp-input"
+              value={tagInput}
+              placeholder="e.g. support, newsletter"
+              maxLength={40}
+              autoComplete="off"
+              aria-labelledby={`${tagsId}-label`}
+              aria-invalid={Boolean(tagError)}
+              aria-describedby={tagError ? `${tagsId}-error ${tagsId}-help` : `${tagsId}-help`}
+              onChange={(event) => {
+                setTagInput(event.target.value);
+                if (tagError) setTagError(null);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  commitTag();
+                }
+              }}
+            />
+            <button type="button" className="tag-editor-add-btn" onClick={commitTag}>
+              <Plus size={14} aria-hidden="true" />
+              Add
+            </button>
+          </div>
+          {tagError ? (
+            <p id={`${tagsId}-error`} className="tag-editor-error" role="alert">
+              {tagError}
+            </p>
+          ) : null}
+          <p id={`${tagsId}-help`} className="insp-help">
+            Up to 12 tags, 40 characters each. Use tags to filter workflows on the Studio page.
+          </p>
         </div>
 
         <div className="insp-field">
@@ -621,6 +697,62 @@ function WorkflowSettingsView({
             {timezoneInvalid
               ? 'This timezone is not recognized. Daily and cron schedules use local time until it is fixed. Use an IANA name such as America/New_York or UTC.'
               : 'Daily at-times and cron schedules use this timezone. Leave blank to use server/browser local time.'}
+          </p>
+        </div>
+
+        <div className="insp-field">
+          <label className="insp-label" htmlFor={localeId}>
+            Locale <span className="insp-optional">optional</span>
+          </label>
+          <input
+            id={localeId}
+            className="insp-input"
+            list={localeListId}
+            value={localeInput}
+            placeholder="Runtime default"
+            maxLength={35}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            aria-invalid={Boolean(localeError)}
+            aria-describedby={`${localeId}-help`}
+            onChange={(event) => {
+              const next = event.target.value.slice(0, 35);
+              setLocaleInput(next);
+              const parsed = parseWorkflowLocaleSetting(next);
+              if (parsed.ok) {
+                onChangeWorkflow({
+                  settings: {
+                    ...(workflow.settings ?? {}),
+                    locale: parsed.value,
+                  },
+                });
+              }
+            }}
+            onBlur={() => {
+              const parsed = parseWorkflowLocaleSetting(localeInput);
+              if (parsed.ok) {
+                setLocaleInput(parsed.value);
+                onChangeWorkflow({
+                  settings: {
+                    ...(workflow.settings ?? {}),
+                    locale: parsed.value,
+                  },
+                });
+              }
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') event.currentTarget.blur();
+            }}
+          />
+          <datalist id={localeListId}>
+            {COMMON_WORKFLOW_LOCALES.map((locale) => (
+              <option key={locale} value={locale} />
+            ))}
+          </datalist>
+          <p id={`${localeId}-help`} className="insp-help" role={localeError ? 'alert' : undefined}>
+            {localeError ??
+              'BCP 47 language tag for dates in Date & Time output, such as de-DE or en-GB. Month and weekday names use it. Leave blank for the browser or server default.'}
           </p>
         </div>
 
@@ -832,6 +964,8 @@ export function Inspector({
   const isAI = def?.category === 'ai';
   const provider = providerLabel(config.provider);
   const isDisabled = Boolean(node.disabled);
+  const hasModelPicker =
+    fields.some((field) => field.key === 'provider') && fields.some((field) => field.key === 'model');
 
   const setupTabId = `${baseId}-tab-setup`;
   const outputTabId = `${baseId}-tab-output`;
@@ -843,6 +977,31 @@ export function Inspector({
   function updateConfig(key: string, value: unknown) {
     if (!node) return;
     onChangeNode(node.id, { config: { ...(node.config ?? {}), [key]: value } });
+  }
+
+  function renderField(field: FieldDef) {
+    const showPicker =
+      hasModelPicker && field.key === 'model' && supportsModelDiscovery(config.provider);
+    return (
+      <Fragment key={field.key}>
+        <FieldControl
+          field={field}
+          node={node!}
+          value={fieldValue(node!, field)}
+          credentials={credentials}
+          onChange={updateConfig}
+          onOpenConnections={onOpenConnections}
+        />
+        {showPicker && (
+          <ModelPicker
+            provider={String(config.provider ?? '')}
+            credentialId={String(config.credentialId ?? '')}
+            currentModel={String(config.model ?? '')}
+            onSelect={(model) => updateConfig('model', model)}
+          />
+        )}
+      </Fragment>
+    );
   }
 
   return (
@@ -974,17 +1133,7 @@ export function Inspector({
             )}
 
             <div className="insp-form">
-              {basicFields.map((field) => (
-                <FieldControl
-                  key={field.key}
-                  field={field}
-                  node={node}
-                  value={fieldValue(node, field)}
-                  credentials={credentials}
-                  onChange={updateConfig}
-                  onOpenConnections={onOpenConnections}
-                />
-              ))}
+              {basicFields.map(renderField)}
 
               {advancedFields.length > 0 && (
                 <section className={`insp-adv${isAI ? '' : ' is-plain'}`}>
@@ -1019,17 +1168,7 @@ export function Inspector({
                   </button>
                   {advancedOpen && (
                     <div className="insp-adv-body" id={advancedId}>
-                      {advancedFields.map((field) => (
-                        <FieldControl
-                          key={field.key}
-                          field={field}
-                          node={node}
-                          value={fieldValue(node, field)}
-                          credentials={credentials}
-                          onChange={updateConfig}
-                          onOpenConnections={onOpenConnections}
-                        />
-                      ))}
+                      {advancedFields.map(renderField)}
                     </div>
                   )}
                 </section>

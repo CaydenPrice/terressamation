@@ -122,6 +122,8 @@ export interface WorkflowNode {
   settings?: NodeSettings;
   /** Embedded definition for a user-made custom API node (`custom.<id>`). */
   customDef?: CustomNodeDef;
+  /** Mock output items used only by manual and test runs. Live runs ignore this. */
+  pinnedData?: Item[];
 }
 
 export interface WorkflowEdge {
@@ -134,6 +136,8 @@ export interface WorkflowEdge {
 
 export interface WorkflowSettings {
   timezone?: string;
+  /** BCP 47 language tag for dates and numbers, for example de-DE. Blank means the runtime default. */
+  locale?: string;
   errorMode?: 'stop' | 'continue';
   /** Workflow to run when this one fails. */
   errorWorkflowId?: string;
@@ -260,6 +264,8 @@ export interface StepRun {
   logs?: string[];
   /** How many tries the step needed (1 when it succeeded first time). */
   attempts?: number;
+  /** True when the step returned pinned test data and did not run its node. */
+  pinned?: boolean;
 }
 
 export type ExecutionMode = 'manual' | 'webhook' | 'schedule' | 'test' | 'form' | 'chat' | 'error';
@@ -426,6 +432,8 @@ export interface ChatResult {
 
 export interface RunOptions {
   mode?: ExecutionMode;
+  /** Use pinned node output instead of running nodes. Defaults to true for manual/test runs only; live modes and API v1 set false. */
+  allowPinnedData?: boolean;
   /** Initial payload. Manual runs use it directly; webhooks receive a request wrapper. */
   triggerData?: Record<string, unknown>;
   /** Run from this node. Defaults to the first trigger, then the first node. */

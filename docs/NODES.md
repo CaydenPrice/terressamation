@@ -81,9 +81,9 @@ In both editions, only workflows that are **Live** and have an enabled trigger w
 
 **What it does.** Run when an HTTP request hits the workflow webhook path.
 
-**How it works.** Emits one item with { body, query, headers, method }. When a request carries body, query, headers, or method fields, those become the trigger item. Choose open access, a shared secret header, HTTP Basic auth with a username and password, or an HMAC-SHA256 signature of the raw request body. HMAC signatures are sent in a configurable header as sha256=<hex> or the plain hex digest, and they cover the exact bytes received, so send JSON with Content-Type: application/json. HMAC checks do not include a timestamp tolerance or replay protection. Headers and auth values are redacted before the run is saved. In the server edition the endpoint is /api/webhooks/<path>; in the browser edition a local tester page (#/webhooks/<path>) calls the in-browser backend, and external URLs need the server edition. The local tester signs the compact JSON body it sends.
+**How it works.** Emits one item with { body, query, headers, method }. When a request carries body, query, headers, or method fields, those become the trigger item. Choose open access, a shared secret header, HTTP Basic auth with a username and password, or an HMAC-SHA256 signature of the raw request body. HMAC signatures are sent in a configurable header as sha256=<hex> or the plain hex digest, and they cover the exact bytes received, so send JSON with Content-Type: application/json. HMAC checks do not include a timestamp tolerance or replay protection. An optional Link expiry blocks requests with HTTP 410 after the date and time (`YYYY-MM-DDTHH:MM` local time, date-only to the end of that local day, or an ISO value with a timezone). An invalid expiry blocks the link with HTTP 410 "This link is not available." An optional Submission limit accepts only that many accepted requests, then returns HTTP 429 "This link has reached its submission limit." Failed method or auth checks do not consume a count. Counters persist per trigger in `public-limits.json` on the server or `publicCounters` in browser local storage; clearing app data resets them. Headers and auth values are redacted before the run is saved. In the server edition the endpoint is /api/webhooks/<path>; in the browser edition a local tester page (#/webhooks/<path>) calls the in-browser backend, and external URLs need the server edition. The local tester signs the compact JSON body it sends.
 
-**In the code.** shared/catalog.ts defines path, method, sampleBody, auth, authHeader, authToken, basicUsername, basicPassword, hmacSecret, and hmacHeader. shared/webhook-auth.ts provides verifyBasicAuth(), verifyHmacSignature(), hmacSha256Hex(), and normalizeHmacHeaderName() using Web Crypto only. server/engine.ts case "trigger.webhook" shapes the trigger item. server/app.ts handles /api/webhooks/:path: finds active workflows with a matching enabled node, checks method and the configured auth mode, then runs runWorkflowWithStore() with mode "webhook"; it captures the raw JSON body for HMAC checks. The browser uses webhookRoutes() in src/lib/browser/backend.ts and src/pages/WebhookTester.tsx with the same helper checks.
+**In the code.** shared/catalog.ts defines path, method, sampleBody, auth, authHeader, authToken, basicUsername, basicPassword, hmacSecret, hmacHeader, expiresAt, and maxSubmissions. shared/webhook-auth.ts provides verifyBasicAuth(), verifyHmacSignature(), hmacSha256Hex(), and normalizeHmacHeaderName() using Web Crypto only. shared/public-limits.ts provides parseLinkExpiry(), normalizeSubmissionLimit(), evaluatePublicLimit(), and publicLimitKey(); server Store and BrowserStore keep counters in public-limits.json or browser publicCounters. server/engine.ts case "trigger.webhook" shapes the trigger item. server/app.ts handles /api/webhooks/:path: finds active workflows with a matching enabled node, checks method, expiry, auth, and the cap, then runs runWorkflowWithStore() with mode "webhook"; it captures the raw JSON body for HMAC checks. The browser uses webhookRoutes() in src/lib/browser/backend.ts and src/pages/WebhookTester.tsx with the same helpers.
 
 **Settings.**
 
@@ -99,6 +99,8 @@ In both editions, only workflows that are **Live** and have an enabled trigger w
 | `basicPassword` | Password | Stored in this workflow config. Exports remove it, and it is never shown to callers. Required for Basic auth. |
 | `hmacSecret` | HMAC secret | Signs the raw request body with HMAC-SHA256. Stored in this workflow config; exports remove it. Required for HMAC signature auth. |
 | `hmacHeader` | Signature header | Header name that carries the signature. Send sha256=<hex> or the plain hex digest of the raw body. |
+| `expiresAt` | Link expiry | Stop accepting requests after this date and time. Leave blank for no expiry. Use YYYY-MM-DDTHH:MM (local time), a date-only value for the end of that local day, or an ISO date with a timezone. |
+| `maxSubmissions` | Submission limit | Stop accepting requests after this many accepted submissions. Leave blank or 0 for no limit. |
 
 **Output.** main: one item with { body, query, headers, method }.
 
@@ -107,6 +109,7 @@ In both editions, only workflows that are **Live** and have an enabled trigger w
 - Flip Live in the top bar before sending requests.
 - Use a long random value and store it in Connections or a password manager, not in chat or email.
 - HMAC signatures cover the raw body bytes. There is no replay protection, so use HTTPS and check timestamps in a first step if you need them.
+- Set a Link expiry or Submission limit before sharing the webhook URL. Failed auth and wrong-method requests do not consume the limit.
 
 ### Schedule Trigger
 
@@ -152,9 +155,9 @@ In both editions, only workflows that are **Live** and have an enabled trigger w
 
 **What it does.** Show a hosted form page and run when someone submits it.
 
-**How it works.** Emits one item with { body, query, headers, method }, where body holds the validated answers. Required fields, email format, number values, and select options are checked before the workflow runs. A Respond to Webhook node can send a custom reply. In the browser edition the form link (#/forms/<path>) is local to this browser and works while the workflow is Live; a public link for other people needs the server edition.
+**How it works.** Emits one item with { body, query, headers, method }, where body holds the validated answers. Required fields, email format, number values, and select options are checked before the workflow runs. A Respond to Webhook node can send a custom reply. An optional Link expiry blocks the form page and submissions with HTTP 410 after the date and time; an invalid expiry blocks the link with HTTP 410 "This link is not available." An optional Submission limit accepts only that many replies, then returns HTTP 429 "This link has reached its submission limit." Invalid submissions do not consume a count. Counters persist per trigger in `public-limits.json` on the server or `publicCounters` in browser local storage; clearing app data resets them. In the browser edition the form link (#/forms/<path>) is local to this browser and works while the workflow is Live; a public link for other people needs the server edition.
 
-**In the code.** shared/catalog.ts stores fields as JSON. src/lib/browser/backend.ts formSchemaFor() and validateSubmission() parse and check fields. server/app.ts serves GET and POST /api/forms/:path in the server edition; src/lib/browser/backend.ts formRoutes() runs the same logic locally. src/pages/PublicForm.tsx renders the page.
+**In the code.** shared/catalog.ts stores fields as JSON, plus expiresAt and maxSubmissions. shared/public-limits.ts provides parseLinkExpiry(), normalizeSubmissionLimit(), evaluatePublicLimit(), and publicLimitKey(); server Store and BrowserStore keep counters in public-limits.json or browser publicCounters. src/lib/browser/backend.ts formSchemaFor() and validateSubmission() parse and check fields. server/app.ts serves GET and POST /api/forms/:path in the server edition and checks expiry and the cap before running; src/lib/browser/backend.ts formRoutes() runs the same logic locally. src/pages/PublicForm.tsx renders the page.
 
 **Settings.**
 
@@ -167,6 +170,8 @@ In both editions, only workflows that are **Live** and have an enabled trigger w
 | `submitLabel` | Button text |  |
 | `successMessage` | Message after submit |  |
 | `sampleBody` | Sample submission (JSON) | Used when you test the workflow in the builder. Real submissions arrive as { body, query, headers, method }. |
+| `expiresAt` | Link expiry | Stop accepting replies after this date and time. Leave blank for no expiry. Use YYYY-MM-DDTHH:MM (local time), a date-only value for the end of that local day, or an ISO date with a timezone. |
+| `maxSubmissions` | Submission limit | Stop accepting replies after this many accepted submissions. Leave blank or 0 for no limit. |
 
 **Output.** main: one item with { body, query, headers, method }.
 
@@ -174,6 +179,7 @@ In both editions, only workflows that are **Live** and have an enabled trigger w
 
 - Fields is a JSON array with name, label, type, and required.
 - Add Respond to Webhook after the trigger to control the thank-you reply.
+- Set a Link expiry or Submission limit to stop replies automatically. Invalid attempts and validation errors do not consume the limit.
 
 ### Chat Trigger
 
@@ -181,9 +187,9 @@ In both editions, only workflows that are **Live** and have an enabled trigger w
 
 **What it does.** Give the workflow a chat page that runs on each message.
 
-**How it works.** Emits one item with { message, sessionId, history }. The reply comes from the execution response body, a field named reply, text, answer, message, or output, or the matching field on the first output item. In the browser edition the chat link (#/chat/<path>) works locally in this browser while Live; a public page for other people needs the server edition.
+**How it works.** Emits one item with { message, sessionId, history }. The reply comes from the execution response body, a field named reply, text, answer, message, or output, or the matching field on the first output item. An optional Link expiry blocks the chat page and messages with HTTP 410 after the date and time; an invalid expiry blocks the link with HTTP 410 "This link is not available." An optional Submission limit accepts only that many messages, then returns HTTP 429 "This link has reached its submission limit." Empty or invalid messages do not consume a count. Counters persist per trigger in `public-limits.json` on the server or `publicCounters` in browser local storage; clearing app data resets them. In the browser edition the chat link (#/chat/<path>) works locally in this browser while Live; a public page for other people needs the server edition.
 
-**In the code.** shared/catalog.ts defines path, title, greeting, placeholder, and sampleMessage. server/engine.ts case "trigger.chat" shapes the message item. server/app.ts handles GET and POST /api/chat/:path; src/lib/browser/backend.ts chatRoutes() and replyFromExecution() run it locally. src/pages/PublicChat.tsx renders the page.
+**In the code.** shared/catalog.ts defines path, title, greeting, placeholder, sampleMessage, expiresAt, and maxSubmissions. shared/public-limits.ts provides parseLinkExpiry(), normalizeSubmissionLimit(), evaluatePublicLimit(), and publicLimitKey(); server Store and BrowserStore keep counters in public-limits.json or browser publicCounters. server/engine.ts case "trigger.chat" shapes the message item. server/app.ts handles GET and POST /api/chat/:path; src/lib/browser/backend.ts chatRoutes() and replyFromExecution() run it locally. src/pages/PublicChat.tsx renders the page.
 
 **Settings.**
 
@@ -194,6 +200,8 @@ In both editions, only workflows that are **Live** and have an enabled trigger w
 | `greeting` | Welcome message |  |
 | `placeholder` | Input placeholder |  |
 | `sampleMessage` | Sample message | Used when you test the workflow in the builder. Real messages arrive as { message, sessionId, history }. |
+| `expiresAt` | Link expiry | Stop accepting messages after this date and time. Leave blank for no expiry. Use YYYY-MM-DDTHH:MM (local time), a date-only value for the end of that local day, or an ISO date with a timezone. |
+| `maxSubmissions` | Submission limit | Stop accepting messages after this many accepted messages. Leave blank or 0 for no limit. |
 
 **Output.** main: one item with { message, sessionId, history }.
 
@@ -201,6 +209,7 @@ In both editions, only workflows that are **Live** and have an enabled trigger w
 
 - Return a field called reply or text for a clean chat answer.
 - History keeps the last messages from the same session.
+- Set a Link expiry or Submission limit to stop new messages automatically. Empty messages do not consume the limit.
 
 ## AI
 
@@ -514,6 +523,59 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 - Unsafe links such as javascript: are dropped; the link text stays.
 - Use HTML to Markdown to clean rich text before sending it to a text-only field.
 
+### XML
+
+`core.xml` · Core
+
+**What it does.** Parse XML text into JSON or build XML text from JSON.
+
+**How it works.** Parse reads XML text and returns JSON. The root element content is returned directly without a wrapper key. An element with only text becomes a trimmed string; attributes become keys prefixed with @; repeated sibling elements become arrays; text on an element with attributes or children becomes #text. Build takes a JSON value (a JSON string is parsed first) and wraps it in rootName: object keys become child elements, arrays repeat the element, @ keys become attributes, and #text adds text content. DOCTYPE and ENTITY declarations are rejected, entities are limited to the predefined five and numeric references, and input and output are capped at 1 MB, 64 levels, 50,000 elements, and 100 attributes per element. Bad XML or JSON stops the node with a clear message.
+
+**In the code.** shared/catalog.ts defines operation, value, rootName, outputField. shared/xml.ts exports parseXml() and buildXml() with secure limits. server/engine.ts case "core.xml" resolves expressions per item, calls parseXml() or buildXml(), and writes the result under outputField (default "data").
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Parse turns XML text into JSON. Build turns JSON into XML text. |
+| `value` | XML or JSON | Expressions are allowed. Parse expects XML text. Build expects a JSON value (a JSON string also works). DOCTYPE and ENTITY declarations are rejected. Required. |
+| `rootName` | Root element | Name of the root element for Build XML. Must be a valid XML name. |
+| `outputField` | Save result in field | Parsed JSON or built XML is stored in this field. The other item fields stay. |
+
+**Output.** main: each input item keeps its fields plus outputField with parsed JSON or built XML text.
+
+**Tips.**
+
+- DOCTYPE and ENTITY declarations are rejected to block external-entity attacks.
+- Use @id in build JSON to add an id attribute to the parent element.
+- Parse returns the root element content directly; add your own wrapper field if you need the root tag name.
+
+### HTML
+
+`core.html` · Core
+
+**What it does.** Extract text, title, or links from HTML without running scripts.
+
+**How it works.** For each item the node resolves the HTML text and applies the chosen operation. Extract text removes the head element, comments, declarations, scripts, styles, templates, and tags, turns block tags into line breaks, decodes common entities, and collapses extra whitespace. Extract title returns the first title element text. Extract links returns an array of { text, href } pairs, decodes entities in attributes, ignores anchors without href, and skips javascript, vbscript, and data targets. Nothing is fetched or executed. Input is capped at 1 MB, link results at 500 links, and text at 200,000 characters.
+
+**In the code.** shared/catalog.ts defines operation, value, outputField. shared/html.ts exports htmlToText(), extractHtmlTitle(), and extractHtmlLinks() using a linear scanner with quote-aware tag skipping. server/engine.ts case "core.html" resolves expressions with resolveValue(), runs the chosen helper per item, and stores the result under outputField (default "data").
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Text removes head, scripts, styles, comments, and tags, then decodes common entities. Links returns { text, href } pairs and skips javascript, vbscript, and data targets. |
+| `value` | HTML | HTML text or an expression that returns HTML. Scripts are never run and nothing is fetched. Required. |
+| `outputField` | Save result in field | Extracted text, title, or links array is stored in this field. The other item fields stay. |
+
+**Output.** main: each input item keeps its fields plus outputField with a text string, title string, or links array.
+
+**Tips.**
+
+- Use Extract title after HTTP Request to label pages or feeds.
+- Extract links skips unsafe javascript: and data: targets.
+- Pair with Markdown when you need to turn HTML into Markdown instead.
+
 ### Merge
 
 `core.merge` · Core
@@ -566,7 +628,7 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 **What it does.** Format, shift, or read the current date and time.
 
-**How it works.** Format turns a date into text with tokens YYYY, MM, DD, HH, mm, and ss in UTC. Add shifts a date by minutes, hours, days, or weeks and returns an ISO time. Now returns the run start time as ISO. A missing or invalid date stops the node.
+**How it works.** Format turns a date into text with tokens YYYY, MM, MMMM, MMM, DD, dddd, ddd, HH, mm, and ss. It uses the workflow timezone when set (UTC otherwise); month and weekday names use the workflow locale when set. Add shifts a date by minutes, hours, days, or weeks and returns an ISO time. Now returns the run start time as ISO. A missing or invalid date stops the node.
 
 **In the code.** server/engine.ts case "core.dateTime" parses the value with new Date(), uses state.runDate for now, formats with token replacement in UTC, and adds unitMs offsets.
 
@@ -576,7 +638,7 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 | --- | --- | --- |
 | `operation` | Operation |  |
 | `value` | Date value | An ISO date, a readable date, or an expression that returns one. |
-| `format` | Format | Tokens: YYYY, MM, DD, HH, mm, ss. Leave empty for an ISO timestamp. |
+| `format` | Format | Tokens: YYYY, MM, MMMM, MMM, DD, dddd, ddd, HH, mm, ss. Month and weekday names use the workflow locale; time uses the workflow timezone (UTC if unset). Leave empty for an ISO timestamp. |
 | `amount` | Amount |  |
 | `unit` | Unit | Use a negative amount to subtract time. |
 | `outputField` | Save result in field |  |
@@ -585,7 +647,7 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 **Tips.**
 
-- Formatting uses UTC; check the time for local reports.
+- Set a workflow timezone and locale to localize month and weekday names.
 - Add days then Format to build due dates.
 
 ### Crypto
@@ -687,6 +749,31 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 - Use it inside an IF branch to reject bad input with a clear message.
 - Add expressions such as {{ $json.orderId }} so the error says which item failed.
+
+### Sticky Note
+
+`core.note` · Core
+
+**What it does.** Leave a free-floating note on the canvas for your team.
+
+**How it works.** A sticky note is a canvas annotation, not a workflow step. Set its text and color in the Inspector. It has no handles on the canvas, never runs, does not appear in execution steps, and the Checks panel ignores it. Notes stay in the workflow JSON, version history, and exports; n8n export uses a n8n sticky note.
+
+**In the code.** shared/catalog.ts defines core.note with text and color fields, zero visible handles in src/builder/FlowNode.tsx, and a pastel card style in src/builder/builder.css. server/engine.ts filters core.note out before choosing a trigger or running steps. shared/lint.ts excludes notes from runnable checks. src/lib/n8n.ts maps core.note to n8n-nodes-base.stickyNote.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `text` | Note text | A note on the canvas. It does not run and does not pass data. |
+| `color` | Color | Pick a note color for this card on the canvas. |
+
+**Output.** None. Sticky notes stay on the canvas and do not run or output items.
+
+**Tips.**
+
+- Use notes to label a branch or remind the next editor why a step exists.
+- Per-node notes in the Inspector still work for notes attached to a single step.
+- Delete a sticky note like any other node: select it and press Delete.
 
 ## Logic
 

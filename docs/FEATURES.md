@@ -15,10 +15,10 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Add-node panel with search and categories | S | `N` toggles the library, `/` focuses search, aliases in the catalog |
 | Undo / redo | S | 50-step in-browser history; autosave does not break undo |
 | Copy / paste, duplicate nodes, multi-select | S | Shift/Ctrl/Cmd-click or Shift-drag to select several nodes; `Ctrl/⌘+C/X/V/D` copy, cut, paste, and duplicate; Delete removes the selection; in-memory clipboard; one undo step |
-| Sticky notes / canvas annotations | P | Per-node notes exist; free-floating sticky notes are planned |
+| Sticky notes / canvas annotations | S | Free-floating **Sticky Note** canvas cards (`core.note`) with text and yellow, pink, blue, or green colors. Notes never run, are ignored by Checks, and stay in the workflow JSON, versions, and exports (n8n import/export uses sticky notes). Per-node notes remain in the Inspector |
 | Enable / disable a node | S | Inspector toggle; disabled nodes pass items through |
 | Rename nodes and workflows | S | Inline in the builder top bar and inspector |
-| Workflow description, tags, settings | P | Description, error mode, error workflow, workflow timeout (1–600 seconds), and IANA workflow timezone are editable in workflow settings; tags are API/import only |
+| Workflow description, tags, settings | S | Description, error mode, error workflow, workflow timeout (1–600 seconds), IANA workflow timezone, BCP 47 locale, and tag chips (up to 12) are editable in workflow settings; the Dashboard filters workflows by tag |
 | Live / Draft publishing | S | Webhooks, forms, chat, and schedules accept traffic only while Live. Browser edition runs local demo triggers only in this browser; server edition runs public and always-on triggers |
 | Autosave and save status | S | Debounced save with Saved / Saving / Unsaved / Failed status |
 | Keyboard shortcuts and discoverable help | S | `?` opens the shortcut panel; `Ctrl/⌘+S`, `Ctrl/⌘+Enter`, `N`, `/`, undo/redo, delete, copy/cut/paste/duplicate selected steps |
@@ -29,7 +29,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Import / export n8n JSON | P | Core-node mapping, branch/merge mapping, round-trip metadata; not tested against a live n8n |
 | Export secret sanitization | S | Strips secret-named keys, credential ids, webhook auth token, and sensitive header/query rows |
 | Workflow templates in the editor | S | **Templates** drawer in the builder: search, step preview, and **Insert template** adds the template's steps and connections to the current workflow with one undo step; nothing is replaced |
-| Workflow version history and restore | S | Local snapshots per workflow, restorable from the builder |
+| Workflow version history and restore | S | Local snapshots per workflow, restorable from the builder. **Compare** can restore single details, fields, step properties, or whole steps as well as replacing the full version |
 | Git-based environments / source control | N | Planned; JSON export is Git-friendly today |
 | Natural-language workflow builder | P | Studio prompt bar matches a task to a template; no LLM workflow generation |
 | Workflow linter and publish preflight | S | **Checks** panel flags empty workflows, missing or disabled triggers, missing/duplicate public paths (including Live path clashes with other workflows), missing required fields, orphan and dead-end steps, and likely secrets in ordinary fields; **Copy report**; publishing a draft with errors opens a preflight confirmation with Cancel or Publish anyway |
@@ -60,7 +60,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Respond to Webhook | S | Custom status, headers, body for webhook and form requests |
 | Stop and Error | S | Dedicated `core.stopError` node with an expression-aware error message; stops the run as an error, or passes items with an `error` field when Continue mode applies |
 | No-Op / Wait for approval | N | Planned |
-| File, XML, HTML, Markdown, GraphQL, database, SSH, FTP nodes | P | **Markdown** (`core.markdown`: safe Markdown to HTML and HTML to Markdown) and **GraphQL Request** (`core.graphql`: endpoint, query, variables, headers, optional Header auth connection, timeout, outbound guard) are built in. File, XML, HTML, database, SSH, and FTP nodes are still not built in; use HTTP Request or Code |
+| File, XML, HTML, Markdown, GraphQL, database, SSH, FTP nodes | P | **Markdown** (`core.markdown`: safe Markdown to HTML and HTML to Markdown), **GraphQL Request** (`core.graphql`: endpoint, query, variables, headers, optional Header auth connection, timeout, outbound guard), **XML** (`core.xml`: parse XML to JSON and build XML from JSON; dependency-free, rejects DOCTYPE/ENTITY, 1 MB input cap), and **HTML** (`core.html`: extract text, title, or links without running scripts; skips javascript/data/vbscript link targets) are built in. File, database, SSH, and FTP nodes are still not built in; use HTTP Request or Code |
 | Community nodes / plugin SDK | N | Planned; no third-party package installation from the UI |
 | Custom node development kit | N | Catalog and engine are in-repo TypeScript; no published SDK |
 
@@ -69,12 +69,13 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Capability | Terressamation | Status | Notes |
 | --- | --- | --- | --- |
 | Manual trigger | S | Sample payload, Run button, API runs |
-| Webhook trigger | S | `ANY`/GET/POST/PUT/PATCH/DELETE, sample body, CORS; Live only. Browser local demo: local webhook tester at `#/webhooks/<path>`; external `/api/webhooks/<path>` URLs need the server edition |
+| Webhook trigger | S | `ANY`/GET/POST/PUT/PATCH/DELETE, sample body, CORS, optional link expiry (HTTP 410) and submission cap (HTTP 429) with persisted per-trigger counters; Live only. Browser local demo: local webhook tester at `#/webhooks/<path>`; external `/api/webhooks/<path>` URLs need the server edition |
 | Webhook auth | S | None, shared secret header, HTTP Basic (username and password), or HMAC-SHA256 signature of the raw body (`sha256=<hex>` or plain hex in a configurable header). Works in the local tester and on the server. No JWT, OAuth, timestamp tolerance, or replay protection |
 | Webhook custom response | S | Via Respond to Webhook node |
+| Webhook request log | S | **Webhook log** page (`/webhook-log`) keeps the last 200 attempts: accepted, not found, wrong method, auth failed, expired, limit reached, invalid request, and failed. Stores redacted headers, query values, and sensitive body fields; filters by path and outcome; Details view; Clear log with confirmation; one-click **Replay** uses the saved redacted request and requires studio access (skips public auth, expiry, and submission caps). Browser edition keeps the log in this browser; server edition saves `webhook-log.json` with mode 600 |
 | Schedule trigger | S | Every N minutes/hours, daily at a 24h time, or custom cron: 5 fields (minute hour day month weekday) or 6 fields with leading seconds, lists, ranges, steps, month/weekday names, Sunday as 0 or 7, day-of-month OR day-of-week. Uses the workflow timezone when set (IANA; blank uses local time). Daily and cron schedules handle daylight saving changes safely. Browser local demo fires while the site is open in a tab; always-on runs need the server edition |
-| Form trigger and hosted form page | S | JSON field definitions, validation, success message, `/forms/<path>`, Live only. Browser local demo link `#/forms/<path>` works on this device; public links need the server edition |
-| Chat trigger and hosted chat page | S | `/chat/<path>`, session id, reply extracted from the workflow's final output, Live only. Browser local demo link `#/chat/<path>` works on this device; public links need the server edition |
+| Form trigger and hosted form page | S | JSON field definitions, validation, success message, optional link expiry (HTTP 410) and submission cap (HTTP 429), `/forms/<path>`, Live only. Browser local demo link `#/forms/<path>` works on this device; public links need the server edition |
+| Chat trigger and hosted chat page | S | `/chat/<path>`, session id, reply extracted from the workflow's final output, optional link expiry (HTTP 410) and message cap (HTTP 429), Live only. Browser local demo link `#/chat/<path>` works on this device; public links need the server edition |
 | App triggers (Gmail, Slack, GitHub, RSS, IMAP, etc.) | N | Use webhooks or schedules plus HTTP Request |
 | Error Trigger node | P | Implemented as the **Error workflow** workflow setting instead of a node |
 | Execute Workflow Trigger | P | Sub-workflows are called directly; the entry receives the caller's item as trigger data |
@@ -88,9 +89,9 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Capability | Terressamation | Status | Notes |
 | --- | --- | --- | --- |
 | `{{ }}` expressions in fields | S | Full expressions preserve type; mixed strings interpolate |
-| Built-in variables | P | `$json`, `$node`, `$now`, `$today`, `$itemIndex`, `$workflow`, `$execution`, `$vars` |
-| n8n-compatible extras | N | No `$input`, `$items`, `$binary`, `$env`, `$jmespath`, `$if`, `$max`, `$min`, `$runIndex`, `$prevNode` |
-| Expression autocomplete / variable picker | P | Popup suggestions inside an unclosed `{{ ... }}` for built-ins (`$json`, `$node`, `$vars`, `$now`, `$today`, `$workflow`, `$execution`, `$itemIndex`), workspace variables, and workflow step names (`$node["Step"].json`). `Ctrl/⌘+Space` opens suggestions anywhere; Arrow keys and Enter/Tab accept, Escape closes. No drag-to-map pills yet |
+| Built-in variables | P | `$json`, `$node`, `$now`, `$today`, `$itemIndex`, `$workflow`, `$execution`, `$vars`; helpers `$if(condition, whenTrue, whenFalse)` (only the chosen branch runs), `$max(...dates)` (latest), `$min(...dates)` (earliest) returning ISO text |
+| n8n-compatible extras | P | `$if`, `$max`, and `$min` work as n8n-compatible helpers; `$max`/`$min` read ISO dates, epoch milliseconds, Date values, or arrays of dates and return ISO text. Still no `$input`, `$items`, `$binary`, `$env`, `$jmespath`, `$runIndex`, `$prevNode` |
+| Expression autocomplete / variable picker | P | Popup suggestions inside an unclosed `{{ ... }}` for built-ins (`$json`, `$node`, `$vars`, `$now`, `$today`, `$workflow`, `$execution`, `$itemIndex`, `$if`, `$max`, `$min`), workspace variables, and workflow step names (`$node["Step"].json`). `Ctrl/⌘+Space` opens suggestions anywhere; Arrow keys and Enter/Tab accept, Escape closes. Inspector text and textarea fields also show **Insert data** pills for `$json`, workspace variables, and other steps: drag a pill into the field or click it to insert at the last caret position (or at the end). Pills are capped at 8 variables and 8 steps, with a count of hidden items in the suggestion list. Preview still uses sample data, and pills are not drag-to-map outside the Inspector |
 | Input/output data views per node | S | JSON, Table, and Schema tabs with copy JSON in the Inspector step input/output, run panel, and run detail modal; accessible tabs, table captions, scrollable tables, schema tree, and row/column caps |
 | Table and schema views | S | Table view shows one row per output item with columns for each field; Schema view shows inferred field types, nested objects/arrays, and samples. Very large outputs are capped with a note |
 | Live expression preview | S | Inspector text and textarea fields with `{{ ... }}` show a **Live preview** with sample data using the same safe interpreter as runs (variables and step names included); unbalanced braces and expression errors show inline without running JavaScript. Preview uses sample values, not real run data |
@@ -129,7 +130,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | --- | --- | --- | --- |
 | Encrypted credential store | S | Server edition: AES-256-GCM, key from env or generated `secret.key` (mode 600) |
 | Browser local demo connections | S | Ollama, OpenAI-compatible, HTTP headers saved in this browser's localStorage; masked hints in API responses, left out of exports; not passcode-encrypted; never uploaded |
-| No secret values returned to browser | S | Only name, type, hint, and timestamps from list routes; API key secrets are stored only as hashes |
+| No secret values returned to browser | S | Only name, type, hint, and timestamps from list routes; API key secrets are stored only as hashes. The **Connections** page lists local API key metadata (name, prefix, scopes, created, last used, expiry, and Active or Expired status) with a refresh button, empty and error states, and a link to Developers; full API keys are never returned by the list route |
 | Connection test | S | AI connections send a test prompt; HTTP header connections confirm saved. Works in the browser local demo (provider CORS and mixed-content limits apply) and on the server |
 | AI connections | S | Ollama, OpenAI-compatible; server edition also supports AI Horde provider |
 | HTTP header auth | S | Header map attached to HTTP Request; encrypted on the server, local in the browser demo |
@@ -145,7 +146,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Instance variables | S | CRUD on Variables page, read with `$vars` |
 | Per-environment variables (dev/staging/prod) | N | Single environment |
 | Environment-based server configuration | S | `PORT`, `TERRESSAMATION_DATA_DIR`, encryption key, AI defaults |
-| Timezone and locale controls per workflow | P | Workflow **Timezone** setting (IANA name, for example `America/New_York` or `UTC`) applies to daily and cron schedules; leave blank for server/browser local time. No per-workflow locale or number/date formatting controls yet |
+| Timezone and locale controls per workflow | S | Workflow **Timezone** (IANA name, for example `America/New_York` or `UTC`) applies to daily and cron schedules and to Date & Time format tokens; leave blank for schedules to use server/browser local time and for Date & Time formatting to use UTC. Workflow **Locale** accepts a BCP 47 tag (for example `de-DE` or `en-GB`), is validated and canonicalized, and localizes Date & Time month and weekday tokens (`MMMM`, `MMM`, `dddd`, `ddd`); leave blank for the runtime default. Number formatting controls are not exposed in nodes yet |
 | Secrets manager integration | N | Planned |
 
 ## 9. Executions and debugging
@@ -157,7 +158,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Shared run links | S | Opening a run updates the URL to `/executions/<id>` (browser edition: `#/executions/<id>`). Direct links and refreshes open the run detail modal; **Copy link** copies the shareable URL. Links point to the same local browser or server where the run exists |
 | Retry / re-run | S | Re-run with original trigger input; manual "Run again" too |
 | Run modes | S | Manual, webhook, schedule, form, chat, error, test |
-| Pin data / mock node output | N | Planned |
+| Pin data / mock node output | S | Open a finished run in the Run panel, select a step, and click **Pin output** to save its output as mock data on that node (up to 100 items and 256 KB, sent to the node's first output). Manual and test runs use the pinned items and skip the node; live webhook, form, chat, schedule, and error runs, REST API v1 runs, and sub-workflows started by a live run ignore pinned data. Pinned nodes show a banner with **Unpin** and a **Pinned** step badge; pins travel with the workflow, version snapshots, and exports (secret-named fields are removed in exports). n8n export/import maps pinned data to `pinData`. No editor for hand-editing pinned JSON, and no pin control in the Inspector |
 | Debug in editor / step through | P | Test workflow highlights the selected step; no breakpoints |
 | Edit step output and re-run downstream | N | Planned |
 | Cancel a running execution | N | Planned |
@@ -170,7 +171,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | --- | --- | --- | --- |
 | Workflow version history | S | Snapshot on each save, last 30 kept per workflow |
 | Restore a version | S | Current state is snapshotted first; restore updates content and settings |
-| Visual version diff | S | **Compare** in the Versions list shows details/settings changes, added/removed/renamed/changed steps with old-to-new field values, and added/removed connections. Secret-looking values are hidden. Restore replaces the whole version (not single fields) and asks for confirmation first |
+| Visual version diff | S | **Compare** in the Versions list shows details/settings changes, added/removed/renamed/changed steps with old-to-new field values, and added/removed connections. Secret-looking values are hidden. **Restore** brings back one workflow detail, one step field or property, or a whole step (removed steps return with links when both ends exist; steps added since the version can be removed) without touching other current edits. Whole-version **Restore this version** still replaces everything. Every restore asks for confirmation first and saves the current state as a version |
 | Git / source control sync | N | Planned; plain JSON is easy to commit |
 | Separate dev / staging / prod environments | N | One data directory |
 | Active / draft workflow state | S | Live toggle |
@@ -198,6 +199,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | OpenAI-compatible provider | S | Chat completions with configurable base URL |
 | AI Horde provider | S | No key; anonymous community priority |
 | Provider connections and test | S | Connections page. Browser edition: local demo saved in this browser, never uploaded; server edition: encrypted at rest |
+| Provider model discovery | S | **Find models** in AI nodes lists models from Ollama, OpenAI-compatible APIs, and AI Horde, then fills the Model field. Manual typing still works. Server resolves the saved connection and never returns the key; browser edition calls the provider directly (CORS applies). Discovery uses the same outbound guard and allow/deny lists as AI runs |
 | Agents with tools and tool calling | N | Planned |
 | Memory, vector stores, embeddings, RAG | N | Planned |
 | Chat model as sub-node / cluster nodes | N | Providers are configured inside each AI node |
@@ -214,7 +216,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Chat trigger | S | Emits `{ message, sessionId }` |
 | Embeddable chat widget | N | Planned |
 | Wait node | P | Short pause only |
-| Form trigger / hosted forms | S | Public intake forms; browser edition has a local demo form `#/forms/<path>` on this device |
+| Form trigger / hosted forms | S | Public intake forms with optional link expiry and submission cap; browser edition has a local demo form `#/forms/<path>` on this device |
 | Approval buttons (send and wait for response) | N | Planned |
 | Form ending / multi-page forms | N | Single-page forms now; success message configurable |
 
@@ -233,7 +235,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Capability | Terressamation | Status | Notes |
 | --- | --- | --- | --- |
 | Built-in evaluation trigger and datasets | N | Planned |
-| Saved test fixtures and assertions | P | CLI cases files hold inputs, expected output, expected status, and expected error text for repeatable runs; no in-app fixture editor yet |
+| Saved test fixtures and assertions | S | **Test cases** in the builder runs a cases JSON file against the saved workflow and shows PASS/FAIL, mismatches, output previews, and a copyable report. The format matches the CLI cases file: `name`, `input`, `expect`, `expectStatus`, and `expectErrorIncludes`, with subset matching for objects and item-by-item matching for arrays. Up to 50 cases and 256 KB per file; drafts stay in this browser's local storage per workflow. The CLI remains available for terminal and CI runs; fixtures are not shared through a server |
 | CLI test runner for workflows | S | `npm run workflow -- run <file>` runs an exported Terressamation or n8n workflow; `test <file> --cases <cases.json>` runs cases; supports `--input`, `--expect`, `--expect-status`, `--offline`, and `--json`. See [CLI.md](CLI.md) |
 | Our own automated checks | S | Typecheck, unit tests, production build, production smoke test |
 
@@ -247,7 +249,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | SSO (SAML, OIDC) and LDAP | N | Planned |
 | Two-factor authentication | N | Planned |
 | Comments, approvals, change requests | N | Planned |
-| Audit log | N | Planned |
+| Audit log | S | Append-only local **Audit log** page and `GET /api/audit-log` (studio access) list the newest 1,000 security-relevant events on that server or in that browser, with event and outcome filters. Events: rejected studio access keys, failed API key auth/scope checks, workflow create/update/publish/unpublish/delete/duplicate/restore, API key create/revoke, connection create/delete, variable create/update/delete, and retention settings updates. Records actor (`studio`, `api_key`, `public`, or `local` browser), target, short summary, time, and request ID. Secrets, key strings, connection data, variable values, headers, and bodies are never recorded. No clear/delete endpoint; single shared studio account means entries identify the shared session, not individual people, and anyone with filesystem access can edit local files |
 | Sharing workflows and credentials | N | Export JSON and API access exist; no sharing model |
 | API keys for programmatic access | S | Developers page, stored hashed (SHA-256), revocable. Each key can be limited to `read`, `run`, and/or `write` scopes and an optional expiry (1–3650 days or never). Legacy keys load with all scopes and no expiry. Browser edition: local demo keys work with in-browser `/api/v1` and the **Try it locally** console; server edition: keys for outside apps |
 
@@ -261,6 +263,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Mobile layout and iPhone web clip | S | Responsive layouts, web app manifest, Apple touch icon, standalone display, and an Add to Home Screen tip for iPhone and iPad |
 | Open to sponsors | S | Dedicated **Sponsors** page and hamburger menu tab (`#/sponsors`) with sponsor board, support levels, FAQ, and email contact; `FUNDING.yml`; three sponsor slots |
 | Legal and accessibility pages | S | Privacy, Terms, Cookies, Accessibility, and Licenses pages (`#/privacy`, `#/terms`, `#/cookies`, `#/accessibility`, `#/licenses`) linked in the menu and public footers; skip link, route focus and titles, keyboard and screen-reader labels, reduced motion, stronger contrast |
+| Dark theme | S | Optional dark counterpart for the warm paper light theme (light stays the default). Toggle **Dark theme / Light theme** at the bottom of the sidebar; the choice is saved per browser (`terresamation.theme`) and applies before first render. Covers the studio, builder canvas, inspector, run panels, Connections, Variables, Webhook log, Test cases, docs, legal, and public form/chat/gate pages. Token contrast is checked for WCAG AA in `tests/dark-mode.test.ts`; keyboard focus stays visible |
 | SQLite / Postgres storage | N | Atomic JSON files in `TERRESSAMATION_DATA_DIR`; existing data files are tightened to mode `0600` |
 | Encryption at rest for credentials | S | Server edition: AES-256-GCM. Browser local demo connections are stored in this browser's localStorage |
 | Privacy and local data | S | No cookies for work data; browser edition keeps workflows, runs, keys, API key hashes, replies, and schedule state in this browser and never sends them to GitHub or a Terressamation server; full statement and data map in [PRIVACY.md](PRIVACY.md) |
@@ -274,7 +277,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Session/header redaction | S | Sensitive headers and query values (auth, token, key, signature, password, code, credential variants) stored as `[redacted]` in run history for webhooks and forms, in both editions |
 | TLS termination | N | Use a reverse proxy |
 | Webhook signature / token verification | S | Shared header token, Basic auth, and HMAC-SHA256 signatures with constant-time comparison; no timestamp tolerance or replay protection |
-| SSRF / egress restrictions | S | Outbound HTTP, Custom API, integration, and AI requests allow only http/https, always block cloud metadata and link-local addresses, block loopback/private networks by default (`TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` to opt in), check server DNS answers, re-check redirects up to 5 hops, cap responses at 10 MB, and redact URL secrets in errors; iCloud Calendar only calls `https://*.icloud.com` |
+| SSRF / egress restrictions | S | Outbound HTTP, Custom API, integration, and AI requests allow only http/https, always block cloud metadata and link-local addresses, block loopback/private networks by default (`TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` to opt in), check server DNS answers, re-check redirects up to 5 hops, cap responses at 10 MB, and redact URL secrets in errors; iCloud Calendar only calls `https://*.icloud.com`. Optional host allow and deny lists use `TERRESSAMATION_OUTBOUND_ALLOW` / `TERRESSAMATION_OUTBOUND_DENY` (browser build: `VITE_TERRESSAMATION_OUTBOUND_ALLOW` / `VITE_TERRESSAMATION_OUTBOUND_DENY`) with exact hosts and `*.example.com` wildcard subdomains; deny wins, an allow list with no valid rules blocks every request, and host lists never bypass metadata, link-local, private-network, or DNS checks |
 | Expression sandbox | S | `server/expression.ts` is a safe interpreter with no `eval` or `new Function`; blocks dangerous names and limits steps, depth, tokens, and output size |
 | Export and import hardening | S | Exports scrub secret-named fields, webhook URLs, URL secrets, and custom templates where detectable; imports cap size/nodes/edges/depth, strip prototype keys, and ask for confirmation for Code steps |
 | Code sandboxing / task runners | N | Code nodes run trusted JavaScript in-process and are not sandboxed; only run workflows you trust |
@@ -283,19 +286,19 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Blocking specific nodes | N | Planned |
 | Backup and restore guide | S | `docs/USAGE.md` (export / import and browser data notes; clearing site data removes browser connections and keys) |
 | Health endpoint | S | `GET /api/health` |
-| API key management | S | Create, list, revoke; hash-only storage; scope checkboxes, expiry selection, scope badges, and Expired status in Developers; expired keys get 401, missing scopes get 403 |
+| API key management | S | Create, list, revoke; hash-only storage; scope checkboxes, expiry selection, scope badges, and Expired status in Developers; **Connections** also lists each key's metadata locally (name, prefix, scopes, dates, Active or Expired badge) and links to Developers for changes; expired keys get 401, missing scopes get 403 |
 
 ## 18. Observability
 
 | Capability | Terressamation | Status | Notes |
 | --- | --- | --- | --- |
 | Per-run and per-step records | S | Input, output, logs, error, duration |
-| Structured application logs | P | Console logs from the server process; not JSON-structured |
+| Structured application logs | S | Opt-in JSON lines with `TERRESSAMATION_LOG_FORMAT=json`, level filter with `TERRESSAMATION_LOG_LEVEL`, `x-request-id` request correlation, completed-request and error lines, and redaction of sensitive fields and secret-looking text; default pretty console output is unchanged, request lines appear only in JSON mode or with `TERRESSAMATION_LOG_REQUESTS=1` |
 | Prometheus `/metrics` | N | Planned |
 | OpenTelemetry tracing | N | Planned |
 | Log streaming / SIEM export | N | Planned |
 | Alerting on failures | P | Error workflow can call a webhook, Slack, or Discord |
-| Audit events | N | Planned |
+| Audit events | S | Security-relevant actions are written to the local audit log (`audit-log.json` mode 600 on the server; browser localStorage in the browser edition) and shown on the **Audit log** page with event/outcome filters, target links, and request IDs. Optional structured request logs stay separate in `server/log.ts`; audit entries are also capped at 1,000 and never include secret values |
 
 ## 19. CLI and API
 

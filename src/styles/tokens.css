@@ -68,3 +68,62 @@
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
+
+/* Dark counterpart. The warm paper theme above stays the default. */
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --paper: #171411;
+  --paper-deep: #100e0c;
+  --canvas: #141210;
+  --canvas-dot: #3b342c;
+  --surface: #201c17;
+  --surface-raised: #27221c;
+  --surface-dim: #1b1713;
+  --ink: #f7f0e4;
+  --ink-soft: #ded4c5;
+  --muted: #b9ae9e;
+  --faint: #a99e8e;
+  --line: #3a332b;
+  --line-strong: #544a3f;
+  --ink-wash: #2e2922;
+
+  --lime: #d6fb5a;
+  --lime-strong: #c3ef3a;
+  --lime-soft: #2c3519;
+  --lime-ink: #1a2008;
+
+  --coral: #ff9b7f;
+  --coral-soft: #48261d;
+  --coral-ink: #ffc7b5;
+  --iris: #aaa2ff;
+  --iris-soft: #2d2952;
+  --iris-ink: #d9d5ff;
+  --teal: #5fd8b5;
+  --teal-soft: #173d33;
+  --teal-ink: #b9f3e1;
+  --amber: #f2b855;
+  --amber-soft: #443116;
+  --amber-ink: #ffe0a6;
+  --rose: #ff8fb8;
+  --rose-soft: #482031;
+  --rose-ink: #ffc9dd;
+  --cyan: #68cee8;
+  --cyan-soft: #163944;
+  --cyan-ink: #bdeef9;
+
+  --success: #74e0b2;
+  --success-soft: #173d2d;
+  --danger: #ff9b8f;
+  --danger-soft: #4a1f1b;
+  --danger-ink: #ffc4ba;
+  --warning: #f4c56a;
+  --warning-soft: #443216;
+  --warning-ink: #ffe3a8;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 14px 34px -14px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 30px 72px -26px rgba(0, 0, 0, 0.8), 0 6px 16px rgba(0, 0, 0, 0.45);
+  --shadow-lime: 0 14px 28px -14px rgba(160, 205, 40, 0.35);
+}

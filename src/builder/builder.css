@@ -1001,6 +1001,99 @@
   overflow-wrap: anywhere;
 }
 
+/* Sticky note card: a small pastel paper note instead of a step card. */
+.flow-node.flow-note {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 248px;
+  min-height: 140px;
+  max-height: 280px;
+  padding: 16px 16px 12px;
+  border: 1px solid rgba(36, 31, 18, 0.18);
+  border-radius: 6px 18px 18px 18px;
+  color: #241f12;
+  overflow: hidden;
+  cursor: grab;
+  box-shadow:
+    0 1px 2px rgba(32, 26, 14, 0.06),
+    0 12px 24px -18px rgba(32, 26, 14, 0.35);
+}
+
+.flow-node.flow-note::before {
+  display: none;
+}
+
+.flow-node.flow-note:hover {
+  border-color: rgba(36, 31, 18, 0.34);
+}
+
+.flow-node.flow-note.is-selected {
+  border-color: var(--ink);
+  box-shadow:
+    0 0 0 1.5px var(--ink),
+    0 0 0 5px rgba(214, 251, 90, 0.9),
+    0 19px 34px -20px rgba(32, 26, 14, 0.45);
+}
+
+.flow-node.flow-note--yellow {
+  background: #fff3b8;
+}
+
+.flow-node.flow-note--pink {
+  background: #ffd9e2;
+}
+
+.flow-node.flow-note--blue {
+  background: #d8ecff;
+}
+
+.flow-node.flow-note--green {
+  background: #d9f5d0;
+}
+
+.flow-note-fold {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 26px;
+  height: 26px;
+  background: linear-gradient(225deg, rgba(36, 31, 18, 0.16) 0 50%, transparent 50%);
+  border-bottom-left-radius: 8px;
+  pointer-events: none;
+}
+
+.flow-note-text {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  color: #241f12;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 500;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.flow-note.is-empty .flow-note-text {
+  color: rgba(36, 31, 18, 0.58);
+  font-style: italic;
+}
+
+.flow-note-label {
+  flex: none;
+  overflow: hidden;
+  color: rgba(36, 31, 18, 0.6);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 .flow-ports {
   display: flex;
   flex-direction: column;

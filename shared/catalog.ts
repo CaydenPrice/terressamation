@@ -268,6 +268,22 @@ export const NODE_TYPES: NodeTypeDef[] = [
         showIf: { key: 'auth', equals: ['hmac'] },
         help: 'Header name that carries the signature. Send sha256=<hex> or the plain hex digest of the raw body.',
       },
+      {
+        key: 'expiresAt',
+        label: 'Link expiry',
+        type: 'text',
+        defaultValue: '',
+        placeholder: '2027-12-31T23:59',
+        help: 'Stop accepting requests after this date and time. Leave blank for no expiry. Use YYYY-MM-DDTHH:MM (local time) or an ISO date with a timezone.',
+      },
+      {
+        key: 'maxSubmissions',
+        label: 'Submission limit',
+        type: 'number',
+        defaultValue: '',
+        placeholder: 'No limit',
+        help: 'Stop accepting requests after this many accepted submissions. Leave blank or 0 for no limit.',
+      },
     ],
     defaults: {
       path: '',
@@ -399,6 +415,22 @@ export const NODE_TYPES: NodeTypeDef[] = [
         defaultValue: '{\n  "name": "Maya Chen",\n  "email": "maya@northwind.co",\n  "message": "The new dashboard is fast and clear."\n}',
         help: 'Used when you test the workflow in the builder. Real submissions arrive as { body, query, headers, method }.',
       },
+      {
+        key: 'expiresAt',
+        label: 'Link expiry',
+        type: 'text',
+        defaultValue: '',
+        placeholder: '2027-12-31T23:59',
+        help: 'Stop accepting replies after this date and time. Leave blank for no expiry. Use YYYY-MM-DDTHH:MM (local time) or an ISO date with a timezone.',
+      },
+      {
+        key: 'maxSubmissions',
+        label: 'Submission limit',
+        type: 'number',
+        defaultValue: '',
+        placeholder: 'No limit',
+        help: 'Stop accepting replies after this many accepted submissions. Leave blank or 0 for no limit.',
+      },
     ],
     defaults: {
       path: '',
@@ -456,6 +488,22 @@ export const NODE_TYPES: NodeTypeDef[] = [
         advanced: true,
         defaultValue: 'Hello!',
         help: 'Used when you test the workflow in the builder. Real messages arrive as { message, sessionId, history }.',
+      },
+      {
+        key: 'expiresAt',
+        label: 'Link expiry',
+        type: 'text',
+        defaultValue: '',
+        placeholder: '2027-12-31T23:59',
+        help: 'Stop accepting messages after this date and time. Leave blank for no expiry. Use YYYY-MM-DDTHH:MM (local time) or an ISO date with a timezone.',
+      },
+      {
+        key: 'maxSubmissions',
+        label: 'Submission limit',
+        type: 'number',
+        defaultValue: '',
+        placeholder: 'No limit',
+        help: 'Stop accepting messages after this many accepted messages. Leave blank or 0 for no limit.',
       },
     ],
     defaults: {
@@ -1025,6 +1073,111 @@ export const NODE_TYPES: NodeTypeDef[] = [
     outputHint: 'Each item keeps its fields plus output and format (html or markdown).',
   },
   {
+    type: 'core.xml',
+    label: 'XML',
+    category: 'core',
+    description: 'Parse XML text into JSON or build XML from JSON.',
+    icon: 'Code2',
+    accent: 'teal',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Output' }],
+    fields: [
+      {
+        key: 'operation',
+        label: 'Operation',
+        type: 'select',
+        options: [
+          { label: 'Parse XML to JSON', value: 'parse' },
+          { label: 'Build XML from JSON', value: 'build' },
+        ],
+        defaultValue: 'parse',
+        help: 'Parse turns XML text into JSON. Build turns JSON into XML text.',
+      },
+      {
+        key: 'value',
+        label: 'XML or JSON',
+        type: 'textarea',
+        rows: 6,
+        required: true,
+        defaultValue: '<order id="42">\n  <item>Widget</item>\n  <item>Gadget</item>\n</order>',
+        placeholder: '<order id="42"><item>Widget</item></order>',
+        help: 'Expressions are allowed. Parse expects XML text. Build expects a JSON value (a JSON string also works). DOCTYPE and ENTITY declarations are rejected.',
+      },
+      {
+        key: 'rootName',
+        label: 'Root element',
+        type: 'text',
+        defaultValue: 'root',
+        showIf: { key: 'operation', equals: ['build'] },
+        placeholder: 'root',
+        help: 'Name of the root element for Build XML. Must be a valid XML name.',
+      },
+      {
+        key: 'outputField',
+        label: 'Save result in field',
+        type: 'text',
+        defaultValue: 'data',
+        help: 'Parsed JSON or built XML is stored in this field. The other item fields stay.',
+      },
+    ],
+    defaults: {
+      operation: 'parse',
+      value: '<order id="42">\n  <item>Widget</item>\n  <item>Gadget</item>\n</order>',
+      rootName: 'root',
+      outputField: 'data',
+    },
+    aliases: ['xml', 'soap', 'sitemap', 'rss', 'feed', 'markup'],
+    outputHint: 'Parse: each item adds outputField with JSON. Build: each item adds outputField with XML text. Limits: 1 MB, 64 levels, 50,000 elements.',
+  },
+  {
+    type: 'core.html',
+    label: 'HTML',
+    category: 'core',
+    description: 'Read text, title, or links from HTML.',
+    icon: 'Newspaper',
+    accent: 'teal',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Output' }],
+    fields: [
+      {
+        key: 'operation',
+        label: 'Operation',
+        type: 'select',
+        options: [
+          { label: 'Extract text', value: 'text' },
+          { label: 'Extract title', value: 'title' },
+          { label: 'Extract links', value: 'links' },
+        ],
+        defaultValue: 'text',
+        help: 'Text removes head, scripts, styles, comments, and tags, then decodes common entities. Links returns { text, href } pairs and skips javascript, vbscript, and data targets.',
+      },
+      {
+        key: 'value',
+        label: 'HTML',
+        type: 'textarea',
+        rows: 6,
+        required: true,
+        defaultValue: '<html><head><title>Weekly update</title></head><body><h1>Hello</h1><p>Read <a href="https://example.com/docs">the docs</a>.</p><script>alert(1)</script></body></html>',
+        placeholder: '<html><body><p>Hello</p></body></html>',
+        help: 'HTML text or an expression that returns HTML. Scripts are never run and nothing is fetched.',
+      },
+      {
+        key: 'outputField',
+        label: 'Save result in field',
+        type: 'text',
+        defaultValue: 'data',
+        help: 'Extracted text, title, or links array is stored in this field. The other item fields stay.',
+      },
+    ],
+    defaults: {
+      operation: 'text',
+      value: '<html><head><title>Weekly update</title></head><body><h1>Hello</h1><p>Read <a href="https://example.com/docs">the docs</a>.</p><script>alert(1)</script></body></html>',
+      outputField: 'data',
+    },
+    aliases: ['html', 'scrape', 'links', 'title', 'text', 'markup'],
+    outputHint: 'text: a plain text string. title: the page title string. links: an array of { text, href }. Limits: 1 MB input, 500 links.',
+  },
+  {
     type: 'core.merge',
     label: 'Merge',
     category: 'core',
@@ -1306,7 +1459,7 @@ export const NODE_TYPES: NodeTypeDef[] = [
         defaultValue: 'YYYY-MM-DD HH:mm',
         placeholder: 'YYYY-MM-DD HH:mm',
         showIf: { key: 'operation', equals: ['format'] },
-        help: 'Tokens: YYYY, MM, DD, HH, mm, ss. Leave empty for an ISO timestamp.',
+        help: 'Tokens: YYYY, MM, MMMM, MMM, DD, dddd, ddd, HH, mm, ss. Month and weekday names use the workflow locale; time uses the workflow timezone (UTC if unset). Leave empty for an ISO timestamp.'
       },
       {
         key: 'amount',
@@ -1556,6 +1709,42 @@ export const NODE_TYPES: NodeTypeDef[] = [
     aliases: ['stop', 'error', 'fail', 'abort', 'throw', 'halt'],
     outputHint: 'Stops the run with the error message. With Continue error handling, input items pass on with an error field.',
   },
+  {
+    type: 'core.note',
+    label: 'Sticky Note',
+    category: 'core',
+    description: 'A free-floating note on the canvas. It does not run or pass data.',
+    icon: 'NotebookPen',
+    accent: 'amber',
+    inputs: [{ id: 'main', label: 'Note' }],
+    outputs: [{ id: 'main', label: 'Note' }],
+    fields: [
+      {
+        key: 'text',
+        label: 'Note text',
+        type: 'textarea',
+        rows: 5,
+        placeholder: 'Write a note for your team…',
+        help: 'A note on the canvas. It does not run and does not pass data.',
+      },
+      {
+        key: 'color',
+        label: 'Color',
+        type: 'select',
+        options: [
+          { label: 'Yellow', value: 'yellow' },
+          { label: 'Pink', value: 'pink' },
+          { label: 'Blue', value: 'blue' },
+          { label: 'Green', value: 'green' },
+        ],
+        defaultValue: 'yellow',
+        help: 'Pick a note color for this card on the canvas.',
+      },
+    ],
+    defaults: { text: '', color: 'yellow' },
+    aliases: ['note', 'sticky', 'comment', 'annotation', 'memo'],
+    outputHint: 'None. Sticky notes stay on the canvas and never run.',
+  },
 
   /* ------------------------------- Actions ------------------------------ */
   {
@@ -1794,8 +1983,20 @@ export function describeNode(node: Pick<WorkflowNode, 'type' | 'config' | 'custo
       return `POST ${clip(c.url, 32)}`;
     case 'core.markdown':
       return c.mode === 'htmlToMarkdown' ? 'HTML → Markdown' : 'Markdown → HTML';
+    case 'core.xml':
+      return c.operation === 'build'
+        ? `Build <${clip(c.rootName || 'root', 22)}> XML`
+        : `Parse XML → ${clip(c.outputField || 'data', 16)}`;
+    case 'core.html': {
+      const op = String(c.operation ?? 'text');
+      if (op === 'links') return 'Extract HTML links';
+      if (op === 'title') return 'Extract HTML title';
+      return 'Extract text from HTML';
+    }
     case 'core.stopError':
       return clip(c.message || 'Stop with error', 36);
+    case 'core.note':
+      return clip(c.text || 'Canvas note — not executed', 38);
     case 'core.merge':
       return c.mode === 'combineByPosition' ? 'Combine by position' : 'Append both inputs';
     case 'core.wait':

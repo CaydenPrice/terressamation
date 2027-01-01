@@ -17,6 +17,9 @@ import type {
   WorkflowVersion,
   WorkflowVersionSummary,
 } from '../../shared/types';
+import type { AiModelsResponse } from '../../shared/ai-models';
+import type { WebhookLogEntry, WebhookLogFilters } from '../../shared/webhook-log';
+import type { AuditLogEntry, AuditLogFilters } from '../../shared/audit-log';
 import { BROWSER_EDITION } from './edition';
 
 export class ApiError extends Error {
@@ -391,6 +394,12 @@ export const api = {
     return request(`/api/credentials/${encodeURIComponent(id)}/test`, { method: 'POST' });
   },
 
+  async listAiModels(input: { provider: string; credentialId?: string }): Promise<AiModelsResponse> {
+    const payload: Record<string, unknown> = { provider: input.provider };
+    if (input.credentialId) payload.credentialId = input.credentialId;
+    return request<AiModelsResponse>('/api/ai/models', { method: 'POST', ...jsonBody(payload) });
+  },
+
   async listVariables(): Promise<Variable[]> {
     const res = await request<{ variables: Variable[] }>('/api/variables');
     return res.variables;
@@ -457,5 +466,37 @@ export const api = {
     payload: { message: string; sessionId?: string; history?: { role: 'user' | 'assistant'; content: string }[] },
   ): Promise<{ ok: boolean; reply: string; sessionId: string; executionId: string }> {
     return request(`/api/chat/${encodeURIComponent(path)}`, { method: 'POST', ...jsonBody(payload) });
+  },
+
+  async listWebhookLog(filters: WebhookLogFilters = {}): Promise<WebhookLogEntry[]> {
+    const params = new URLSearchParams();
+    if (filters.path) params.set('path', filters.path);
+    if (filters.outcome) params.set('outcome', filters.outcome);
+    if (filters.limit !== undefined) params.set('limit', String(filters.limit));
+    const query = params.toString();
+    const res = await request<{ entries: WebhookLogEntry[] }>(
+      `/api/webhook-log${query ? `?${query}` : ''}`,
+    );
+    return res.entries;
+  },
+
+  async clearWebhookLog(): Promise<void> {
+    await request('/api/webhook-log', { method: 'DELETE' });
+  },
+
+  async replayWebhookLog(id: string): Promise<{ entry: WebhookLogEntry; execution: Execution }> {
+    return request(`/api/webhook-log/${encodeURIComponent(id)}/replay`, { method: 'POST' });
+  },
+
+  async listAuditLog(filters: AuditLogFilters = {}): Promise<AuditLogEntry[]> {
+    const params = new URLSearchParams();
+    if (filters.event) params.set('event', filters.event);
+    if (filters.outcome) params.set('outcome', filters.outcome);
+    if (filters.limit !== undefined) params.set('limit', String(filters.limit));
+    const query = params.toString();
+    const res = await request<{ entries: AuditLogEntry[] }>(
+      `/api/audit-log${query ? `?${query}` : ''}`,
+    );
+    return res.entries;
   },
 };

@@ -6,9 +6,37 @@
 export interface OutboundUrlOptions {
   /** Allow loopback and private network targets (never metadata/link-local). */
   allowPrivateNetwork?: boolean;
+  /** Override the outbound allow list. Empty means no allow list. */
+  allowHosts?: string | string[];
+  /** Override the outbound deny list. Empty means no deny list. */
+  denyHosts?: string | string[];
+}
+
+export interface HostRule {
+  kind: 'exact' | 'wildcard';
+  hostname: string;
+  raw: string;
+}
+
+export interface HostRuleParseResult {
+  rules: HostRule[];
+  invalid: string[];
+}
+
+export interface OutboundHostPolicy {
+  allow: HostRule[];
+  deny: HostRule[];
+  allowConfigured: boolean;
+  denyConfigured: boolean;
+  invalidAllow: string[];
+  invalidDeny: string[];
 }
 
 export const ALLOW_PRIVATE_ENV = 'TERRESSAMATION_ALLOW_PRIVATE_NETWORK';
+export const OUTBOUND_ALLOW_ENV = 'TERRESSAMATION_OUTBOUND_ALLOW';
+export const OUTBOUND_DENY_ENV = 'TERRESSAMATION_OUTBOUND_DENY';
+const VITE_OUTBOUND_ALLOW_ENV = 'VITE_TERRESSAMATION_OUTBOUND_ALLOW';
+const VITE_OUTBOUND_DENY_ENV = 'VITE_TERRESSAMATION_OUTBOUND_DENY';
 
 type AddressClass = 'metadata' | 'blocked' | 'private' | 'public';
 
@@ -191,39 +219,19 @@ function applyAddressClass(kind: AddressClass, host: string, options: OutboundUr
   }
 }
 
-/** Validate a hostname or IP literal against the outbound policy. */
+/** Validate a hostname or IP literal against the outbound address and host policy. */
 export function checkOutboundHost(rawHostname: string, options: OutboundUrlOptions = {}): void {
-  const effective: OutboundUrlOptions = {
-    allowPrivateNetwork: options.allowPrivateNetwork ?? privateNetworkOptIn(),
-  };
-  let host = rawHostname.trim().toLowerCase();
-  if (host.startsWith('[') && host.endsWith(']')) host = host.slice(1, -1);
-  host = host.replace(/\.+$/, '');
-  if (!host) throw new Error('Blocked outbound request: the URL has no host name.');
-
-  if (isMetadataHostname(host)) {
-    throw new Error(`Blocked outbound request: cloud metadata host "${host}" is never allowed.`);
-  }
-
-  const v4 = parseIPv4(host);
-  if (v4) {
-    applyAddressClass(classifyIPv4(v4), host, effective);
-    return;
-  }
-  const v6 = parseIPv6(host);
-  if (v6) {
-    applyAddressClass(classifyIPv6(v6), host, effective);
-    return;
-  }
-  if (isPrivateHostname(host) && !effective.allowPrivateNetwork) {
-    throw privateBlockedError(host);
-  }
+  const host = normalizedHostname(rawHostname);
+  validateOutboundHostAddress(host, options);
+  enforceOutboundHostPolicy(host, options);
 }
 
 /** Validate a list of DNS-resolved addresses; any blocked address rejects the host. */
 export function checkResolvedAddresses(addresses: string[], options: OutboundUrlOptions = {}): void {
   for (const address of addresses) {
-    checkOutboundHost(address, options);
+    // Resolved IP addresses are checked for private/metadata classes only. The
+    // allow/deny host policy applies to the requested hostname in assertOutboundUrl.
+    validateOutboundHostAddress(normalizedHostname(address), options);
   }
 }
 
@@ -233,6 +241,231 @@ export function isIpLiteral(hostname: string): boolean {
   if (host.startsWith('[') && host.endsWith(']')) host = host.slice(1, -1);
   if (host.includes('%')) host = host.slice(0, host.indexOf('%'));
   return Boolean(parseIPv4(host) || parseIPv6(host));
+}
+
+/* -------------------------- Outbound host policies ----------------------- */
+
+function readProcessEnv(name: string): string | undefined {
+  try {
+    const proc = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process;
+    const raw = proc?.env?.[name];
+    if (typeof raw === 'string') return raw;
+  } catch {
+    // Ignore environments without process.
+  }
+  return undefined;
+}
+
+function readViteEnv(name: string): string | undefined {
+  try {
+    const viteEnv = (import.meta as unknown as { env?: Record<string, unknown> }).env;
+    const raw = viteEnv?.[name];
+    if (typeof raw === 'string') return raw;
+  } catch {
+    // Ignore environments without import.meta.env.
+  }
+  return undefined;
+}
+
+function normalizeHostnameForPolicy(rawHostname: string): string {
+  let host = rawHostname.trim().toLowerCase();
+  if (host.startsWith('[') && host.endsWith(']')) host = host.slice(1, -1);
+  if (host.includes(':')) {
+    const zone = host.indexOf('%');
+    if (zone !== -1) host = host.slice(0, zone);
+    if (parseIPv6(host)) {
+      try {
+        return new URL(`http://[${host}]/`).hostname.replace(/^\[|\]$/g, '');
+      } catch {
+        return host;
+      }
+    }
+  }
+  return host.replace(/\.+$/, '');
+}
+
+function normalizeRuleHostname(token: string): string | null {
+  let host = token.trim().toLowerCase();
+  if (!host || host.length > 255) return null;
+  if (/[\s/?#@\\%]/.test(host)) return null;
+  if (host.startsWith('[') || host.endsWith(']')) {
+    if (!(host.startsWith('[') && host.endsWith(']'))) return null;
+    host = host.slice(1, -1);
+    if (!parseIPv6(host)) return null;
+    try {
+      return new URL(`http://[${host}]/`).hostname.replace(/^\[|\]$/g, '');
+    } catch {
+      return null;
+    }
+  }
+  if (host.includes(':')) {
+    if (!parseIPv6(host)) return null;
+    try {
+      return new URL(`http://[${host}]/`).hostname.replace(/^\[|\]$/g, '');
+    } catch {
+      return null;
+    }
+  }
+  host = host.replace(/\.+$/, '');
+  if (!host) return null;
+  if (parseIPv4(host)) {
+    try {
+      return new URL(`http://${host}/`).hostname;
+    } catch {
+      return null;
+    }
+  }
+  if (!/^[a-z0-9.-]+$/.test(host)) return null;
+  const labels = host.split('.');
+  if (
+    labels.some(
+      (label) =>
+        !label || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label),
+    )
+  ) {
+    return null;
+  }
+  return host;
+}
+
+/** Parse comma-separated host rules: exact hosts and `*.subdomain` wildcards. */
+export function parseHostRules(input: string | string[] | undefined | null): HostRuleParseResult {
+  const result: HostRuleParseResult = { rules: [], invalid: [] };
+  if (input === undefined || input === null) return result;
+  const sources = Array.isArray(input) ? input : [input];
+  const rawTokens = sources.flatMap((entry) =>
+    typeof entry === 'string' ? entry.split(',') : [],
+  );
+  const seen = new Set<string>();
+  for (const rawToken of rawTokens) {
+    const token = String(rawToken).trim();
+    if (!token) continue;
+    const lower = token.toLowerCase();
+    if (lower.startsWith('*.')) {
+      const base = lower.slice(2);
+      if (!base || base.includes('*') || base.endsWith('.')) {
+        result.invalid.push(token);
+        continue;
+      }
+      const hostname = normalizeRuleHostname(base);
+      if (!hostname || parseIPv4(hostname) || parseIPv6(hostname)) {
+        result.invalid.push(token);
+        continue;
+      }
+      const key = `wildcard:${hostname}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.rules.push({ kind: 'wildcard', hostname, raw: token });
+      continue;
+    }
+    if (lower.includes('*')) {
+      result.invalid.push(token);
+      continue;
+    }
+    const hostname = normalizeRuleHostname(lower);
+    if (!hostname) {
+      result.invalid.push(token);
+      continue;
+    }
+    const key = `exact:${hostname}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.rules.push({ kind: 'exact', hostname, raw: token });
+  }
+  return result;
+}
+
+function sourceFrom(
+  override: string | string[] | undefined,
+  envName: string,
+  viteName: string,
+): { configured: boolean; input: string | string[] } {
+  if (override !== undefined) {
+    const nonEmpty = Array.isArray(override)
+      ? override.some((entry) => String(entry).trim() !== '')
+      : String(override).trim() !== '';
+    return { configured: nonEmpty, input: override };
+  }
+  const fromProcess = readProcessEnv(envName);
+  if (fromProcess !== undefined) {
+    return { configured: fromProcess.trim() !== '', input: fromProcess };
+  }
+  const fromVite = readViteEnv(viteName);
+  if (fromVite !== undefined) {
+    return { configured: fromVite.trim() !== '', input: fromVite };
+  }
+  return { configured: false, input: '' };
+}
+
+/** Resolve the active allow and deny rules from options or environment. */
+export function resolveOutboundHostPolicy(
+  options: Pick<OutboundUrlOptions, 'allowHosts' | 'denyHosts'> = {},
+): OutboundHostPolicy {
+  const allowSource = sourceFrom(options.allowHosts, OUTBOUND_ALLOW_ENV, VITE_OUTBOUND_ALLOW_ENV);
+  const denySource = sourceFrom(options.denyHosts, OUTBOUND_DENY_ENV, VITE_OUTBOUND_DENY_ENV);
+  const allowParsed = parseHostRules(allowSource.input);
+  const denyParsed = parseHostRules(denySource.input);
+  return {
+    allow: allowParsed.rules,
+    deny: denyParsed.rules,
+    allowConfigured: allowSource.configured,
+    denyConfigured: denySource.configured,
+    invalidAllow: allowParsed.invalid,
+    invalidDeny: denyParsed.invalid,
+  };
+}
+
+/** True when a normalized hostname matches a parsed host rule. */
+export function hostMatchesRule(hostname: string, rule: HostRule): boolean {
+  const host = normalizeHostnameForPolicy(hostname);
+  if (rule.kind === 'exact') return host === rule.hostname;
+  return host.length > rule.hostname.length + 1 && host.endsWith(`.${rule.hostname}`);
+}
+
+function enforceOutboundHostPolicy(hostname: string, options: OutboundUrlOptions): void {
+  const policy = resolveOutboundHostPolicy(options);
+  const host = normalizeHostnameForPolicy(hostname);
+  if (policy.deny.some((rule) => hostMatchesRule(host, rule))) {
+    throw new Error(`Blocked outbound request: host "${host}" is on the outbound deny list.`);
+  }
+  if (policy.allowConfigured) {
+    if (policy.allow.length === 0) {
+      throw new Error('Blocked outbound request: the outbound allow list has no valid host rules.');
+    }
+    if (!policy.allow.some((rule) => hostMatchesRule(host, rule))) {
+      throw new Error(`Blocked outbound request: host "${host}" is not on the outbound allow list.`);
+    }
+  }
+}
+
+function validateOutboundHostAddress(normalizedHost: string, options: OutboundUrlOptions): void {
+  const effective: OutboundUrlOptions = {
+    allowPrivateNetwork: options.allowPrivateNetwork ?? privateNetworkOptIn(),
+  };
+  if (!normalizedHost) throw new Error('Blocked outbound request: the URL has no host name.');
+  if (isMetadataHostname(normalizedHost)) {
+    throw new Error(`Blocked outbound request: cloud metadata host "${normalizedHost}" is never allowed.`);
+  }
+  const v4 = parseIPv4(normalizedHost);
+  if (v4) {
+    applyAddressClass(classifyIPv4(v4), normalizedHost, effective);
+    return;
+  }
+  const v6 = parseIPv6(normalizedHost);
+  if (v6) {
+    applyAddressClass(classifyIPv6(v6), normalizedHost, effective);
+    return;
+  }
+  if (isPrivateHostname(normalizedHost) && !effective.allowPrivateNetwork) {
+    throw privateBlockedError(normalizedHost);
+  }
+}
+
+function normalizedHostname(rawHostname: string): string {
+  let host = rawHostname.trim().toLowerCase();
+  if (host.startsWith('[') && host.endsWith(']')) host = host.slice(1, -1);
+  host = host.replace(/\.+$/, '');
+  return host;
 }
 
 /** Validate a full URL before any outbound network call. */
@@ -249,7 +482,9 @@ export function assertOutboundUrl(input: string | URL, options: OutboundUrlOptio
   if (url.username || url.password) {
     throw new Error('Blocked outbound request: URLs with embedded usernames or passwords are not allowed.');
   }
-  checkOutboundHost(url.hostname, options);
+  const host = normalizedHostname(url.hostname);
+  validateOutboundHostAddress(host, options);
+  enforceOutboundHostPolicy(host, options);
   return url;
 }
 

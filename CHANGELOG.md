@@ -2,6 +2,37 @@
 
 All notable changes to Terressamation are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.10.0] - 2027-01-01
+
+### Added
+
+- **Connections API key list.** The **Connections** page now lists local API key metadata (name, prefix hint, scopes, created, last used, expiry, Active or Expired) with loading, error, empty, and refresh states. It never shows full keys and keeps the local-only wording: browser-edition keys and connections stay in that browser on that device; server-edition keys need studio access to that server. Management stays in **Developers**.
+- **Public trigger expiry and submission caps.** Form, chat, and webhook triggers gain an optional local expiry (`YYYY-MM-DDTHH:MM` or ISO with timezone) and maximum accepted submissions. Counters persist in `public-limits.json` (mode `0600`) on the server and in browser storage. Expired links return 410, full links return 429, and failed auth, wrong method, or validation errors do not use up a submission.
+- **Outbound allow and deny lists.** `TERRESSAMATION_OUTBOUND_ALLOW` / `TERRESSAMATION_OUTBOUND_DENY` (and browser `VITE_` variants) add exact hosts or `*.domain` rules for outbound requests and redirect hops. Deny wins, invalid allow lists fail closed, and SSRF, private-network, and metadata checks still apply.
+- **Workflow tags editing and filtering.** Workflow settings include a tag chip editor (up to 12 tags), and the Dashboard filters workflows by tag and shows tag chips on cards.
+- **Expression insert pills.** Inspector text fields show **Insert data** pills for `$json`, workspace variables, and step names; click or drag a pill into the field to insert at the caret.
+- **Selective version restore.** The version diff adds per-item **Restore** and **Remove** buttons for changed details, node fields, notes, and steps, with confirmation, so you can restore part of a saved version instead of the whole workflow.
+- **Sticky notes.** New canvas-only **Sticky Note** node (`core.note`) with text and yellow, pink, blue, or green paper colors. Notes have no ports, never run, are ignored by Checks, stay in workflow JSON and versions, and map to n8n sticky notes on export and import.
+- **Webhook request log with replay.** New **Webhook log** page and studio endpoints list the newest 200 webhook attempts with outcome (accepted, not found, wrong method, auth failed, expired, limit reached, invalid, failed), workflow/step/run links, and redacted headers, query, and body. **Replay** reruns the active matching workflow from the saved redacted request (needs studio access; skips public auth, expiry, and caps) and records a new entry with `replayedFrom`.
+- **In-app test cases panel.** Builder **Test cases** opens a modal that saves cases JSON per workflow in this browser, loads files, runs cases against the saved workflow, and shows PASS/FAIL results with mismatches using the same cases format and matching rules as the CLI (50 cases / 256 KB limits).
+- **Provider model discovery.** AI nodes gain a **Find models** button that lists models from the connected Ollama, OpenAI-compatible, or AI Horde connection and fills the Model field; manual typing still works. Keys stay on the server (or in the local browser connection) and are never returned.
+- **Pin data / mock node output.** Pin any step's output from the run panel. Manual and test runs use pinned items on the node's first output without running the node, and mark the step **Pinned**; live webhooks, forms, chat, schedules, sub-workflows called from live runs, and REST API v1 runs ignore pins. Pins are capped at 100 items / 256 KB per node, saved in workflows and versions, included in n8n and Terressamation exports with secret-named fields scrubbed, and shown in the run panel with a pinned-node banner and Unpin controls.
+- **Dark theme.** An optional warm dark counterpart to the paper theme, toggled from the sidebar footer and saved per browser, with dark styles across the studio, builder, canvas, inspector, run panels, webhook log, audit log, test cases, and public pages. Light remains the default and dark tokens are checked for WCAG AA contrast.
+- **Workflow locale and localized dates.** Workflow settings gain a validated BCP 47 **Locale** field. Date & Time **Format a date** supports `MMMM`, `MMM`, `dddd`, and `ddd` tokens using the workflow locale and timezone, while numeric tokens keep their prior UTC behavior when no timezone is set. Locale round-trips n8n metadata.
+- **XML and HTML nodes.** New dependency-free **XML** node (`core.xml`, parse XML to JSON and build XML from JSON, with DOCTYPE/ENTITY rejection and size, depth, and element caps) and **HTML** node (`core.html`, extract text, title, or links without executing or fetching anything, skipping dangerous link schemes). Both map to n8n XML and HTML nodes.
+- **Expression helpers.** Expressions add `$if(condition, whenTrue, whenFalse)` with lazy branches, `$max(...dates)` and `$min(...dates)` date pickers returning ISO text, plus autocomplete suggestions.
+- **Audit log.** New local, append-only **Audit log** page and endpoint store the newest 1,000 security-relevant events (studio/API key auth failures, workflow create/update/publish/unpublish/duplicate/restore/delete, API key create/revoke, connection create/delete, variable create/update/delete, and retention updates) with actor (studio, API key, or local), target, outcome, and request ID. Secrets, keys, headers, and bodies are never recorded. Server entries are saved in `audit-log.json` (mode `0600`); browser entries stay in local storage.
+- **Structured JSON application logs.** Server logging supports `TERRESSAMATION_LOG_FORMAT=json`, `TERRESSAMATION_LOG_LEVEL`, and `x-request-id` request correlation, with completed-request lines (method, path without query, status, duration, request ID) and redaction of sensitive fields and secret-looking text. Pretty console output stays the default; `TERRESSAMATION_LOG_REQUESTS=1` enables request lines in pretty mode.
+
+### Changed
+
+- **Date & Time format help** in the Inspector, node docs, and node guide now lists the localized tokens and describes workflow timezone and locale behavior.
+- **Version and docs.** The browser edition badge, health endpoint, OpenAPI spec, README, and roadmap are updated to 1.10.0.
+
+### Tests
+
+- Added tests for public limits, tags UI, expression pills and extras, outbound allow/deny policy, selective version restore, sticky notes, webhook log and replay, test cases UI, model discovery, pin data, dark theme and contrast, workflow locale, structured logs, Connections API keys, XML and HTML nodes, and audit log (841 tests across 62 files).
+
 ## [1.9.0] - 2027-01-01
 
 ### Added

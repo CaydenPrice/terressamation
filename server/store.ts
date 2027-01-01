@@ -8,6 +8,7 @@ import {
   timingSafeEqual,
 } from 'node:crypto';
 import { API_KEY_SCOPES, DEFAULT_RETENTION, type ApiKeyCreated, type ApiKeyMeta, type ApiKeyScope } from '../shared/types';
+import { normalizeLocaleTag } from '../shared/locale';
 import type {
   RetentionSettings,
   CredentialData,
@@ -29,6 +30,26 @@ import type {
 } from '../shared/types';
 import { getNodeType, newId } from '../shared/catalog';
 import { normalizeCustomNodeInput } from '../shared/custom-nodes';
+import { normalizePinnedData } from '../shared/pin-data';
+import { normalizePublicCounters, normalizeSubmissionLimit } from '../shared/public-limits';
+import {
+  WEBHOOK_LOG_LIMIT,
+  filterWebhookLog,
+  normalizeWebhookLog,
+  normalizeWebhookLogEntry,
+  type WebhookLogEntry,
+  type WebhookLogFilters,
+} from '../shared/webhook-log';
+import {
+  AUDIT_LOG_LIMIT,
+  filterAuditLog,
+  newAuditLogId,
+  normalizeAuditLog,
+  normalizeAuditLogEntry,
+  type AuditLogEntry,
+  type AuditLogFilters,
+  type AuditLogInput,
+} from '../shared/audit-log';
 
 export class InputError extends Error {
   constructor(message: string) {
@@ -144,6 +165,8 @@ function normalizeSettings(raw: unknown): Workflow['settings'] {
     errorMode: raw.errorMode === 'continue' ? 'continue' : 'stop',
   };
   if (typeof raw.timezone === 'string' && raw.timezone.trim()) settings.timezone = raw.timezone.trim().slice(0, 80);
+  const locale = normalizeLocaleTag(raw.locale);
+  if (locale) settings.locale = locale;
   if (typeof raw.errorWorkflowId === 'string' && raw.errorWorkflowId.trim()) {
     settings.errorWorkflowId = raw.errorWorkflowId.trim().slice(0, 80);
   }
@@ -248,6 +271,8 @@ export function normalizeWorkflow(
     if (candidate.disabled === true) node.disabled = true;
     const settings = normalizeNodeSettings(candidate.settings);
     if (settings) node.settings = settings;
+    const pinnedData = normalizePinnedData(candidate.pinnedData);
+    if (pinnedData !== undefined) node.pinnedData = pinnedData;
     if (isRecord(candidate.customDef)) {
       try {
         node.customDef = normalizeCustomNodeInput(candidate.customDef);
@@ -493,6 +518,9 @@ export class Store {
   private folders: WorkflowFolder[] = [];
   private customNodes: CustomNodeDef[] = [];
   private scheduleState: Record<string, string> = {};
+  private publicCounters: Record<string, number> = {};
+  private webhookLog: WebhookLogEntry[] = [];
+  private auditLog: AuditLogEntry[] = [];
   private retention: RetentionSettings = { ...DEFAULT_RETENTION };
   private key: Buffer | null = null;
 
@@ -520,6 +548,8 @@ export class Store {
       'folders.json',
       'custom-nodes.json',
       'schedules.json',
+      'public-limits.json',
+      'webhook-log.json',
       'retention.json',
       'secret.key',
     ];
@@ -673,6 +703,15 @@ export class Store {
           ),
         )
       : {};
+
+    const publicLimitsDoc = this.readJson<{ counters?: unknown }>('public-limits.json', {});
+    this.publicCounters = normalizePublicCounters(publicLimitsDoc.counters);
+
+    const webhookLogDoc = this.readJson<{ entries?: unknown }>('webhook-log.json', {});
+    this.webhookLog = normalizeWebhookLog(webhookLogDoc.entries);
+
+    const auditLogDoc = this.readJson<{ entries?: unknown }>('audit-log.json', {});
+    this.auditLog = normalizeAuditLog(auditLogDoc.entries);
   }
 
   private persistWorkflows(): void {
@@ -709,6 +748,18 @@ export class Store {
 
   private persistRetention(): void {
     this.writeJson('retention.json', { retention: this.retention });
+  }
+
+  private persistPublicCounters(): void {
+    this.writeJson('public-limits.json', { counters: this.publicCounters });
+  }
+
+  private persistWebhookLog(): void {
+    this.writeJson('webhook-log.json', { entries: this.webhookLog });
+  }
+
+  private persistAuditLog(): void {
+    this.writeJson('audit-log.json', { entries: this.auditLog });
   }
 
   /* ------------------------------ Workflows ------------------------------ */
@@ -1334,5 +1385,77 @@ export class Store {
   setScheduleState(state: Record<string, string>): void {
     this.scheduleState = { ...state };
     this.writeJson('schedules.json', { runs: this.scheduleState });
+  }
+
+  /* --------------------------- Public link limits ------------------------- */
+
+  getPublicSubmissionCount(key: string): number {
+    return this.publicCounters[key] ?? 0;
+  }
+
+  /**
+   * Check and consume one accepted public submission. Returns false when the
+   * cap is already reached. An unset cap accepts without growing a counter.
+   */
+  consumePublicSubmission(key: string, max: number | null): boolean {
+    const limit = normalizeSubmissionLimit(max);
+    if (limit === null) return true;
+    const used = this.publicCounters[key] ?? 0;
+    if (used >= limit) return false;
+    this.publicCounters[key] = used + 1;
+    this.persistPublicCounters();
+    return true;
+  }
+
+  /* ------------------------------ Webhook log ----------------------------- */
+
+  addWebhookLog(entry: WebhookLogEntry): WebhookLogEntry {
+    const normalized = normalizeWebhookLogEntry(entry);
+    if (!normalized) throw new Error('Invalid webhook log entry.');
+    this.webhookLog = [
+      normalized,
+      ...this.webhookLog.filter((item) => item.id !== normalized.id),
+    ].slice(0, WEBHOOK_LOG_LIMIT);
+    this.persistWebhookLog();
+    return JSON.parse(JSON.stringify(normalized)) as WebhookLogEntry;
+  }
+
+  listWebhookLog(filters: WebhookLogFilters = {}): WebhookLogEntry[] {
+    return filterWebhookLog(this.webhookLog, filters).map(
+      (entry) => JSON.parse(JSON.stringify(entry)) as WebhookLogEntry,
+    );
+  }
+
+  getWebhookLog(id: string): WebhookLogEntry | undefined {
+    const found = this.webhookLog.find((entry) => entry.id === id);
+    return found ? (JSON.parse(JSON.stringify(found)) as WebhookLogEntry) : undefined;
+  }
+
+  clearWebhookLog(): void {
+    this.webhookLog = [];
+    this.persistWebhookLog();
+  }
+
+  /* ------------------------------ Audit log ------------------------------ */
+
+  addAuditLog(input: AuditLogInput): AuditLogEntry {
+    const normalized = normalizeAuditLogEntry({
+      ...input,
+      id: newAuditLogId(),
+      at: new Date().toISOString(),
+    });
+    if (!normalized) throw new Error('Invalid audit log entry.');
+    this.auditLog = [
+      normalized,
+      ...this.auditLog.filter((item) => item.id !== normalized.id),
+    ].slice(0, AUDIT_LOG_LIMIT);
+    this.persistAuditLog();
+    return JSON.parse(JSON.stringify(normalized)) as AuditLogEntry;
+  }
+
+  listAuditLog(filters: AuditLogFilters = {}): AuditLogEntry[] {
+    return filterAuditLog(this.auditLog, filters).map(
+      (entry) => JSON.parse(JSON.stringify(entry)) as AuditLogEntry,
+    );
   }
 }

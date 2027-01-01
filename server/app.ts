@@ -1,11 +1,23 @@
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { InputError, Store } from './store';
 import { runWorkflowWithStore } from './runner';
 import { completeChat } from './ai';
+import { logError, logHttpRequest, requestLoggingEnabled } from './log';
+import { OutboundError, assertOutboundUrl, fetchOutboundText, redactUrl } from './outbound';
+import {
+  MAX_MODELS_RESPONSE_BYTES,
+  MODEL_DISCOVERY_TIMEOUT_MS,
+  buildModelsUrl,
+  discoveryProviderLabel,
+  normalizeAiModelsRequest,
+  parseModelList,
+  type AiModelsRequest,
+  type AiModelsResponse,
+} from '../shared/ai-models';
 import { blankWorkflow, getTemplate, instantiateTemplate, TEMPLATES } from '../shared/templates';
 import { NODE_TYPES, newId } from '../shared/catalog';
 import {
@@ -14,7 +26,23 @@ import {
   verifyBasicAuth,
   verifyHmacSignature,
 } from '../shared/webhook-auth';
+import {
+  PUBLIC_LIMIT_ERRORS,
+  evaluatePublicLimit,
+  publicLimitKey,
+} from '../shared/public-limits';
+import {
+  newWebhookLogId,
+  parseWebhookLogFilters,
+  sanitizeWebhookBody,
+  sanitizeWebhookHeaders,
+  sanitizeWebhookQuery,
+  type WebhookLogEntry,
+  type WebhookOutcome,
+} from '../shared/webhook-log';
 import type { ApiKeyScope, Execution, FormFieldDef, FormFieldType, Workflow, WorkflowInput, WorkflowNode } from '../shared/types';
+import { parseWorkflowLocaleSetting } from '../shared/locale';
+import { parseAuditLogFilters, type AuditActor, type AuditLogInput } from '../shared/audit-log';
 
 export interface AppOptions {
   /** Serve a built SPA from this directory (production). */
@@ -95,6 +123,7 @@ const RATE_RULES = {
   chat: { windowMs: 60_000, max: 30 },
   apiV1: { windowMs: 60_000, max: 300 },
   unlockFail: { windowMs: 5 * 60_000, max: 8 },
+  authAuditFail: { windowMs: 60_000, max: 20 },
 } satisfies Record<string, RateRule>;
 
 function createRateLimiter() {
@@ -359,6 +388,11 @@ function validatePatch(store: Store, raw: Record<string, unknown>): Partial<Work
         throw new InputError('settings.timezone must be an IANA timezone name or blank.');
       }
     }
+    if ('locale' in raw.settings) {
+      const parsed = parseWorkflowLocaleSetting(raw.settings.locale);
+      if (!parsed.ok) throw new InputError(parsed.error);
+      settings.locale = parsed.value;
+    }
     if ('errorWorkflowId' in raw.settings) {
       if (typeof raw.settings.errorWorkflowId !== 'string') {
         throw new InputError('settings.errorWorkflowId must be a workflow id.');
@@ -410,6 +444,40 @@ function requiredV1Scope(method: string, pathname: string): ApiKeyScope {
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error ?? 'Unknown error');
+}
+
+const REQUEST_ID_RE = /^[A-Za-z0-9._-]{8,64}$/;
+const STATIC_ASSET_PATH_RE = /\.(?:js|mjs|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|eot|webmanifest|txt|xml|yaml|yml)$/i;
+
+/** Static asset GETs are too noisy for request logs; API and page requests are kept. */
+function skipRequestLog(req: Request): boolean {
+  if (req.path.startsWith('/api')) return false;
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    if (STATIC_ASSET_PATH_RE.test(req.path)) return true;
+    if (req.path === '/favicon.ico' || req.path === '/manifest.webmanifest') return true;
+  }
+  return false;
+}
+
+function responseRequestId(res: Response): string | undefined {
+  const value = res.locals.requestId;
+  return typeof value === 'string' && value ? value : undefined;
+}
+
+function requestPathForLog(req: Request): string {
+  // Use req.path (never req.originalUrl) so query-string values never enter logs.
+  return String(req.path ?? '').slice(0, 300);
+}
+
+function logPathOf(req: Request, res: Response): string {
+  // Mounted routers (for example /api/webhooks) rewrite req.path during routing.
+  // Prefer the full path captured at the start of the request.
+  return typeof res.locals.logPath === 'string' ? res.locals.logPath : requestPathForLog(req);
+}
+
+function envText(key: string): string | undefined {
+  const value = process.env[key];
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
 /** Express 5 types path params as string | string[]; our routes only use single params. */
@@ -626,6 +694,36 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
   app.disable('x-powered-by');
   app.set('json escape', true);
 
+  /* -------------------------- Request IDs + logs ------------------------- */
+  app.use((req, res, next) => {
+    const started = process.hrtime.bigint();
+    const incoming = req.headers['x-request-id'];
+    const candidate = Array.isArray(incoming) ? incoming[0] : incoming;
+    const trimmed = typeof candidate === 'string' ? candidate.trim() : '';
+    const requestId = REQUEST_ID_RE.test(trimmed) ? trimmed : randomUUID();
+    const logPath = requestPathForLog(req);
+    const logThisRequest = !skipRequestLog(req);
+    res.locals.requestId = requestId;
+    res.locals.logPath = logPath;
+    res.setHeader('x-request-id', requestId);
+    res.on('finish', () => {
+      if (!requestLoggingEnabled() || !logThisRequest) return;
+      try {
+        const elapsedMs = Number(process.hrtime.bigint() - started) / 1_000_000;
+        logHttpRequest({
+          requestId,
+          method: req.method,
+          path: logPath,
+          status: res.statusCode,
+          durationMs: Math.round(elapsedMs * 10) / 10,
+        });
+      } catch {
+        // Logging must never break a response.
+      }
+    });
+    next();
+  });
+
   // Rate limits, client IPs, and origin checks only trust X-Forwarded-* when the operator sets this explicitly.
   const trustProxy = parseTrustProxy(options.trustProxy ?? process.env.TERRESSAMATION_TRUST_PROXY);
   if (trustProxy !== undefined) app.set('trust proxy', trustProxy);
@@ -650,6 +748,69 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
     }
     res.setHeader('Retry-After', String(result.retryAfterSec));
     res.status(429).json({ error: 'Too many requests. Wait a moment and try again.' });
+  };
+  const recordAudit = (
+    res: Response,
+    input: Omit<AuditLogInput, 'actor' | 'requestId'>,
+    actor?: AuditActor,
+  ): void => {
+    try {
+      const requestId = typeof res.locals.requestId === 'string' ? res.locals.requestId : responseRequestId(res);
+      store.addAuditLog({
+        ...input,
+        actor: actor ?? (res.locals.apiKey ? 'api_key' : 'studio'),
+        ...(requestId ? { requestId } : {}),
+      });
+    } catch {
+      // Audit logging must never break a request.
+    }
+  };
+  const recordWorkflowAudit = (
+    res: Response,
+    event: AuditLogInput['event'],
+    workflow: Pick<Workflow, 'id' | 'name'>,
+    detail: string,
+    actor?: AuditActor,
+  ): void => {
+    recordAudit(
+      res,
+      {
+        event,
+        outcome: 'success',
+        targetType: 'workflow',
+        targetId: workflow.id,
+        targetName: workflow.name,
+        detail,
+      },
+      actor,
+    );
+  };
+  const recordWorkflowUpdate = (
+    res: Response,
+    before: Pick<Workflow, 'active' | 'id' | 'name'>,
+    after: Pick<Workflow, 'active' | 'id' | 'name'>,
+    patch: Partial<WorkflowInput>,
+    actor?: AuditActor,
+  ): void => {
+    const changed = Object.keys(patch)
+      .filter((key) => key !== 'active')
+      .sort();
+    if (changed.length > 0) {
+      recordWorkflowAudit(
+        res,
+        'workflow.updated',
+        after,
+        `Updated workflow (${changed.join(', ')}).`,
+        actor,
+      );
+    }
+    const published = patch.active === true && !before.active;
+    const unpublished = patch.active === false && before.active;
+    if (published) recordWorkflowAudit(res, 'workflow.published', after, 'Published workflow.', actor);
+    if (unpublished) recordWorkflowAudit(res, 'workflow.unpublished', after, 'Unpublished workflow.', actor);
+    if (changed.length === 0 && !published && !unpublished) {
+      recordWorkflowAudit(res, 'workflow.updated', after, 'Saved workflow.', actor);
+    }
   };
   const sendLocked = (req: Request, res: Response, wrongKey: boolean): void => {
     if (!wrongKey) {
@@ -677,6 +838,18 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
       });
       return;
     }
+    const pathOnly = req.originalUrl.split('?')[0].slice(0, 100);
+    recordAudit(
+      res,
+      {
+        event: 'auth.failed',
+        outcome: 'failure',
+        targetType: 'request',
+        targetName: `${req.method} ${pathOnly}`,
+        detail: 'Rejected studio access key.',
+      },
+      'studio',
+    );
     res.status(401).json({ error: 'That access key is not correct.', code: 'access_key_required' });
   };
 
@@ -715,7 +888,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
 
   /* -------------------------------- Health ------------------------------- */
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'terressamation', version: '1.9.0', time: new Date().toISOString() });
+    res.json({ ok: true, service: 'terressamation', version: '1.10.0', time: new Date().toISOString() });
   });
 
   /* ------------------------------- Session ------------------------------- */
@@ -792,7 +965,9 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
   app.post(
     '/api/workflows',
     wrap((req, res) => {
-      res.status(201).json({ workflow: createWorkflowFromBody(store, bodyOf(req)) });
+      const workflow = createWorkflowFromBody(store, bodyOf(req));
+      recordWorkflowAudit(res, 'workflow.created', workflow, 'Created workflow.');
+      res.status(201).json({ workflow });
     }),
   );
 
@@ -815,25 +990,35 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
       }
       const patch = validatePatch(store, bodyOf(req));
       const workflow = store.saveWorkflow(param(req, 'id'), patch);
+      if (workflow) recordWorkflowUpdate(res, existing, workflow, patch);
       res.json({ workflow });
     }),
   );
 
   app.delete('/api/workflows/:id', (req, res) => {
+    const existing = store.getWorkflow(param(req, 'id'));
     const deleted = store.deleteWorkflow(param(req, 'id'));
     if (!deleted) {
       res.status(404).json({ error: 'Workflow not found.' });
       return;
     }
+    if (existing) recordWorkflowAudit(res, 'workflow.deleted', existing, 'Deleted workflow.');
     res.json({ ok: true });
   });
 
   app.post('/api/workflows/:id/duplicate', (req, res) => {
+    const original = store.getWorkflow(param(req, 'id'));
     const workflow = store.duplicateWorkflow(param(req, 'id'));
     if (!workflow) {
       res.status(404).json({ error: 'Workflow not found.' });
       return;
     }
+    recordWorkflowAudit(
+      res,
+      'workflow.duplicated',
+      workflow,
+      original ? `Duplicated from "${original.name}".` : 'Duplicated workflow.',
+    );
     res.status(201).json({ workflow });
   });
 
@@ -869,6 +1054,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
       res.status(404).json({ error: 'Version not found.' });
       return;
     }
+    recordWorkflowAudit(res, 'workflow.restored', workflow, `Restored version ${param(req, 'versionId')}.`);
     res.json({ workflow });
   });
 
@@ -930,7 +1116,116 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
   app.put(
     '/api/retention',
     wrap((req, res) => {
-      res.json(store.saveRetention(bodyOf(req)));
+      const result = store.saveRetention(bodyOf(req));
+      recordAudit(res, {
+        event: 'settings.updated',
+        outcome: 'success',
+        targetType: 'settings',
+        targetName: 'Retention',
+        detail: `Updated retention settings; removed ${result.removed} runs.`,
+      });
+      res.json(result);
+    }),
+  );
+
+  /* ------------------------------ Audit log ------------------------------ */
+  app.get('/api/audit-log', (req, res) => {
+    const parsed = parseAuditLogFilters({
+      event: req.query.event,
+      outcome: req.query.outcome,
+      limit: req.query.limit,
+    });
+    if ('error' in parsed) {
+      res.status(400).json({ error: parsed.error });
+      return;
+    }
+    res.json({ entries: store.listAuditLog(parsed.filters) });
+  });
+
+  /* ----------------------------- Webhook log ----------------------------- */
+  app.get('/api/webhook-log', (req, res) => {
+    const parsed = parseWebhookLogFilters({
+      path: req.query.path,
+      outcome: req.query.outcome,
+      limit: req.query.limit,
+    });
+    if ('error' in parsed) {
+      res.status(400).json({ error: parsed.error });
+      return;
+    }
+    res.json({ entries: store.listWebhookLog(parsed.filters) });
+  });
+
+  app.delete('/api/webhook-log', (_req, res) => {
+    store.clearWebhookLog();
+    res.json({ ok: true });
+  });
+
+  app.post(
+    '/api/webhook-log/:id/replay',
+    wrap(async (req, res) => {
+      const original = store.getWebhookLog(param(req, 'id'));
+      if (!original) {
+        res.status(404).json({ error: 'Webhook log entry not found.' });
+        return;
+      }
+      const token = cleanPath(original.path);
+      const method = original.method.toUpperCase();
+      const candidates: { workflow: Workflow; node: WorkflowNode; method: string }[] = [];
+      for (const workflow of store.listWorkflows()) {
+        if (!workflow.active) continue;
+        for (const node of workflow.nodes) {
+          if (node.type !== 'trigger.webhook' || node.disabled) continue;
+          if (cleanPath(node.config.path) !== token) continue;
+          candidates.push({
+            workflow,
+            node,
+            method: String(node.config.method ?? 'POST').toUpperCase(),
+          });
+        }
+      }
+      if (!token || candidates.length === 0) {
+        res.status(404).json({
+          error: `No active workflow is listening at /api/webhooks/${token}. Publish a workflow with a Webhook Trigger for this path.`,
+        });
+        return;
+      }
+      const match = candidates.find((candidate) => candidate.method === 'ANY' || candidate.method === method);
+      if (!match) {
+        res.status(405).json({
+          error: `This webhook expects ${[...new Set(candidates.map((candidate) => candidate.method))].join(' or ')}, not ${method}.`,
+        });
+        return;
+      }
+      const execution = await runWorkflowWithStore(store, match.workflow, {
+        mode: 'webhook',
+        startNodeId: match.node.id,
+        triggerData: {
+          body: original.body ?? {},
+          query: original.query ?? {},
+          headers: original.headers,
+          method,
+        },
+      });
+      const ok = execution.status === 'success';
+      const entry = store.addWebhookLog({
+        id: newWebhookLogId(),
+        at: new Date().toISOString(),
+        method,
+        path: token,
+        status: ok ? 200 : 500,
+        outcome: ok ? 'accepted' : 'failed',
+        workflowId: match.workflow.id,
+        workflowName: match.workflow.name,
+        nodeId: match.node.id,
+        nodeName: match.node.name,
+        executionId: execution.id,
+        headers: original.headers,
+        ...(original.body !== undefined ? { body: original.body } : {}),
+        ...(original.query !== undefined ? { query: original.query } : {}),
+        replayedFrom: original.id,
+      });
+      res.json({ entry, execution });
     }),
   );
 
@@ -997,14 +1292,33 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
     '/api/credentials',
     wrap((req, res) => {
       const credential = store.addCredential(bodyOf(req));
+      recordAudit(res, {
+        event: 'connection.created',
+        outcome: 'success',
+        targetType: 'connection',
+        targetId: credential.id,
+        targetName: credential.name,
+        detail: `Saved ${credential.type} connection.`,
+      });
       res.status(201).json({ credential });
     }),
   );
 
   app.delete('/api/credentials/:id', (req, res) => {
+    const existing = store.listCredentials().find((item) => item.id === param(req, 'id'));
     if (!store.deleteCredential(param(req, 'id'))) {
       res.status(404).json({ error: 'Connection not found.' });
       return;
+    }
+    if (existing) {
+      recordAudit(res, {
+        event: 'connection.deleted',
+        outcome: 'success',
+        targetType: 'connection',
+        targetId: existing.id,
+        targetName: existing.name,
+        detail: 'Deleted connection.',
+      });
     }
     res.json({ ok: true });
   });
@@ -1039,6 +1353,144 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
     }),
   );
 
+  /* ---------------------------- Model discovery --------------------------- */
+  app.post(
+    '/api/ai/models',
+    wrap(async (req, res) => {
+      let input: AiModelsRequest;
+      try {
+        input = normalizeAiModelsRequest(bodyOf(req));
+      } catch (error) {
+        res.status(400).json({ error: errorText(error) });
+        return;
+      }
+      const provider = input.provider;
+      const label = discoveryProviderLabel(provider);
+      let baseInput: string | undefined;
+      let apiKey: string | undefined;
+
+      if (provider === 'ollama' || provider === 'openai') {
+        if (input.credentialId) {
+          const secret = store.getCredentialSecret(input.credentialId);
+          if (!secret) {
+            res.status(400).json({
+              error: 'Connection not found. Pick a saved connection in the node settings, or add one under Connections.',
+            });
+            return;
+          }
+          const expected = provider === 'ollama' ? 'ai-ollama' : 'ai-openai';
+          if (secret.type !== expected) {
+            res.status(400).json({
+              error: `Connection "${secret.name}" is not ${provider === 'ollama' ? 'an Ollama' : 'an OpenAI-compatible'} connection.`,
+            });
+            return;
+          }
+          baseInput = secret.data.baseUrl;
+          if (provider === 'openai') apiKey = secret.data.apiKey;
+        }
+        if (provider === 'ollama') {
+          baseInput = baseInput?.trim() || envText('OLLAMA_URL');
+        } else {
+          baseInput = baseInput?.trim() || envText('OPENAI_BASE_URL');
+          apiKey = apiKey || envText('OPENAI_API_KEY');
+          if (!apiKey) {
+            res.status(400).json({
+              error: 'This OpenAI-compatible provider needs an API key. Add one under Connections, or set OPENAI_API_KEY.',
+            });
+            return;
+          }
+        }
+      } else {
+        baseInput = envText('HORDE_BASE_URL');
+        apiKey = envText('HORDE_API_KEY');
+      }
+
+      let url: string;
+      try {
+        url = buildModelsUrl(provider, baseInput);
+        assertOutboundUrl(url);
+      } catch (error) {
+        res.status(400).json({ error: errorText(error) });
+        return;
+      }
+
+      const headers: Record<string, string> = { Accept: 'application/json' };
+      if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+
+      let result;
+      try {
+        result = await fetchOutboundText(
+          (input, init) => fetch(input, init),
+          url,
+          { method: 'GET', headers },
+          {
+            timeoutMs: MODEL_DISCOVERY_TIMEOUT_MS,
+            timeoutMessage: `${label} model list timed out after 8s. Check the provider and try again.`,
+            maxBytes: MAX_MODELS_RESPONSE_BYTES,
+          },
+        );
+      } catch (error) {
+        if (error instanceof OutboundError) {
+          if (error.kind === 'timeout') {
+            res.status(502).json({ error: error.message });
+            return;
+          }
+          if (error.kind === 'network' && /^Blocked outbound request/.test(error.message)) {
+            res.status(400).json({ error: error.message });
+            return;
+          }
+          if (error.kind === 'too_large') {
+            res.status(502).json({ error: 'The provider returned a model list that is too large.' });
+            return;
+          }
+          if (error.kind === 'redirect') {
+            res.status(502).json({ error: 'The provider redirected the model list request. Check the base URL.' });
+            return;
+          }
+        }
+        res.status(502).json({
+          error:
+            provider === 'ollama'
+              ? `Cannot reach Ollama at ${redactUrl(url)}. Check that Ollama is running and the base URL is right.`
+              : `Cannot reach ${label} at ${redactUrl(url)}. Check the base URL and your network.`,
+        });
+        return;
+      }
+
+      if (!result.ok) {
+        let message: string;
+        if (result.status === 401 || result.status === 403) {
+          message =
+            provider === 'ollama'
+              ? 'Ollama rejected the request. Check the connection.'
+              : 'The provider rejected the API key. Check the connection under Connections.';
+        } else if (result.status === 404) {
+          message = `No model list was found at ${redactUrl(url)}. Check the base URL.`;
+        } else if (result.status === 429) {
+          message = 'The provider is rate-limiting requests. Wait a moment and try again.';
+        } else {
+          message = `The provider returned HTTP ${result.status} while listing models.`;
+        }
+        res.status(502).json({ error: message });
+        return;
+      }
+
+      let payload: unknown;
+      try {
+        payload = JSON.parse(result.text);
+      } catch {
+        res.status(502).json({ error: 'The provider returned an unexpected response while listing models.' });
+        return;
+      }
+      const response: AiModelsResponse = {
+        models: parseModelList(provider, payload),
+        provider,
+        source: provider,
+      };
+      res.json(response);
+    }),
+  );
+
   /* ------------------------------ Variables ------------------------------ */
   app.get('/api/variables', (_req, res) => {
     res.json({ variables: store.listVariables() });
@@ -1048,6 +1500,14 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
     '/api/variables',
     wrap((req, res) => {
       const variable = store.saveVariable(bodyOf(req));
+      recordAudit(res, {
+        event: 'variable.created',
+        outcome: 'success',
+        targetType: 'variable',
+        targetId: variable.id,
+        targetName: variable.name,
+        detail: 'Created variable.',
+      });
       res.status(201).json({ variable });
     }),
   );
@@ -1055,19 +1515,42 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
   app.put(
     '/api/variables/:id',
     wrap((req, res) => {
+      const existing = store.listVariables().find((item) => item.id === param(req, 'id'));
       const variable = store.updateVariable(param(req, 'id'), bodyOf(req));
       if (!variable) {
         res.status(404).json({ error: 'Variable not found.' });
         return;
       }
+      recordAudit(res, {
+        event: 'variable.updated',
+        outcome: 'success',
+        targetType: 'variable',
+        targetId: variable.id,
+        targetName: variable.name,
+        detail:
+          existing && existing.name !== variable.name
+            ? `Renamed variable from "${existing.name}".`
+            : 'Updated variable.',
+      });
       res.json({ variable });
     }),
   );
 
   app.delete('/api/variables/:id', (req, res) => {
+    const existing = store.listVariables().find((item) => item.id === param(req, 'id'));
     if (!store.deleteVariable(param(req, 'id'))) {
       res.status(404).json({ error: 'Variable not found.' });
       return;
+    }
+    if (existing) {
+      recordAudit(res, {
+        event: 'variable.deleted',
+        outcome: 'success',
+        targetType: 'variable',
+        targetId: existing.id,
+        targetName: existing.name,
+        detail: 'Deleted variable.',
+      });
     }
     res.json({ ok: true });
   });
@@ -1080,14 +1563,35 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
   app.post(
     '/api/api-keys',
     wrap((req, res) => {
-      res.status(201).json(store.createApiKey(bodyOf(req)));
+      const created = store.createApiKey(bodyOf(req));
+      const meta = created.meta;
+      recordAudit(res, {
+        event: 'apikey.created',
+        outcome: 'success',
+        targetType: 'apikey',
+        targetId: meta.id,
+        targetName: meta.name,
+        detail: `Created API key with scopes: ${meta.scopes.join(', ')}; ${meta.expiresAt ? `expires ${meta.expiresAt}.` : 'never expires.'}`,
+      });
+      res.status(201).json(created);
     }),
   );
 
   app.delete('/api/api-keys/:id', (req, res) => {
+    const existing = store.listApiKeys().find((item) => item.id === param(req, 'id'));
     if (!store.deleteApiKey(param(req, 'id'))) {
       res.status(404).json({ error: 'API key not found.' });
       return;
+    }
+    if (existing) {
+      recordAudit(res, {
+        event: 'apikey.revoked',
+        outcome: 'success',
+        targetType: 'apikey',
+        targetId: existing.id,
+        targetName: existing.name,
+        detail: 'Revoked API key.',
+      });
     }
     res.json({ ok: true });
   });
@@ -1099,21 +1603,55 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
       res.status(204).end();
       return;
     }
+    const method = req.method.toUpperCase();
     let token = cleanPath(req.path);
+    let logged = false;
+    let matchedWorkflow: { id: string; name: string } | undefined;
+    let matchedNode: { id: string; name: string } | undefined;
+    let sensitiveHeaders: string[] = [];
+    const logAttempt = (status: number, outcome: WebhookOutcome, extra: Partial<WebhookLogEntry> = {}) => {
+      if (logged) return;
+      logged = true;
+      try {
+        store.addWebhookLog({
+          id: newWebhookLogId(),
+          at: new Date().toISOString(),
+          method,
+          path: token,
+          status,
+          outcome,
+          workflowId: extra.workflowId ?? matchedWorkflow?.id,
+          workflowName: extra.workflowName ?? matchedWorkflow?.name,
+          nodeId: extra.nodeId ?? matchedNode?.id,
+          nodeName: extra.nodeName ?? matchedNode?.name,
+          executionId: extra.executionId,
+          headers: sanitizeWebhookHeaders(req.headers as Record<string, unknown>, sensitiveHeaders),
+          ...(req.body === undefined ? {} : { body: sanitizeWebhookBody(req.body) }),
+          query: sanitizeWebhookQuery(req.query as Record<string, unknown>),
+          ...(extra.replayedFrom ? { replayedFrom: extra.replayedFrom } : {}),
+        });
+      } catch {
+        // Logging must never change the webhook response.
+      }
+    };
     try {
       token = decodeURIComponent(token);
     } catch {
+      logAttempt(400, 'invalid');
       res.status(400).json({ error: 'Webhook path is not valid URL encoding.' });
       return;
     }
     if (!token) {
+      logAttempt(400, 'invalid');
       res.status(400).json({ error: 'Add a webhook path, for example /api/webhooks/my-flow.' });
       return;
     }
 
     const candidates: {
       workflowId: string;
+      workflowName: string;
       nodeId: string;
+      nodeName: string;
       method: string;
       auth: string;
       authHeader: string;
@@ -1122,6 +1660,8 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
       basicPassword: string;
       hmacSecret: string;
       hmacHeader: string;
+      expiresAt: unknown;
+      maxSubmissions: unknown;
     }[] = [];
     for (const workflow of store.listWorkflows()) {
       if (!workflow.active) continue;
@@ -1130,7 +1670,9 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
         if (cleanPath(node.config.path) !== token) continue;
         candidates.push({
           workflowId: workflow.id,
+          workflowName: workflow.name,
           nodeId: node.id,
+          nodeName: node.name,
           method: String(node.config.method ?? 'POST').toUpperCase(),
           auth: String(node.config.auth ?? 'none'),
           authHeader: String(node.config.authHeader ?? 'X-Webhook-Token'),
@@ -1139,18 +1681,38 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
           basicPassword: String(node.config.basicPassword ?? ''),
           hmacSecret: String(node.config.hmacSecret ?? ''),
           hmacHeader: String(node.config.hmacHeader ?? DEFAULT_HMAC_HEADER),
+          expiresAt: node.config.expiresAt,
+          maxSubmissions: node.config.maxSubmissions,
         });
       }
     }
     if (candidates.length === 0) {
+      logAttempt(404, 'not_found');
       res.status(404).json({
         error: `No active workflow is listening at /api/webhooks/${token}. Publish a workflow with a Webhook Trigger for this path.`,
       });
       return;
     }
-    const method = req.method.toUpperCase();
     const match = candidates.find((candidate) => candidate.method === 'ANY' || candidate.method === method);
+    const expiryCandidate = match ?? candidates[0];
+    matchedWorkflow = { id: expiryCandidate.workflowId, name: expiryCandidate.workflowName };
+    matchedNode = { id: expiryCandidate.nodeId, name: expiryCandidate.nodeName };
+    const hmacHeaderName = normalizeHmacHeaderName((match ?? expiryCandidate).hmacHeader);
+    sensitiveHeaders = (match ?? expiryCandidate).authHeader
+      ? [(match ?? expiryCandidate).authHeader, hmacHeaderName]
+      : [hmacHeaderName];
+    const expiryGate = evaluatePublicLimit({
+      config: { expiresAt: expiryCandidate.expiresAt },
+      now: Date.now(),
+      used: 0,
+    });
+    if (!expiryGate.allowed) {
+      logAttempt(expiryGate.status, 'expired');
+      res.status(expiryGate.status).json({ error: expiryGate.error });
+      return;
+    }
     if (!match) {
+      logAttempt(405, 'method_not_allowed');
       res.status(405).json({
         error: `This webhook expects ${candidates.map((c) => c.method).join(' or ')}, not ${method}.`,
       });
@@ -1161,6 +1723,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
       const raw = req.headers[headerName];
       const supplied = Array.isArray(raw) ? raw[0] ?? '' : raw ?? '';
       if (!match.authToken || !safeEqual(supplied, match.authToken)) {
+        logAttempt(401, 'auth_failed');
         res.status(401).json({
           error: match.authToken
             ? `Webhook auth failed. Send the shared secret in the ${match.authHeader || 'X-Webhook-Token'} header.`
@@ -1170,6 +1733,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
       }
     } else if (match.auth === 'basic') {
       if (!match.basicUsername || !match.basicPassword) {
+        logAttempt(401, 'auth_failed');
         res.status(401).json({
           error: 'This webhook requires Basic auth, but no username and password are configured in the workflow.',
         });
@@ -1183,12 +1747,14 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
         headerValue: supplied,
       });
       if (!verified.ok) {
+        logAttempt(401, 'auth_failed');
         res.setHeader('WWW-Authenticate', 'Basic realm="Terressamation webhook"');
         res.status(401).json({ error: 'Webhook authentication failed.' });
         return;
       }
     } else if (match.auth === 'hmac') {
       if (!match.hmacSecret) {
+        logAttempt(401, 'auth_failed');
         res.status(401).json({
           error: 'This webhook requires an HMAC signature, but no secret is configured in the workflow.',
         });
@@ -1204,16 +1770,36 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
         headerValue: supplied,
       });
       if (!verified.ok) {
+        logAttempt(401, 'auth_failed');
         res.status(401).json({ error: 'Webhook signature verification failed.' });
         return;
       }
     }
 
-    const hmacHeaderName = normalizeHmacHeaderName(match.hmacHeader);
+    const publicKey = publicLimitKey(match.workflowId, match.nodeId);
+    const limitGate = evaluatePublicLimit({
+      config: { maxSubmissions: match.maxSubmissions },
+      now: Date.now(),
+      used: store.getPublicSubmissionCount(publicKey),
+    });
+    if (!limitGate.allowed) {
+      logAttempt(limitGate.status, 'limit_reached');
+      res.status(limitGate.status).json({ error: limitGate.error });
+      return;
+    }
+    if (
+      limitGate.maxSubmissions !== null &&
+      !store.consumePublicSubmission(publicKey, limitGate.maxSubmissions)
+    ) {
+      logAttempt(429, 'limit_reached');
+      res.status(429).json({ error: PUBLIC_LIMIT_ERRORS.limitReached });
+      return;
+    }
     void (async () => {
       try {
         const workflow = store.getWorkflow(match.workflowId);
         if (!workflow) {
+          logAttempt(404, 'not_found');
           res.status(404).json({ error: 'Workflow not found.' });
           return;
         }
@@ -1228,12 +1814,16 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
           },
         });
         if (execution.response) {
+          logAttempt(execution.response.status, execution.status === 'success' ? 'accepted' : 'failed', {
+            executionId: execution.id,
+          });
           applyResponseHeaders(res, execution.response.headers);
           res.status(execution.response.status).json(execution.response.body);
           return;
         }
         if (execution.status !== 'success') {
           // Keep the full error in the run record for the studio; anonymous callers get a generic message.
+          logAttempt(500, 'failed', { executionId: execution.id });
           res.status(500).json({
             ok: false,
             executionId: execution.id,
@@ -1243,6 +1833,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
           });
           return;
         }
+        logAttempt(200, 'accepted', { executionId: execution.id });
         res.status(200).json({
           ok: true,
           executionId: execution.id,
@@ -1251,7 +1842,14 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
           output: execution.output,
         });
       } catch (error) {
-        console.error('[terressamation] webhook run failed:', errorText(error));
+        const message = errorText(error);
+        logError('webhook run failed', {
+          requestId: responseRequestId(res),
+          method: req.method,
+          path: logPathOf(req, res),
+          error: message,
+        });
+        logAttempt(res.headersSent ? res.statusCode : 500, 'failed');
         if (!res.headersSent) res.status(500).json({ ok: false, error: 'The webhook workflow failed.' });
       }
     })();
@@ -1275,6 +1873,16 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
       res.status(404).json({ error: 'This form is not open. Check the link or ask the owner to publish the workflow.' });
       return;
     }
+    const publicKey = publicLimitKey(found.workflow.id, found.node.id);
+    const gate = evaluatePublicLimit({
+      config: found.node.config,
+      now: Date.now(),
+      used: store.getPublicSubmissionCount(publicKey),
+    });
+    if (!gate.allowed) {
+      res.status(gate.status).json({ error: gate.error });
+      return;
+    }
     res.json({ form: { ...formSchemaFor(found.node), workflowName: found.workflow.name } });
   });
 
@@ -1287,9 +1895,26 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
         res.status(404).json({ ok: false, error: 'This form is not open. Check the link or ask the owner to publish the workflow.' });
         return;
       }
+      const publicKey = publicLimitKey(found.workflow.id, found.node.id);
+      const gate = evaluatePublicLimit({
+        config: found.node.config,
+        now: Date.now(),
+        used: store.getPublicSubmissionCount(publicKey),
+      });
+      if (!gate.allowed) {
+        res.status(gate.status).json({ ok: false, error: gate.error });
+        return;
+      }
       const schema = formSchemaFor(found.node);
       const raw = bodyOf(req);
       const submission = validateSubmission(schema.fields, raw);
+      if (
+        gate.maxSubmissions !== null &&
+        !store.consumePublicSubmission(publicKey, gate.maxSubmissions)
+      ) {
+        res.status(429).json({ ok: false, error: PUBLIC_LIMIT_ERRORS.limitReached });
+        return;
+      }
       const execution = await runWorkflowWithStore(store, found.workflow, {
         mode: 'form',
         startNodeId: found.node.id,
@@ -1327,6 +1952,16 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
       res.status(404).json({ error: 'This chat is not open. Check the link or ask the owner to publish the workflow.' });
       return;
     }
+    const publicKey = publicLimitKey(found.workflow.id, found.node.id);
+    const gate = evaluatePublicLimit({
+      config: found.node.config,
+      now: Date.now(),
+      used: store.getPublicSubmissionCount(publicKey),
+    });
+    if (!gate.allowed) {
+      res.status(gate.status).json({ error: gate.error });
+      return;
+    }
     const c = found.node.config;
     res.json({
       chat: {
@@ -1348,10 +1983,27 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
         res.status(404).json({ error: 'This chat is not open. Check the link or ask the owner to publish the workflow.' });
         return;
       }
+      const publicKey = publicLimitKey(found.workflow.id, found.node.id);
+      const gate = evaluatePublicLimit({
+        config: found.node.config,
+        now: Date.now(),
+        used: store.getPublicSubmissionCount(publicKey),
+      });
+      if (!gate.allowed) {
+        res.status(gate.status).json({ error: gate.error });
+        return;
+      }
       const body = bodyOf(req);
       const message = typeof body.message === 'string' ? body.message.trim() : '';
       if (!message) throw new InputError('Write a message first.');
       if (message.length > 4000) throw new InputError('Messages must be 4,000 characters or fewer.');
+      if (
+        gate.maxSubmissions !== null &&
+        !store.consumePublicSubmission(publicKey, gate.maxSubmissions)
+      ) {
+        res.status(429).json({ error: PUBLIC_LIMIT_ERRORS.limitReached });
+        return;
+      }
       const sessionId = typeof body.sessionId === 'string' && body.sessionId.trim() ? body.sessionId.trim().slice(0, 80) : newId('chat');
       const history = Array.isArray(body.history)
         ? body.history
@@ -1377,6 +2029,26 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
   );
 
   /* ------------------------------ Public API v1 -------------------------- */
+  const recordFailedApiAuth = (req: Request, res: Response, detail: string): void => {
+    try {
+      const limit = limiter.hit('audit-auth-fail', RATE_RULES.authAuditFail, clientIp(req));
+      if (!limit.allowed) return;
+    } catch {
+      return;
+    }
+    const auditPath = req.originalUrl.split('?')[0].slice(0, 100);
+    recordAudit(
+      res,
+      {
+        event: 'auth.failed',
+        outcome: 'failure',
+        targetType: 'api',
+        targetName: `${req.method} ${auditPath}`,
+        detail,
+      },
+      'api_key',
+    );
+  };
   app.use('/api/v1', (req, res, next) => {
     let raw = '';
     const authorization = req.headers.authorization;
@@ -1388,16 +2060,30 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
       raw = Array.isArray(header) ? header[0] ?? '' : header ?? '';
     }
     const auth = store.checkApiKey(raw);
+    const auditPath = req.originalUrl.split('?')[0].slice(0, 100);
     if (!auth.meta) {
       if (auth.expired) {
+        recordFailedApiAuth(req, res, 'API key has expired.');
         res.status(401).json({ error: 'This API key has expired.' });
         return;
       }
+      recordFailedApiAuth(req, res, 'Missing or invalid API key.');
       res.status(401).json({ error: 'Missing or invalid API key. Create a key under Developers.' });
       return;
     }
     const scope = requiredV1Scope(req.method, req.path);
     if (!auth.meta.scopes.includes(scope)) {
+      recordAudit(
+        res,
+        {
+          event: 'auth.failed',
+          outcome: 'failure',
+          targetType: 'api',
+          targetName: `${req.method} ${auditPath}`,
+          detail: `API key does not have the "${scope}" scope.`,
+        },
+        'api_key',
+      );
       res.status(403).json({ error: `This API key does not have the "${scope}" scope.` });
       return;
     }
@@ -1434,7 +2120,9 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
   app.post(
     '/api/v1/workflows',
     wrap((req, res) => {
-      res.status(201).json({ workflow: createWorkflowFromBody(store, bodyOf(req)) });
+      const workflow = createWorkflowFromBody(store, bodyOf(req));
+      recordWorkflowAudit(res, 'workflow.created', workflow, 'Created workflow via API.');
+      res.status(201).json({ workflow });
     }),
   );
 
@@ -1450,38 +2138,47 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
   app.put(
     '/api/v1/workflows/:id',
     wrap((req, res) => {
-      if (!store.getWorkflow(param(req, 'id'))) {
+      const existing = store.getWorkflow(param(req, 'id'));
+      if (!existing) {
         res.status(404).json({ error: 'Workflow not found.' });
         return;
       }
-      const workflow = store.saveWorkflow(param(req, 'id'), validatePatch(store, bodyOf(req)));
+      const patch = validatePatch(store, bodyOf(req));
+      const workflow = store.saveWorkflow(param(req, 'id'), patch);
+      if (workflow) recordWorkflowUpdate(res, existing, workflow, patch);
       res.json({ workflow });
     }),
   );
 
   app.delete('/api/v1/workflows/:id', (req, res) => {
+    const existing = store.getWorkflow(param(req, 'id'));
     if (!store.deleteWorkflow(param(req, 'id'))) {
       res.status(404).json({ error: 'Workflow not found.' });
       return;
     }
+    if (existing) recordWorkflowAudit(res, 'workflow.deleted', existing, 'Deleted workflow via API.');
     res.json({ ok: true });
   });
 
   app.post('/api/v1/workflows/:id/activate', (req, res) => {
+    const existing = store.getWorkflow(param(req, 'id'));
     const workflow = store.saveWorkflow(param(req, 'id'), { active: true });
     if (!workflow) {
       res.status(404).json({ error: 'Workflow not found.' });
       return;
     }
+    if (existing) recordWorkflowUpdate(res, existing, workflow, { active: true });
     res.json({ workflow });
   });
 
   app.post('/api/v1/workflows/:id/deactivate', (req, res) => {
+    const existing = store.getWorkflow(param(req, 'id'));
     const workflow = store.saveWorkflow(param(req, 'id'), { active: false });
     if (!workflow) {
       res.status(404).json({ error: 'Workflow not found.' });
       return;
     }
+    if (existing) recordWorkflowUpdate(res, existing, workflow, { active: false });
     res.json({ workflow });
   });
 
@@ -1499,6 +2196,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
       }
       const execution = await runWorkflowWithStore(store, workflow, {
         mode: 'manual',
+        allowPinnedData: false,
         triggerData: body.triggerData as Record<string, unknown> | undefined,
       });
       res.json({ execution });
@@ -1549,6 +2247,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
           : undefined;
       const execution = await runWorkflowWithStore(store, workflow, {
         mode: original.mode === 'error' ? 'manual' : original.mode,
+        allowPinnedData: false,
         triggerData: original.input,
         startNodeId,
       });
@@ -1681,6 +2380,13 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
       res.status(status).json({ error: candidate?.message || 'Request failed.' });
       return;
     }
+    logError('request failed', {
+      requestId: responseRequestId(res),
+      method: req.method,
+      path: logPathOf(req, res),
+      status: 500,
+      error: candidate?.message || 'Internal server error',
+    });
     res.status(500).json({ error: 'Internal server error.' });
   });
 

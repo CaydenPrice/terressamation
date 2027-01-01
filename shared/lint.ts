@@ -80,6 +80,11 @@ function isTriggerNode(node: WorkflowNode): boolean {
   return Boolean(safeDefFor(node)?.trigger);
 }
 
+/** Sticky notes are canvas annotations, not runnable steps. */
+function isNoteNode(node: WorkflowNode): boolean {
+  return node.type === 'core.note';
+}
+
 function normalizePath(value: unknown): string {
   return String(value ?? '')
     .trim()
@@ -237,6 +242,7 @@ interface PathTrigger {
 export function lintWorkflow(workflow: Workflow, options: LintOptions = {}): LintIssue[] {
   const nodes = Array.isArray(workflow.nodes) ? workflow.nodes : [];
   const edges = Array.isArray(workflow.edges) ? workflow.edges : [];
+  const executableNodes = nodes.filter((node) => !isNoteNode(node));
   const order = new Map(nodes.map((node, index) => [node.id, index]));
 
   const collected = new Map<string, { issue: LintIssue; order: number; seq: number }>();
@@ -262,7 +268,19 @@ export function lintWorkflow(workflow: Workflow, options: LintOptions = {}): Lin
     ];
   }
 
-  const triggers = nodes.filter((node) => isTriggerNode(node));
+  if (executableNodes.length === 0) {
+    return [
+      {
+        id: 'empty-workflow',
+        severity: 'error',
+        code: 'empty-workflow',
+        message: 'Workflow has no runnable steps. Sticky notes do not run.',
+        hint: 'Add a trigger and an action, or remove the sticky notes.',
+      },
+    ];
+  }
+
+  const triggers = executableNodes.filter((node) => isTriggerNode(node));
   const triggerIds = new Set(triggers.map((node) => node.id));
 
   // Trigger presence and state.
@@ -302,7 +320,7 @@ export function lintWorkflow(workflow: Workflow, options: LintOptions = {}): Lin
 
   // Public trigger paths: missing, invalid, duplicates inside the flow, and clashes with other Live flows.
   const seenPaths: PathTrigger[] = [];
-  for (const node of nodes) {
+  for (const node of executableNodes) {
     const label = PUBLIC_TRIGGER_LABELS[node.type];
     if (!label || node.disabled) continue;
     const path = normalizePath(node.config?.path);
@@ -380,7 +398,7 @@ export function lintWorkflow(workflow: Workflow, options: LintOptions = {}): Lin
   }
 
   // Required fields.
-  for (const node of nodes) {
+  for (const node of executableNodes) {
     if (node.disabled) continue;
     const def = safeDefFor(node);
     if (!def) continue;
@@ -427,8 +445,8 @@ export function lintWorkflow(workflow: Workflow, options: LintOptions = {}): Lin
     }
     reachable = visited;
 
-    if (nodes.length > 1) {
-      for (const node of nodes) {
+    if (executableNodes.length > 1) {
+      for (const node of executableNodes) {
         if (triggerIds.has(node.id) || node.disabled) continue;
         if (reachable.has(node.id)) continue;
         add({
@@ -443,7 +461,7 @@ export function lintWorkflow(workflow: Workflow, options: LintOptions = {}): Lin
       }
     }
 
-    for (const node of nodes) {
+    for (const node of executableNodes) {
       if (triggerIds.has(node.id) || node.disabled) continue;
       if (!reachable.has(node.id)) continue;
       if (ENDPOINT_TYPES.has(node.type)) continue;
@@ -463,7 +481,7 @@ export function lintWorkflow(workflow: Workflow, options: LintOptions = {}): Lin
   }
 
   // Likely secrets typed in ordinary fields.
-  for (const node of nodes) {
+  for (const node of executableNodes) {
     if (node.disabled) continue;
     const where = findPossibleSecret(node);
     if (!where) continue;

@@ -1,10 +1,11 @@
 import type {
   Workflow,
   WorkflowEdge,
+  WorkflowInput,
   WorkflowNode,
   WorkflowSettings,
 } from '../../shared/types';
-import { getNodeType } from '../../shared/catalog';
+import { getNodeType, newId } from '../../shared/catalog';
 
 const SECRET_KEY_RE = /(secret|token|password|passwd|api[_-]?key|authorization|private[_-]?key|credential)/i;
 const MAX_DISPLAY_LENGTH = 120;
@@ -74,6 +75,9 @@ const SETTING_LABELS: Record<string, string> = {
 };
 
 const REDACTED = '(hidden)';
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const NODE_META_KEYS = new Set(['name', 'type', 'disabled', 'notes', 'customDef', 'settings']);
+const WORKFLOW_DETAIL_KEYS = new Set(['name', 'description', 'active', 'tags']);
 
 const NODE_SETTING_LABELS: Record<string, string> = {
   onError: 'On error',
@@ -415,6 +419,244 @@ export function diffWorkflows(beforeInput: Partial<Workflow>, afterInput: Partia
     addedEdges,
     removedEdges,
     counts,
+  };
+}
+
+/* -------------------------- Selective restore --------------------------- */
+
+function cloneValue<T>(value: T, seen = new WeakMap<object, unknown>()): T {
+  if (value === null || typeof value !== 'object') return value;
+  const objectValue = value as object;
+  if (seen.has(objectValue)) return seen.get(objectValue) as T;
+  if (Array.isArray(value)) {
+    const next: unknown[] = [];
+    seen.set(objectValue, next);
+    for (const item of value) next.push(cloneValue(item, seen));
+    return next as T;
+  }
+  const next: Record<string, unknown> = {};
+  seen.set(objectValue, next);
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    if (UNSAFE_KEYS.has(key)) continue;
+    next[key] = cloneValue(entry, seen);
+  }
+  return next as T;
+}
+
+function cloneWorkflow(workflow: Workflow): Workflow {
+  return {
+    ...workflow,
+    name: workflow.name ?? '',
+    description: workflow.description ?? '',
+    nodes: (Array.isArray(workflow.nodes) ? workflow.nodes : []).map((node) => cloneValue(node)),
+    edges: (Array.isArray(workflow.edges) ? workflow.edges : []).map((edge) => cloneValue(edge)),
+    tags: Array.isArray(workflow.tags) ? [...workflow.tags] : [],
+    settings: isRecord(workflow.settings) ? cloneValue(workflow.settings) : {},
+  };
+}
+
+function findNode(workflow: Workflow, nodeId: string): WorkflowNode | undefined {
+  return (Array.isArray(workflow.nodes) ? workflow.nodes : []).find((node) => node.id === nodeId);
+}
+
+/**
+ * Restore one config field on a step from an earlier version. If the field did
+ * not exist in that version, it is removed from the current config. Position
+ * and all other fields stay as they are now.
+ */
+export function restoreField(current: Workflow, version: Workflow, nodeId: string, key: string): Workflow {
+  if (!key || UNSAFE_KEYS.has(key)) return current;
+  const oldNode = findNode(version, nodeId);
+  const currentNode = findNode(current, nodeId);
+  if (!oldNode || !currentNode) return current;
+  const next = cloneWorkflow(current);
+  const target = findNode(next, nodeId);
+  if (!target) return current;
+  const oldConfig = isRecord(oldNode.config) ? oldNode.config : {};
+  const nextConfig: Record<string, unknown> = isRecord(target.config) ? cloneValue(target.config) : {};
+  if (Object.prototype.hasOwnProperty.call(oldConfig, key) && oldConfig[key] !== undefined) {
+    nextConfig[key] = cloneValue(oldConfig[key]);
+  } else {
+    delete nextConfig[key];
+  }
+  target.config = nextConfig;
+  return next;
+}
+
+/**
+ * Restore one metadata property on a step (name, type, disabled, notes,
+ * customDef, whole settings, or a single `settings.<key>` value). Position is
+ * not changed.
+ */
+export function restoreNodeMeta(
+  current: Workflow,
+  version: Workflow,
+  nodeId: string,
+  key: string,
+): Workflow {
+  if (!key || UNSAFE_KEYS.has(key)) return current;
+  const isSetting = key.startsWith('settings.');
+  const settingKey = isSetting ? key.slice('settings.'.length) : '';
+  if (isSetting ? !settingKey || UNSAFE_KEYS.has(settingKey) : !NODE_META_KEYS.has(key)) return current;
+  const oldNode = findNode(version, nodeId);
+  const currentNode = findNode(current, nodeId);
+  if (!oldNode || !currentNode) return current;
+  const next = cloneWorkflow(current);
+  const target = findNode(next, nodeId);
+  if (!target) return current;
+
+  if (isSetting) {
+    const oldSettings = isRecord(oldNode.settings) ? oldNode.settings : {};
+    const nextSettings: Record<string, unknown> = isRecord(target.settings) ? cloneValue(target.settings) : {};
+    if (Object.prototype.hasOwnProperty.call(oldSettings, settingKey) && oldSettings[settingKey] !== undefined) {
+      nextSettings[settingKey] = cloneValue(oldSettings[settingKey]);
+    } else {
+      delete nextSettings[settingKey];
+    }
+    if (Object.keys(nextSettings).length > 0) target.settings = nextSettings as WorkflowNode['settings'];
+    else delete target.settings;
+    return next;
+  }
+
+  switch (key) {
+    case 'name':
+      target.name = typeof oldNode.name === 'string' && oldNode.name ? oldNode.name : oldNode.id || target.name;
+      break;
+    case 'type':
+      if (typeof oldNode.type === 'string' && oldNode.type) target.type = oldNode.type;
+      break;
+    case 'disabled':
+      if (oldNode.disabled) target.disabled = true;
+      else delete target.disabled;
+      break;
+    case 'notes':
+      if (typeof oldNode.notes === 'string' && oldNode.notes.length > 0) target.notes = oldNode.notes;
+      else delete target.notes;
+      break;
+    case 'customDef':
+      if (oldNode.customDef !== undefined) target.customDef = cloneValue(oldNode.customDef);
+      else delete target.customDef;
+      break;
+    case 'settings':
+      if (isRecord(oldNode.settings) && Object.keys(oldNode.settings).length > 0) {
+        target.settings = cloneValue(oldNode.settings) as WorkflowNode['settings'];
+      } else {
+        delete target.settings;
+      }
+      break;
+  }
+  return next;
+}
+
+/** Restore one workflow detail or setting (`settings.timezone`, etc.). */
+export function restoreDetail(current: Workflow, version: Workflow, key: string): Workflow {
+  if (!key || UNSAFE_KEYS.has(key)) return current;
+  const isSetting = key.startsWith('settings.');
+  const settingKey = isSetting ? key.slice('settings.'.length) : '';
+  if (isSetting ? !settingKey || UNSAFE_KEYS.has(settingKey) : !WORKFLOW_DETAIL_KEYS.has(key)) {
+    return current;
+  }
+  const next = cloneWorkflow(current);
+  if (isSetting) {
+    const oldSettings = isRecord(version.settings) ? version.settings : {};
+    const nextSettings: Record<string, unknown> = isRecord(next.settings) ? cloneValue(next.settings) : {};
+    if (Object.prototype.hasOwnProperty.call(oldSettings, settingKey) && oldSettings[settingKey] !== undefined) {
+      nextSettings[settingKey] = cloneValue(oldSettings[settingKey]);
+    } else {
+      delete nextSettings[settingKey];
+    }
+    next.settings = nextSettings as WorkflowSettings;
+    return next;
+  }
+  switch (key) {
+    case 'name':
+      next.name = typeof version.name === 'string' ? version.name : '';
+      break;
+    case 'description':
+      next.description = typeof version.description === 'string' ? version.description : '';
+      break;
+    case 'active':
+      next.active = Boolean(version.active);
+      break;
+    case 'tags':
+      next.tags = Array.isArray(version.tags) ? cloneValue([...version.tags]) : [];
+      break;
+  }
+  return next;
+}
+
+/**
+ * Restore a whole step. A step that exists in the version is replaced from the
+ * saved copy (the current canvas position is kept). A removed step comes back
+ * with saved links whose two ends exist. A step added since the version is
+ * removed along with its links.
+ */
+export function restoreStep(current: Workflow, version: Workflow, nodeId: string): Workflow {
+  if (!nodeId) return current;
+  const currentNodes = Array.isArray(current.nodes) ? current.nodes : [];
+  const versionNode = findNode(version, nodeId);
+  const currentIndex = currentNodes.findIndex((node) => node.id === nodeId);
+  if (!versionNode && currentIndex < 0) return current;
+  const next = cloneWorkflow(current);
+
+  if (versionNode) {
+    const restoredNode = cloneValue(versionNode);
+    if (currentIndex >= 0) {
+      const currentPosition = next.nodes[currentIndex]?.position;
+      if (currentPosition) restoredNode.position = cloneValue(currentPosition);
+      next.nodes[currentIndex] = restoredNode;
+    } else {
+      next.nodes.push(restoredNode);
+      const nodeIds = new Set(next.nodes.map((node) => node.id));
+      const seenEdges = new Set(next.edges.map((edge) => edgeKey(edge)));
+      const usedEdgeIds = new Set(next.edges.map((edge) => edge.id));
+      for (const oldEdge of Array.isArray(version.edges) ? version.edges : []) {
+        if (oldEdge.source !== nodeId && oldEdge.target !== nodeId) continue;
+        if (!nodeIds.has(oldEdge.source) || !nodeIds.has(oldEdge.target)) continue;
+        const key = edgeKey(oldEdge);
+        if (seenEdges.has(key)) continue;
+        const edge = cloneValue(oldEdge);
+        if (usedEdgeIds.has(edge.id)) edge.id = newId('edge');
+        usedEdgeIds.add(edge.id);
+        seenEdges.add(key);
+        next.edges.push(edge);
+      }
+    }
+  } else {
+    next.nodes = next.nodes.filter((node) => node.id !== nodeId);
+    next.edges = next.edges.filter((edge) => edge.source !== nodeId && edge.target !== nodeId);
+  }
+  return next;
+}
+
+/**
+ * Build the save patch used after a selective restore. Empty timezone, error
+ * workflow, and zero timeout are sent explicitly so the store clears them
+ * instead of keeping the old values.
+ */
+export function workflowSavePatch(workflow: Workflow): Partial<WorkflowInput> {
+  const rawSettings = isRecord(workflow.settings) ? workflow.settings : {};
+  const timezone = typeof rawSettings.timezone === 'string' ? rawSettings.timezone.trim() : '';
+  const errorWorkflowId =
+    typeof rawSettings.errorWorkflowId === 'string' ? rawSettings.errorWorkflowId.trim() : '';
+  const timeoutValue = rawSettings.timeoutMs;
+  const timeoutMs =
+    typeof timeoutValue === 'number' && Number.isFinite(timeoutValue) && timeoutValue >= 1000 && timeoutValue <= 600000
+      ? timeoutValue
+      : 0;
+  return {
+    name: workflow.name ?? '',
+    description: workflow.description ?? '',
+    active: Boolean(workflow.active),
+    tags: Array.isArray(workflow.tags) ? [...workflow.tags] : [],
+    settings: {
+      errorMode: rawSettings.errorMode === 'continue' ? 'continue' : 'stop',
+      timezone,
+      errorWorkflowId,
+      timeoutMs,
+    },
+    nodes: cloneValue(Array.isArray(workflow.nodes) ? workflow.nodes : []),
+    edges: cloneValue(Array.isArray(workflow.edges) ? workflow.edges : []),
   };
 }
 

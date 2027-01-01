@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Terressamation API
-  version: 1.9.0
+  version: 1.10.0
   summary: REST API v1 for Terressamation workflows, runs, templates, and nodes.
   description: |
     Terressamation is a free, self-hosted AI automation studio. This document

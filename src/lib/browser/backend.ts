@@ -9,9 +9,21 @@ import type {
   WorkflowNode,
 } from '../../../shared/types';
 import { NODE_TYPES, newId } from '../../../shared/catalog';
+import { parseWorkflowLocaleSetting } from '../../../shared/locale';
 import { TEMPLATES, blankWorkflow, getTemplate, instantiateTemplate } from '../../../shared/templates';
 import { runWorkflow } from '../../../server/engine';
 import { completeChat } from '../../../server/ai';
+import { OutboundError, assertOutboundUrl, fetchOutboundText, redactUrl } from '../../../server/outbound';
+import {
+  MAX_MODELS_RESPONSE_BYTES,
+  MODEL_DISCOVERY_TIMEOUT_MS,
+  buildModelsUrl,
+  discoveryProviderLabel,
+  normalizeAiModelsRequest,
+  parseModelList,
+  type AiModelsRequest,
+  type AiModelsResponse,
+} from '../../../shared/ai-models';
 import {
   DEFAULT_HMAC_HEADER,
   normalizeHmacHeaderName,
@@ -19,13 +31,32 @@ import {
   verifyHmacSignature,
 } from '../../../shared/webhook-auth';
 import {
+  PUBLIC_LIMIT_ERRORS,
+  evaluatePublicLimit,
+  publicLimitKey,
+} from '../../../shared/public-limits';
+import {
+  newWebhookLogId,
+  parseWebhookLogFilters,
+  sanitizeWebhookBody,
+  sanitizeWebhookHeaders,
+  sanitizeWebhookQuery,
+  webhookOutcomeForStatus,
+  type WebhookOutcome,
+} from '../../../shared/webhook-log';
+import {
+  parseAuditLogFilters,
+  type AuditActor,
+  type AuditLogInput,
+} from '../../../shared/audit-log';
+import {
   BrowserInputError,
   BrowserStore,
   memoryStorage,
   type StorageLike,
 } from './store';
 
-export const BROWSER_EDITION_VERSION = '1.9.0';
+export const BROWSER_EDITION_VERSION = '1.10.0';
 const STORAGE_KEY = 'terressamation.browser.v1';
 
 export class BrowserRequestError extends Error {
@@ -215,6 +246,11 @@ function validatePatch(store: BrowserStore, raw: Record<string, unknown>): Parti
       } else {
         throw new BrowserInputError('settings.timezone must be an IANA timezone name or blank.');
       }
+    }
+    if ('locale' in raw.settings) {
+      const parsed = parseWorkflowLocaleSetting(raw.settings.locale);
+      if (!parsed.ok) throw new BrowserInputError(parsed.error);
+      settings.locale = parsed.value;
     }
     if ('errorWorkflowId' in raw.settings) {
       if (typeof raw.settings.errorWorkflowId !== 'string') {
@@ -442,6 +478,59 @@ export class BrowserBackend {
     return this.store;
   }
 
+  private audit(input: Omit<AuditLogInput, 'actor' | 'requestId'>, actor: AuditActor = 'local'): void {
+    try {
+      this.store.addAuditLog({ ...input, actor });
+    } catch {
+      // Audit logging must never break a request.
+    }
+  }
+
+  private auditWorkflow(
+    event: AuditLogInput['event'],
+    workflow: Pick<Workflow, 'id' | 'name'>,
+    detail: string,
+    actor: AuditActor = 'local',
+  ): void {
+    this.audit(
+      {
+        event,
+        outcome: 'success',
+        targetType: 'workflow',
+        targetId: workflow.id,
+        targetName: workflow.name,
+        detail,
+      },
+      actor,
+    );
+  }
+
+  private auditWorkflowUpdate(
+    before: Pick<Workflow, 'active' | 'id' | 'name'>,
+    after: Pick<Workflow, 'active' | 'id' | 'name'>,
+    patch: Partial<WorkflowInput>,
+    actor: AuditActor = 'local',
+  ): void {
+    const changed = Object.keys(patch)
+      .filter((key) => key !== 'active')
+      .sort();
+    if (changed.length > 0) {
+      this.auditWorkflow(
+        'workflow.updated',
+        after,
+        `Updated workflow (${changed.join(', ')}).`,
+        actor,
+      );
+    }
+    const published = patch.active === true && !before.active;
+    const unpublished = patch.active === false && before.active;
+    if (published) this.auditWorkflow('workflow.published', after, 'Published workflow.', actor);
+    if (unpublished) this.auditWorkflow('workflow.unpublished', after, 'Unpublished workflow.', actor);
+    if (changed.length === 0 && !published && !unpublished) {
+      this.auditWorkflow('workflow.updated', after, 'Saved workflow.', actor);
+    }
+  }
+
   private async ensureSeeded(): Promise<void> {
     if (!this.seedPromise) this.seedPromise = this.seed();
     await this.seedPromise;
@@ -648,7 +737,10 @@ export class BrowserBackend {
     if (area === 'retention') return this.retentionRoutes(method, rest, body);
     if (area === 'variables') return this.variableRoutes(method, rest, body);
     if (area === 'credentials') return this.credentialRoutes(method, rest, body);
+    if (area === 'ai') return this.aiRoutes(method, rest, body);
     if (area === 'api-keys') return this.apiKeyRoutes(method, rest, body);
+    if (area === 'audit-log') return this.auditLogRoutes(method, rest, query);
+    if (area === 'webhook-log') return this.webhookLogRoutes(method, rest, query);
     if (area === 'v1') return this.v1Routes(method, rest, query, body, headers);
     if (area === 'webhooks') return this.webhookRoutes(method, rest.join('/'), query, body, headers, rawBodyText);
     if (area === 'forms' && rest.length === 1) return this.formRoutes(method, rest[0], query, body);
@@ -659,14 +751,148 @@ export class BrowserBackend {
   private credentialRoutes(method: string, rest: string[], body: Record<string, unknown>): unknown {
     if (rest.length === 0) {
       if (method === 'GET') return { credentials: this.store.listCredentials() };
-      if (method === 'POST') return { credential: this.store.addCredential(body) };
+      if (method === 'POST') {
+        const credential = this.store.addCredential(body);
+        this.audit({
+          event: 'connection.created',
+          outcome: 'success',
+          targetType: 'connection',
+          targetId: credential.id,
+          targetName: credential.name,
+          detail: `Saved ${credential.type} connection.`,
+        });
+        return { credential };
+      }
     }
     if (rest.length === 1 && method === 'DELETE') {
+      const existing = this.store.listCredentials().find((item) => item.id === rest[0]);
       if (!this.store.deleteCredential(rest[0])) throw new BrowserRequestError('Connection not found.', 404);
+      if (existing) {
+        this.audit({
+          event: 'connection.deleted',
+          outcome: 'success',
+          targetType: 'connection',
+          targetId: existing.id,
+          targetName: existing.name,
+          detail: 'Deleted connection.',
+        });
+      }
       return { ok: true };
     }
     if (rest.length === 2 && rest[1] === 'test' && method === 'POST') return this.testCredential(rest[0], body);
     throw new BrowserRequestError('Not found.', 404);
+  }
+
+  private aiRoutes(method: string, rest: string[], body: Record<string, unknown>): Promise<unknown> {
+    if (rest.length === 1 && rest[0] === 'models' && method === 'POST') return this.discoverModels(body);
+    throw new BrowserRequestError('Not found.', 404);
+  }
+
+  private async discoverModels(body: Record<string, unknown>): Promise<AiModelsResponse> {
+    let input: AiModelsRequest;
+    try {
+      input = normalizeAiModelsRequest(body);
+    } catch (error) {
+      throw new BrowserRequestError(error instanceof Error ? error.message : String(error), 400);
+    }
+    const provider = input.provider;
+    const label = discoveryProviderLabel(provider);
+    let baseInput: string | undefined;
+    let apiKey: string | undefined;
+
+    if (provider === 'ollama' || provider === 'openai') {
+      if (input.credentialId) {
+        const secret = this.store.getCredentialSecret(input.credentialId);
+        if (!secret) {
+          throw new BrowserRequestError(
+            'Connection not found. Pick a saved connection in the node settings, or add one under Connections.',
+            400,
+          );
+        }
+        const expected = provider === 'ollama' ? 'ai-ollama' : 'ai-openai';
+        if (secret.type !== expected) {
+          throw new BrowserRequestError(
+            `Connection "${secret.name}" is not ${provider === 'ollama' ? 'an Ollama' : 'an OpenAI-compatible'} connection.`,
+            400,
+          );
+        }
+        baseInput = secret.data.baseUrl;
+        if (provider === 'openai') apiKey = secret.data.apiKey;
+      }
+      if (provider === 'openai' && !apiKey) {
+        throw new BrowserRequestError(
+          'This OpenAI-compatible provider needs an API key. Add one under Connections.',
+          400,
+        );
+      }
+    }
+
+    let url: string;
+    try {
+      url = buildModelsUrl(provider, baseInput);
+      assertOutboundUrl(url);
+    } catch (error) {
+      throw new BrowserRequestError(error instanceof Error ? error.message : String(error), 400);
+    }
+
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+
+    let result;
+    try {
+      result = await fetchOutboundText(
+        browserFetch,
+        url,
+        { method: 'GET', headers },
+        {
+          timeoutMs: MODEL_DISCOVERY_TIMEOUT_MS,
+          timeoutMessage: `${label} model list timed out after 8s. Check the provider and try again.`,
+          maxBytes: MAX_MODELS_RESPONSE_BYTES,
+        },
+      );
+    } catch (error) {
+      if (error instanceof OutboundError) {
+        if (error.kind === 'timeout') throw new BrowserRequestError(error.message, 502);
+        if (error.kind === 'network' && /^Blocked outbound request/.test(error.message)) {
+          throw new BrowserRequestError(error.message, 400);
+        }
+        if (error.kind === 'too_large') {
+          throw new BrowserRequestError('The provider returned a model list that is too large.', 502);
+        }
+        if (error.kind === 'redirect') {
+          throw new BrowserRequestError('The provider redirected the model list request. Check the base URL.', 502);
+        }
+      }
+      throw new BrowserRequestError(
+        `Cannot reach ${label} from this browser at ${redactUrl(url)}. Check that the provider is running, the base URL is right, and CORS allows this site.`,
+        502,
+      );
+    }
+
+    if (!result.ok) {
+      let message: string;
+      if (result.status === 401 || result.status === 403) {
+        message =
+          provider === 'ollama'
+            ? 'Ollama rejected the request. Check the connection.'
+            : 'The provider rejected the API key. Check the connection under Connections.';
+      } else if (result.status === 404) {
+        message = `No model list was found at ${redactUrl(url)}. Check the base URL.`;
+      } else if (result.status === 429) {
+        message = 'The provider is rate-limiting requests. Wait a moment and try again.';
+      } else {
+        message = `The provider returned HTTP ${result.status} while listing models.`;
+      }
+      throw new BrowserRequestError(message, 502);
+    }
+
+    let payload: unknown;
+    try {
+      payload = JSON.parse(result.text);
+    } catch {
+      throw new BrowserRequestError('The provider returned an unexpected response while listing models.', 502);
+    }
+    return { models: parseModelList(provider, payload), provider, source: provider };
   }
 
   private async testCredential(id: string, body: Record<string, unknown>): Promise<unknown> {
@@ -695,10 +921,33 @@ export class BrowserBackend {
   private apiKeyRoutes(method: string, rest: string[], body: Record<string, unknown>): unknown {
     if (rest.length === 0) {
       if (method === 'GET') return { keys: this.store.listApiKeys() };
-      if (method === 'POST') return this.store.createApiKey(body);
+      if (method === 'POST') {
+        const created = this.store.createApiKey(body);
+        const meta = created.meta;
+        this.audit({
+          event: 'apikey.created',
+          outcome: 'success',
+          targetType: 'apikey',
+          targetId: meta.id,
+          targetName: meta.name,
+          detail: `Created API key with scopes: ${meta.scopes.join(', ')}; ${meta.expiresAt ? `expires ${meta.expiresAt}.` : 'never expires.'}`,
+        });
+        return created;
+      }
     }
     if (rest.length === 1 && method === 'DELETE') {
+      const existing = this.store.listApiKeys().find((item) => item.id === rest[0]);
       if (!this.store.deleteApiKey(rest[0])) throw new BrowserRequestError('API key not found.', 404);
+      if (existing) {
+        this.audit({
+          event: 'apikey.revoked',
+          outcome: 'success',
+          targetType: 'apikey',
+          targetId: existing.id,
+          targetName: existing.name,
+          detail: 'Revoked API key.',
+        });
+      }
       return { ok: true };
     }
     throw new BrowserRequestError('Not found.', 404);
@@ -749,7 +998,11 @@ export class BrowserBackend {
   ): Promise<unknown> {
     if (rest.length === 0) {
       if (method === 'GET') return { workflows: this.store.listWorkflows() };
-      if (method === 'POST') return { workflow: createWorkflowFromBody(this.store, body) };
+      if (method === 'POST') {
+        const workflow = createWorkflowFromBody(this.store, body);
+        this.auditWorkflow('workflow.created', workflow, 'Created workflow.');
+        return { workflow };
+      }
     }
     const [id, action] = rest;
 
@@ -760,20 +1013,30 @@ export class BrowserBackend {
         return { workflow };
       }
       if (method === 'PUT') {
-        if (!this.store.getWorkflow(id)) throw new BrowserRequestError('Workflow not found.', 404);
+        const existing = this.store.getWorkflow(id);
+        if (!existing) throw new BrowserRequestError('Workflow not found.', 404);
         const patch = validatePatch(this.store, body);
         const workflow = this.store.saveWorkflow(id, patch);
+        if (workflow) this.auditWorkflowUpdate(existing, workflow, patch);
         return { workflow };
       }
       if (method === 'DELETE') {
+        const existing = this.store.getWorkflow(id);
         if (!this.store.deleteWorkflow(id)) throw new BrowserRequestError('Workflow not found.', 404);
+        if (existing) this.auditWorkflow('workflow.deleted', existing, 'Deleted workflow.');
         return { ok: true };
       }
     }
 
     if (rest.length === 2 && action === 'duplicate' && method === 'POST') {
+      const original = this.store.getWorkflow(id);
       const workflow = this.store.duplicateWorkflow(id);
       if (!workflow) throw new BrowserRequestError('Workflow not found.', 404);
+      this.auditWorkflow(
+        'workflow.duplicated',
+        workflow,
+        original ? `Duplicated from "${original.name}".` : 'Duplicated workflow.',
+      );
       return { workflow };
     }
 
@@ -793,6 +1056,7 @@ export class BrowserBackend {
       if (!this.store.getWorkflow(id)) throw new BrowserRequestError('Workflow not found.', 404);
       const workflow = this.store.restoreVersion(id, rest[2]);
       if (!workflow) throw new BrowserRequestError('Version not found.', 404);
+      this.auditWorkflow('workflow.restored', workflow, `Restored version ${rest[2]}.`);
       return { workflow };
     }
 
@@ -883,23 +1147,67 @@ export class BrowserBackend {
   private retentionRoutes(method: string, rest: string[], body: Record<string, unknown>): unknown {
     if (rest.length !== 0) throw new BrowserRequestError('Not found.', 404);
     if (method === 'GET') return { retention: this.store.getRetention() };
-    if (method === 'PUT') return this.store.saveRetention(body);
+    if (method === 'PUT') {
+      const result = this.store.saveRetention(body);
+      this.audit({
+        event: 'settings.updated',
+        outcome: 'success',
+        targetType: 'settings',
+        targetName: 'Retention',
+        detail: `Updated retention settings; removed ${result.removed} runs.`,
+      });
+      return result;
+    }
     throw new BrowserRequestError('Not found.', 404);
   }
 
   private variableRoutes(method: string, rest: string[], body: Record<string, unknown>): unknown {
     if (rest.length === 0) {
       if (method === 'GET') return { variables: this.store.listVariables() };
-      if (method === 'POST') return { variable: this.store.saveVariable(body) };
+      if (method === 'POST') {
+        const variable = this.store.saveVariable(body);
+        this.audit({
+          event: 'variable.created',
+          outcome: 'success',
+          targetType: 'variable',
+          targetId: variable.id,
+          targetName: variable.name,
+          detail: 'Created variable.',
+        });
+        return { variable };
+      }
     }
     if (rest.length === 1) {
       if (method === 'PUT') {
+        const existing = this.store.listVariables().find((item) => item.id === rest[0]);
         const variable = this.store.updateVariable(rest[0], body);
         if (!variable) throw new BrowserRequestError('Variable not found.', 404);
+        this.audit({
+          event: 'variable.updated',
+          outcome: 'success',
+          targetType: 'variable',
+          targetId: variable.id,
+          targetName: variable.name,
+          detail:
+            existing && existing.name !== variable.name
+              ? `Renamed variable from "${existing.name}".`
+              : 'Updated variable.',
+        });
         return { variable };
       }
       if (method === 'DELETE') {
+        const existing = this.store.listVariables().find((item) => item.id === rest[0]);
         if (!this.store.deleteVariable(rest[0])) throw new BrowserRequestError('Variable not found.', 404);
+        if (existing) {
+          this.audit({
+            event: 'variable.deleted',
+            outcome: 'success',
+            targetType: 'variable',
+            targetId: existing.id,
+            targetName: existing.name,
+            detail: 'Deleted variable.',
+          });
+        }
         return { ok: true };
       }
     }
@@ -920,6 +1228,13 @@ export class BrowserBackend {
           404,
         );
       }
+      const publicKey = publicLimitKey(found.workflow.id, found.node.id);
+      const gate = evaluatePublicLimit({
+        config: found.node.config,
+        now: Date.now(),
+        used: this.store.getPublicSubmissionCount(publicKey),
+      });
+      if (!gate.allowed) throw new BrowserRequestError(gate.error, gate.status);
       return { form: { ...formSchemaFor(found.node), workflowName: found.workflow.name } };
     }
     if (method === 'POST') {
@@ -929,8 +1244,21 @@ export class BrowserBackend {
           404,
         );
       }
+      const publicKey = publicLimitKey(found.workflow.id, found.node.id);
+      const gate = evaluatePublicLimit({
+        config: found.node.config,
+        now: Date.now(),
+        used: this.store.getPublicSubmissionCount(publicKey),
+      });
+      if (!gate.allowed) throw new BrowserRequestError(gate.error, gate.status);
       const schema = formSchemaFor(found.node);
       const submission = validateSubmission(schema.fields, body);
+      if (
+        gate.maxSubmissions !== null &&
+        !this.store.consumePublicSubmission(publicKey, gate.maxSubmissions)
+      ) {
+        throw new BrowserRequestError(PUBLIC_LIMIT_ERRORS.limitReached, 429);
+      }
       const execution = await this.runWithStore(found.workflow, {
         mode: 'form',
         startNodeId: found.node.id,
@@ -975,6 +1303,13 @@ export class BrowserBackend {
           404,
         );
       }
+      const publicKey = publicLimitKey(found.workflow.id, found.node.id);
+      const gate = evaluatePublicLimit({
+        config: found.node.config,
+        now: Date.now(),
+        used: this.store.getPublicSubmissionCount(publicKey),
+      });
+      if (!gate.allowed) throw new BrowserRequestError(gate.error, gate.status);
       const c = found.node.config;
       return {
         chat: {
@@ -993,9 +1328,22 @@ export class BrowserBackend {
           404,
         );
       }
+      const publicKey = publicLimitKey(found.workflow.id, found.node.id);
+      const gate = evaluatePublicLimit({
+        config: found.node.config,
+        now: Date.now(),
+        used: this.store.getPublicSubmissionCount(publicKey),
+      });
+      if (!gate.allowed) throw new BrowserRequestError(gate.error, gate.status);
       const message = typeof body.message === 'string' ? body.message.trim() : '';
       if (!message) throw new BrowserInputError('Write a message first.');
       if (message.length > 4000) throw new BrowserInputError('Messages must be 4,000 characters or fewer.');
+      if (
+        gate.maxSubmissions !== null &&
+        !this.store.consumePublicSubmission(publicKey, gate.maxSubmissions)
+      ) {
+        throw new BrowserRequestError(PUBLIC_LIMIT_ERRORS.limitReached, 429);
+      }
       const sessionId =
         typeof body.sessionId === 'string' && body.sessionId.trim()
           ? body.sessionId.trim().slice(0, 80)
@@ -1032,12 +1380,47 @@ export class BrowserBackend {
     headers: Record<string, string>,
     rawBodyText: string,
   ): Promise<unknown> {
+    const upperMethod = method.toUpperCase();
     const id = cleanPath(rawPath);
-    if (!id) throw new BrowserRequestError('Add a webhook path, for example /api/webhooks/my-flow.', 400);
-    const candidates: {
-      workflowId: string;
-      nodeId: string;
-      method: string;
+    const safeQuery = sanitizeWebhookQuery(query);
+    const safeBody = sanitizeWebhookBody(body);
+    const sensitiveHeaders: string[] = [];
+    let logged = false;
+    let matched:
+      | { workflowId: string; workflowName: string; nodeId: string; nodeName: string }
+      | undefined;
+    const logAttempt = (status: number, outcome: WebhookOutcome, executionId?: string) => {
+      if (logged) return;
+      logged = true;
+      try {
+        this.store.addWebhookLog({
+          id: newWebhookLogId(),
+          at: new Date().toISOString(),
+          method: upperMethod,
+          path: id,
+          status,
+          outcome,
+          workflowId: matched?.workflowId,
+          workflowName: matched?.workflowName,
+          nodeId: matched?.nodeId,
+          nodeName: matched?.nodeName,
+          ...(executionId ? { executionId } : {}),
+          headers: sanitizeWebhookHeaders(headers, sensitiveHeaders),
+          ...(safeBody === undefined ? {} : { body: safeBody }),
+          query: safeQuery,
+        });
+      } catch {
+        // Logging must never change the webhook response.
+      }
+    };
+    try {
+      if (!id) throw new BrowserRequestError('Add a webhook path, for example /api/webhooks/my-flow.', 400);
+      const candidates: {
+        workflowId: string;
+        workflowName: string;
+        nodeId: string;
+        nodeName: string;
+        method: string;
       auth: string;
       authHeader: string;
       authToken: string;
@@ -1045,6 +1428,8 @@ export class BrowserBackend {
       basicPassword: string;
       hmacSecret: string;
       hmacHeader: string;
+      expiresAt: unknown;
+      maxSubmissions: unknown;
     }[] = [];
     for (const workflow of this.store.listWorkflows()) {
       if (!workflow.active) continue;
@@ -1053,7 +1438,9 @@ export class BrowserBackend {
         if (cleanPath(node.config.path) !== id) continue;
         candidates.push({
           workflowId: workflow.id,
+          workflowName: workflow.name,
           nodeId: node.id,
+          nodeName: node.name,
           method: String(node.config.method ?? 'POST').toUpperCase(),
           auth: String(node.config.auth ?? 'none'),
           authHeader: String(node.config.authHeader ?? 'X-Webhook-Token'),
@@ -1062,6 +1449,8 @@ export class BrowserBackend {
           basicPassword: String(node.config.basicPassword ?? ''),
           hmacSecret: String(node.config.hmacSecret ?? ''),
           hmacHeader: String(node.config.hmacHeader ?? DEFAULT_HMAC_HEADER),
+          expiresAt: node.config.expiresAt,
+          maxSubmissions: node.config.maxSubmissions,
         });
       }
     }
@@ -1072,6 +1461,22 @@ export class BrowserBackend {
       );
     }
     const match = candidates.find((candidate) => candidate.method === 'ANY' || candidate.method === method);
+    const expiryCandidate = match ?? candidates[0];
+    matched = {
+      workflowId: expiryCandidate.workflowId,
+      workflowName: expiryCandidate.workflowName,
+      nodeId: expiryCandidate.nodeId,
+      nodeName: expiryCandidate.nodeName,
+    };
+    if (match) {
+      sensitiveHeaders.push(match.authHeader, normalizeHmacHeaderName(match.hmacHeader));
+    }
+    const expiryGate = evaluatePublicLimit({
+      config: { expiresAt: expiryCandidate.expiresAt },
+      now: Date.now(),
+      used: 0,
+    });
+    if (!expiryGate.allowed) throw new BrowserRequestError(expiryGate.error, expiryGate.status);
     if (!match) {
       throw new BrowserRequestError(
         `This webhook expects ${[...new Set(candidates.map((candidate) => candidate.method))].join(' or ')}, not ${method}.`,
@@ -1119,6 +1524,19 @@ export class BrowserBackend {
       });
       if (!verified.ok) throw new BrowserRequestError('Webhook signature verification failed.', 401);
     }
+    const publicKey = publicLimitKey(match.workflowId, match.nodeId);
+    const limitGate = evaluatePublicLimit({
+      config: { maxSubmissions: match.maxSubmissions },
+      now: Date.now(),
+      used: this.store.getPublicSubmissionCount(publicKey),
+    });
+    if (!limitGate.allowed) throw new BrowserRequestError(limitGate.error, limitGate.status);
+    if (
+      limitGate.maxSubmissions !== null &&
+      !this.store.consumePublicSubmission(publicKey, limitGate.maxSubmissions)
+    ) {
+      throw new BrowserRequestError(PUBLIC_LIMIT_ERRORS.limitReached, 429);
+    }
     const workflow = this.store.getWorkflow(match.workflowId);
     if (!workflow) throw new BrowserRequestError('Workflow not found.', 404);
 
@@ -1147,6 +1565,11 @@ export class BrowserBackend {
       },
     });
     if (execution.response) {
+      logAttempt(
+        execution.response.status,
+        execution.status === 'success' ? 'accepted' : 'failed',
+        execution.id,
+      );
       return {
         ok: execution.status === 'success',
         status: execution.response.status,
@@ -1156,9 +1579,111 @@ export class BrowserBackend {
     }
     if (execution.status === 'error') {
       // Keep the full error in the studio run record; public callers only see a generic message.
+      logAttempt(500, 'failed', execution.id);
       throw new BrowserRequestError('The webhook workflow failed.', 500, undefined, execution.id);
     }
+    logAttempt(200, 'accepted', execution.id);
     return { ok: true, executionId: execution.id, message: 'Webhook accepted and workflow finished.' };
+    } catch (err) {
+      if (!logged) {
+        const status = err instanceof BrowserRequestError ? err.status : 500;
+        const executionId = err instanceof BrowserRequestError ? err.executionId : undefined;
+        logAttempt(status, webhookOutcomeForStatus(status), executionId);
+      }
+      throw err;
+    }
+  }
+
+  /** Studio webhook request log: list, clear, and one-click replay. */
+  private auditLogRoutes(method: string, rest: string[], query: URLSearchParams): unknown {
+    if (rest.length !== 0 || method !== 'GET') throw new BrowserRequestError('Not found.', 404);
+    const parsed = parseAuditLogFilters({
+      event: query.get('event') ?? undefined,
+      outcome: query.get('outcome') ?? undefined,
+      limit: query.get('limit') ?? undefined,
+    });
+    if ('error' in parsed) throw new BrowserRequestError(parsed.error, 400);
+    return { entries: this.store.listAuditLog(parsed.filters) };
+  }
+
+  private async webhookLogRoutes(
+    method: string,
+    rest: string[],
+    query: URLSearchParams,
+  ): Promise<unknown> {
+    if (rest.length === 0) {
+      if (method === 'GET') {
+        const parsed = parseWebhookLogFilters({
+          path: query.get('path') ?? undefined,
+          outcome: query.get('outcome') ?? undefined,
+          limit: query.get('limit') ?? undefined,
+        });
+        if ('error' in parsed) throw new BrowserRequestError(parsed.error, 400);
+        return { entries: this.store.listWebhookLog(parsed.filters) };
+      }
+      if (method === 'DELETE') {
+        this.store.clearWebhookLog();
+        return { ok: true };
+      }
+    }
+    if (rest.length === 2 && rest[1] === 'replay' && method === 'POST') {
+      const original = this.store.getWebhookLog(rest[0]);
+      if (!original) throw new BrowserRequestError('Webhook log entry not found.', 404);
+      const token = cleanPath(original.path);
+      const verb = original.method.toUpperCase();
+      const candidates: { workflow: Workflow; node: WorkflowNode; method: string }[] = [];
+      for (const workflow of this.store.listWorkflows()) {
+        if (!workflow.active) continue;
+        for (const node of workflow.nodes) {
+          if (node.type !== 'trigger.webhook' || node.disabled) continue;
+          if (cleanPath(node.config.path) !== token) continue;
+          candidates.push({ workflow, node, method: String(node.config.method ?? 'POST').toUpperCase() });
+        }
+      }
+      if (!token || candidates.length === 0) {
+        throw new BrowserRequestError(
+          `No active workflow is listening at /api/webhooks/${token}. Publish a workflow with a Webhook Trigger for this path.`,
+          404,
+        );
+      }
+      const match = candidates.find((candidate) => candidate.method === 'ANY' || candidate.method === verb);
+      if (!match) {
+        throw new BrowserRequestError(
+          `This webhook expects ${[...new Set(candidates.map((candidate) => candidate.method))].join(' or ')}, not ${verb}.`,
+          405,
+        );
+      }
+      const execution = await this.runWithStore(match.workflow, {
+        mode: 'webhook',
+        startNodeId: match.node.id,
+        triggerData: {
+          body: original.body ?? {},
+          query: original.query ?? {},
+          headers: original.headers,
+          method: verb,
+        },
+      });
+      const ok = execution.status === 'success';
+      const entry = this.store.addWebhookLog({
+        id: newWebhookLogId(),
+        at: new Date().toISOString(),
+        method: verb,
+        path: token,
+        status: ok ? 200 : 500,
+        outcome: ok ? 'accepted' : 'failed',
+        workflowId: match.workflow.id,
+        workflowName: match.workflow.name,
+        nodeId: match.node.id,
+        nodeName: match.node.name,
+        executionId: execution.id,
+        headers: original.headers,
+        ...(original.body !== undefined ? { body: original.body } : {}),
+        ...(original.query !== undefined ? { query: original.query } : {}),
+        replayedFrom: original.id,
+      });
+      return { entry, execution };
+    }
+    throw new BrowserRequestError('Not found.', 404);
   }
 
   /** Local REST API v1 for the browser demo. Keys and workflows stay in this browser. */
@@ -1174,12 +1699,32 @@ export class BrowserBackend {
     const rawKey = bearer || headers['x-api-key'] || '';
     const auth = this.store.checkApiKey(rawKey);
     if (!auth.meta) {
+      this.audit(
+        {
+          event: 'auth.failed',
+          outcome: 'failure',
+          targetType: 'api',
+          targetName: `${method} /api/v1/${rest.join('/')}`.slice(0, 100),
+          detail: auth.expired ? 'API key has expired.' : 'Missing or invalid API key.',
+        },
+        'api_key',
+      );
       if (auth.expired) throw new BrowserRequestError('This API key has expired.', 401);
       throw new BrowserRequestError('Missing or invalid API key. Create a key under Developers.', 401);
     }
     const keyMeta = auth.meta;
     const scope = requiredV1Scope(method, `/${rest.join('/')}`);
     if (!keyMeta.scopes.includes(scope)) {
+      this.audit(
+        {
+          event: 'auth.failed',
+          outcome: 'failure',
+          targetType: 'api',
+          targetName: `${method} /api/v1/${rest.join('/')}`.slice(0, 100),
+          detail: `API key does not have the "${scope}" scope.`,
+        },
+        'api_key',
+      );
       throw new BrowserRequestError(`This API key does not have the "${scope}" scope.`, 403);
     }
 
@@ -1209,7 +1754,11 @@ export class BrowserBackend {
     if (area === 'workflows') {
       if (rest.length === 1) {
         if (method === 'GET') return { workflows: this.store.listWorkflows() };
-        if (method === 'POST') return { workflow: createWorkflowFromBody(this.store, body) };
+        if (method === 'POST') {
+          const workflow = createWorkflowFromBody(this.store, body);
+          this.auditWorkflow('workflow.created', workflow, 'Created workflow via API.', 'api_key');
+          return { workflow };
+        }
       }
       if (rest.length === 2) {
         if (method === 'GET') {
@@ -1218,19 +1767,29 @@ export class BrowserBackend {
           return { workflow };
         }
         if (method === 'PUT') {
-          if (!this.store.getWorkflow(id)) throw new BrowserRequestError('Workflow not found.', 404);
-          const workflow = this.store.saveWorkflow(id, validatePatch(this.store, body));
+          const existing = this.store.getWorkflow(id);
+          if (!existing) throw new BrowserRequestError('Workflow not found.', 404);
+          const patch = validatePatch(this.store, body);
+          const workflow = this.store.saveWorkflow(id, patch);
+          if (workflow) this.auditWorkflowUpdate(existing, workflow, patch, 'api_key');
           return { workflow };
         }
         if (method === 'DELETE') {
+          const existing = this.store.getWorkflow(id);
           if (!this.store.deleteWorkflow(id)) throw new BrowserRequestError('Workflow not found.', 404);
+          if (existing) this.auditWorkflow('workflow.deleted', existing, 'Deleted workflow via API.', 'api_key');
           return { ok: true };
         }
       }
       if (rest.length === 3 && method === 'POST') {
         if (!this.store.getWorkflow(id)) throw new BrowserRequestError('Workflow not found.', 404);
-        if (action === 'activate') return { workflow: this.store.saveWorkflow(id, { active: true }) };
-        if (action === 'deactivate') return { workflow: this.store.saveWorkflow(id, { active: false }) };
+        if (action === 'activate' || action === 'deactivate') {
+          const existing = this.store.getWorkflow(id);
+          const active = action === 'activate';
+          const workflow = this.store.saveWorkflow(id, { active });
+          if (existing && workflow) this.auditWorkflowUpdate(existing, workflow, { active }, 'api_key');
+          return { workflow };
+        }
         if (action === 'run') {
           const workflow = this.store.getWorkflow(id);
           if (!workflow) throw new BrowserRequestError('Workflow not found.', 404);
@@ -1239,6 +1798,7 @@ export class BrowserBackend {
           }
           const execution = await this.runWithStore(workflow, {
             mode: 'manual',
+            allowPinnedData: false,
             triggerData: body.triggerData as Record<string, unknown> | undefined,
           });
           return { execution };
@@ -1278,6 +1838,7 @@ export class BrowserBackend {
             : undefined;
         const execution = await this.runWithStore(workflow, {
           mode: original.mode === 'error' ? 'manual' : original.mode,
+          allowPinnedData: false,
           triggerData: original.input,
           startNodeId,
         });

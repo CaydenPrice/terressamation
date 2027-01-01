@@ -8,7 +8,13 @@ For the current status of every feature, see [`FEATURES.md`](FEATURES.md).
 
 - **Schedules:** cron expressions (5 fields, or 6 with leading seconds; lists, ranges, steps, and names), an IANA workflow timezone setting, and DST-safe daily and cron runs. The timezone can be cleared again.
 - **Builder tools:** multi-select (Shift/Ctrl/Cmd-click or Shift-drag), copy/cut/paste/duplicate, a searchable Templates drawer that inserts steps with one undo step, and a Checks linter with Copy report and publish preflight.
-- **Versions and imports:** **Compare** shows a visual diff between a saved version and the current workflow (secret-looking values hidden; whole-version restore with confirmation), and imports show a summary preview with warnings before anything is created.
+- **Versions and imports:** **Compare** shows a visual diff between a saved version and the current workflow (secret-looking values hidden; whole-version restore or selective restore of details, node fields, notes, and steps), and imports show a summary preview with warnings before anything is created.
+- **Public links and outbound policy:** form, chat, and webhook triggers can expire or stop after a set number of accepted submissions; `TERRESSAMATION_OUTBOUND_ALLOW` and `TERRESSAMATION_OUTBOUND_DENY` add host allow/deny rules on top of the SSRF guard for requests and redirect hops.
+- **Builder additions:** canvas **Sticky Notes**, a **Test cases** panel that runs cases JSON against the saved workflow, **Pin output** mock data for manual tests (ignored by live runs), workflow tag editing and dashboard filtering, and **Insert data** expression pills.
+- **Observability and safety:** a local **Webhook log** with redacted details and replay, an append-only local **Audit log** for security-relevant actions, opt-in structured JSON server logs with `x-request-id`, and public trigger expiry and submission caps.
+- **Connections and API keys:** the Connections page lists local API key metadata without full keys; browser-edition keys and connections stay in this browser.
+- **AI and expressions:** provider model discovery lists Ollama, OpenAI-compatible, and AI Horde models in AI nodes; `$if`, `$max`, and `$min` join the expression helpers.
+- **Workflow locale and new nodes:** per-workflow BCP 47 locale localizes Date & Time month and weekday tokens; new **XML** and **HTML** nodes parse, build, and extract safely without extra dependencies.
 - **Runs and outputs:** JSON / Table / Schema data views, shareable `/executions/<id>` run links with **Copy link**, and one-click **Open form**, **Open chat**, and **Test webhook** links on Live workflow cards.
 - **API and security:** REST API key scopes (`read`, `run`, `write`), optional expiry (1–3650 days or never), expired-key 401 and missing-scope 403 responses in both editions, and an OpenAPI 3.1 spec at `/openapi.yaml` (also linked from [API.md](API.md) and the Documentation tab).
 - **Connections and Variables:** the Variables page now uses app links to Connections and Developers (no 404), `/api-keys` and `/keys` go to Developers, and Connections links to Developers for REST API keys and explains browser-edition local-only storage.
@@ -18,6 +24,7 @@ For the current status of every feature, see [`FEATURES.md`](FEATURES.md).
 - **Expression helpers:** autocomplete inside `{{ }}` for built-in roots, workspace variables, and step names, plus a live sample preview in Inspector text fields using the safe expression interpreter.
 - **Webhook auth:** Header token, Basic auth, and HMAC-SHA256 signatures over the raw request body (no timestamp tolerance or replay protection yet), with signature redaction and export scrubbing.
 - **Workflow timeout:** optional 1–600 second limit in workflow settings, enforced across nodes, waits, retries, network calls, and sub-workflows in both editions.
+- **Dark theme:** an optional dark counterpart for the warm paper theme, toggled from the sidebar footer and saved per browser, with dark styles for the studio, builder, inspector, run panels, public pages, webhook log, and test cases plus AA contrast checks.
 
 Some roadmap items below remain partly open: version compare restores whole versions (not single fields), and run links point to the same browser or server where the run exists (not signed or expiring links).
 
@@ -25,27 +32,22 @@ Some roadmap items below remain partly open: version compare restores whole vers
 
 ### Make the public surface safer and clearer
 
-- **Custom outbound allow/deny lists.** The default outbound host guard is shipped; add optional per-instance allow and deny lists for HTTP Request, webhooks, Slack, Discord, and AI connections.
-- **Webhook request log.** Recent attempts per Live webhook, with auth failures, method mismatches, and one-click replay.
 - **Secret scanning in exports.** Extend scrubbing and warnings to look-alike keys typed into URLs, bodies, prompts, and Slack/Discord webhook URLs.
 
 ### Finish the everyday builder loop
 
 - **Error output branch.** Let a node route failures separately instead of only stopping or continuing with an `error` field.
-- **Pin data.** Save sample output on a node for testing downstream steps without calling APIs.
-- **Version compare follow-ups.** Restore individual fields or nodes from a diff, show version diffs for runs, and export or share a saved version.
-- **Sticky notes and canvas annotations.** Free-floating sticky notes alongside the existing per-node notes.
+- **Version compare follow-ups.** Show version diffs for runs, and export or share a saved version.
 - **Expression picker follow-ups.** Add drag-to-map pills for fields and steps, and let the live preview use a real step output or test run instead of sample data only.
 
 ### Frictionless shareable automations
 
-- **Form improvements:** multi-field layout, select options editor, required markers, custom thank-you page, and per-form submission limits.
+- **Form improvements:** multi-field layout, select options editor, required markers, and a custom thank-you page. Per-form expiry and submission caps are shipped.
 - **Chat improvements:** streaming replies, conversation history sent to the model, and a small embeddable script tag.
-- **Expiring and revocable public links.** Optional expiry and submission caps for forms, chat, and webhooks.
+- **Revocable public links.** Expiry and submission caps are shipped; add manual revocation and link rotation.
 
 ### Project polish
 
-- **Dark mode and reduced-motion audit.** Keep the warm paper theme as default, add a dark counterpart, and verify WCAG 2.2 AA contrast and keyboard flows.
 - **Playwright end-to-end suite** in CI covering the core editor, run, webhook, form, chat, and API flows.
 
 ## Next
@@ -54,7 +56,6 @@ Some roadmap items below remain partly open: version compare restores whole vers
 
 - **AI Agent with tools.** Call workflows, HTTP requests, and simple built-in tools; require explicit approval for side effects.
 - **Knowledge and RAG nodes.** Document loading, chunking, embeddings, an in-memory or SQLite vector store, and a retrieval step that works offline with Ollama embeddings.
-- **Provider model discovery.** List available Ollama and OpenAI-compatible models in the node inspector instead of typing names.
 - **AI provider failover.** Try a fallback provider or model when the first fails.
 - **Token, cost, and latency estimates** per run and per workflow, with optional monthly budgets.
 - **Evaluation runs.** Define a small dataset, run a workflow against it, assert output conditions, and compare versions.
@@ -69,10 +70,10 @@ Some roadmap items below remain partly open: version compare restores whole vers
 
 ### Teams and operations
 
-- **Users and roles:** owner, editor, viewer; workflow and credential sharing; audit log.
+- **Users and roles:** owner, editor, viewer; workflow and credential sharing. A local single-user audit log is shipped.
 - **SQLite storage backend** behind the same store interface, with a migration path from JSON files.
 - **Queue mode:** a worker process with Redis or a database-backed queue, concurrency limits, and graceful shutdown.
-- **Metrics and tracing:** Prometheus `/metrics`, OpenTelemetry spans per execution and node, structured JSON logs.
+- **Metrics and tracing:** Prometheus `/metrics`, OpenTelemetry spans per execution and node.
 - **Retention follow-ups:** archive runs before delete, prune by total size, track storage use, and add schedule-based cleanup.
 - **Backup and restore command** for the data directory, with an integrity check.
 

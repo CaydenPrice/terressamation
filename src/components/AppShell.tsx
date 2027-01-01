@@ -11,6 +11,8 @@ export type ShellSection =
   | 'studio'
   | 'templates'
   | 'executions'
+  | 'webhook-log'
+  | 'audit-log'
   | 'connections'
   | 'variables'
   | 'developers'
@@ -29,6 +31,8 @@ const PAGE_TITLES: Record<string, string> = {
   '/': 'Studio',
   '/templates': 'Templates',
   '/executions': 'Runs',
+  '/webhook-log': 'Webhook log',
+  '/audit-log': 'Audit log',
   '/connections': 'Connections',
   '/variables': 'Variables',
   '/developers': 'Developers',

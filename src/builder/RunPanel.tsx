@@ -7,18 +7,22 @@ import {
   Info,
   LoaderCircle,
   MinusCircle,
+  Pin,
+  PinOff,
   Play,
   RotateCcw,
   X,
   XCircle,
 } from 'lucide-react';
 import { getNodeType } from '../../shared/catalog';
-import type { Execution, StepStatus } from '../../shared/types';
+import { isNodePinned } from '../../shared/pin-data';
+import type { Execution, Item, StepRun, StepStatus } from '../../shared/types';
 import { formatClock, formatDuration, prettyJson } from '../lib/workflow';
 import { CopyButton, JsonView } from './inspector/JsonView';
 import { DataViews } from '../components/DataViews';
 import type { RunPanelProps } from './types';
 import './inspector.css';
+import '../styles/pin-data.css';
 
 type Selection = 'final' | string;
 type DetailTab = 'input' | 'output' | 'logs';
@@ -50,6 +54,17 @@ function statusWord(status: StepStatus): string {
   return 'Skipped';
 }
 
+/** Pinned output uses the node's first output handle (the main output for most steps). */
+function stepPinItems(step: StepRun): Item[] | null {
+  const output = step.output as unknown;
+  if (!output || typeof output !== 'object' || Array.isArray(output)) return null;
+  const def = getNodeType(step.nodeType);
+  const firstHandle = def?.outputs?.[0]?.id ?? Object.keys(output as Record<string, unknown>)[0];
+  if (!firstHandle) return null;
+  const items = (output as Record<string, unknown>)[firstHandle];
+  return Array.isArray(items) ? (items as Item[]) : null;
+}
+
 function StepIcon({ status, size = 16 }: { status: StepStatus; size?: number }) {
   if (status === 'success') return <CheckCircle2 size={size} aria-hidden="true" />;
   if (status === 'error') return <XCircle size={size} aria-hidden="true" />;
@@ -73,6 +88,7 @@ export function RunPanel({
   onSelectNode,
   onClose,
   onRunAgain,
+  onPinNode,
 }: RunPanelProps) {
   const [selected, setSelected] = useState<Selection>('final');
   const [tab, setTab] = useState<DetailTab>('output');
@@ -150,6 +166,20 @@ export function RunPanel({
     : 'Copy output';
 
   const runningNodes = workflow.nodes;
+  const pinnedNodes = workflow.nodes.filter((node) => isNodePinned(node));
+  const selectedStepNode = selectedStep
+    ? workflow.nodes.find((node) => node.id === selectedStep.nodeId) ?? null
+    : null;
+  const selectedStepItems = selectedStep ? stepPinItems(selectedStep) : null;
+  const selectedNodeIsPinned = isNodePinned(selectedStepNode);
+  const canPinSelected = Boolean(
+    onPinNode && selectedStepNode && (selectedStepItems !== null || selectedNodeIsPinned),
+  );
+  const pinSelected = () => {
+    if (!onPinNode || !selectedStepNode) return;
+    if (selectedNodeIsPinned) onPinNode(selectedStepNode.id, null);
+    else if (selectedStepItems !== null) onPinNode(selectedStepNode.id, selectedStepItems);
+  };
 
   return (
     <section className="run-panel" role="region" aria-label="Run results">
@@ -230,6 +260,37 @@ export function RunPanel({
             <strong>{execution ? 'The run stopped. ' : 'Could not start the run. '}</strong>
             {errorText}
           </div>
+        </div>
+      )}
+
+      {pinnedNodes.length > 0 && (
+        <div className="pin-banner" role="status">
+          <Pin size={15} aria-hidden="true" />
+          <div className="pin-banner-copy">
+            <strong>
+              {pinnedNodes.length} node{pinnedNodes.length === 1 ? '' : 's'} use pinned test data.
+            </strong>{' '}
+            Manual tests use it. Live webhooks, forms, chats, and schedules ignore it.
+          </div>
+          <ul className="pin-banner-list" aria-label="Pinned nodes">
+            {pinnedNodes.map((node) => (
+              <li key={node.id}>
+                <span>{node.name}</span>
+                {onPinNode && (
+                  <button
+                    type="button"
+                    className="pin-banner-unpin"
+                    onClick={() => onPinNode(node.id, null)}
+                    aria-label={`Unpin output of ${node.name}`}
+                    title={`Unpin output of ${node.name}`}
+                  >
+                    <PinOff size={12} aria-hidden="true" />
+                    Unpin
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
@@ -333,11 +394,13 @@ export function RunPanel({
                   <span className="run-step-text">
                     <span className="run-step-name">{step.nodeName}</span>
                     <span className="run-step-sub">
-                      {step.status === 'skipped'
-                        ? 'Skipped'
-                        : step.status === 'error'
-                          ? `Failed · ${formatDuration(step.durationMs)}${step.attempts && step.attempts > 1 ? ` · ${step.attempts} tries` : ''}`
-                          : `${formatDuration(step.durationMs)}${step.attempts && step.attempts > 1 ? ` · ${step.attempts} tries` : ''}`}
+                      {step.pinned
+                        ? `Pinned · ${formatDuration(step.durationMs)}`
+                        : step.status === 'skipped'
+                          ? 'Skipped'
+                          : step.status === 'error'
+                            ? `Failed · ${formatDuration(step.durationMs)}${step.attempts && step.attempts > 1 ? ` · ${step.attempts} tries` : ''}`
+                            : `${formatDuration(step.durationMs)}${step.attempts && step.attempts > 1 ? ` · ${step.attempts} tries` : ''}`}
                     </span>
                   </span>
                   <ChevronRight size={14} className="run-step-chevron" aria-hidden="true" />
@@ -356,6 +419,7 @@ export function RunPanel({
                       {statusWord(selectedStep.status)}
                     </span>
                   )}
+                  {selectedStep?.pinned && <span className="run-chip pin-chip">Pinned</span>}
                 </div>
                 <span className="run-detail-sub">
                   {selectedStep
@@ -364,6 +428,26 @@ export function RunPanel({
                 </span>
               </div>
               <div className="run-detail-tools">
+                {canPinSelected && selectedStepNode && (
+                  <button
+                    type="button"
+                    className={`pin-btn${selectedNodeIsPinned ? ' is-pinned' : ''}`}
+                    onClick={pinSelected}
+                    aria-label={`${selectedNodeIsPinned ? 'Unpin' : 'Pin'} output of ${selectedStepNode.name}`}
+                    title={
+                      selectedNodeIsPinned
+                        ? 'Remove pinned test data from this node'
+                        : 'Pin this output for manual test runs. Live runs ignore it.'
+                    }
+                  >
+                    {selectedNodeIsPinned ? (
+                      <PinOff size={13} aria-hidden="true" />
+                    ) : (
+                      <Pin size={13} aria-hidden="true" />
+                    )}
+                    {selectedNodeIsPinned ? 'Unpin' : 'Pin output'}
+                  </button>
+                )}
                 <CopyButton text={detailCopyText} label={copyLabel} />
               </div>
             </div>
@@ -398,6 +482,13 @@ export function RunPanel({
                   <div className="run-detail-note is-error" role="alert">
                     <AlertTriangle size={14} aria-hidden="true" />
                     <span>{selectedStep.error}</span>
+                  </div>
+                )}
+
+                {selectedStep.pinned && activeTab !== 'logs' && (
+                  <div className="run-detail-note pin-note">
+                    <Pin size={14} aria-hidden="true" />
+                    <span>Used pinned data; this node did not run.</span>
                   </div>
                 )}
 

@@ -1,4 +1,5 @@
 import { API_KEY_SCOPES, DEFAULT_RETENTION, type ApiKeyCreated, type ApiKeyMeta, type ApiKeyScope } from '../../../shared/types';
+import { normalizeLocaleTag } from '../../../shared/locale';
 import type {
   RetentionSettings,
   CredentialData,
@@ -20,6 +21,26 @@ import type {
 } from '../../../shared/types';
 import { getNodeType, newId } from '../../../shared/catalog';
 import { normalizeCustomNodeInput } from '../../../shared/custom-nodes';
+import { normalizePinnedData } from '../../../shared/pin-data';
+import { normalizePublicCounters, normalizeSubmissionLimit } from '../../../shared/public-limits';
+import {
+  WEBHOOK_LOG_LIMIT,
+  filterWebhookLog,
+  normalizeWebhookLog,
+  normalizeWebhookLogEntry,
+  type WebhookLogEntry,
+  type WebhookLogFilters,
+} from '../../../shared/webhook-log';
+import {
+  AUDIT_LOG_LIMIT,
+  filterAuditLog,
+  newAuditLogId,
+  normalizeAuditLog,
+  normalizeAuditLogEntry,
+  type AuditLogEntry,
+  type AuditLogFilters,
+  type AuditLogInput,
+} from '../../../shared/audit-log';
 import { createHash } from './crypto';
 
 export interface StorageLike {
@@ -75,6 +96,9 @@ interface BrowserState {
   credentials: StoredCredential[];
   apiKeys: StoredApiKey[];
   scheduleRuns: Record<string, string>;
+  publicCounters: Record<string, number>;
+  webhookLog: WebhookLogEntry[];
+  auditLog: AuditLogEntry[];
   retention: RetentionSettings;
 }
 
@@ -101,6 +125,9 @@ function emptyState(): BrowserState {
     credentials: [],
     apiKeys: [],
     scheduleRuns: {},
+    publicCounters: {},
+    webhookLog: [],
+    auditLog: [],
     retention: { ...DEFAULT_RETENTION },
   };
 }
@@ -270,6 +297,8 @@ function normalizeSettings(raw: unknown): Workflow['settings'] {
     errorMode: raw.errorMode === 'continue' ? 'continue' : 'stop',
   };
   if (typeof raw.timezone === 'string' && raw.timezone.trim()) settings.timezone = raw.timezone.trim();
+  const locale = normalizeLocaleTag(raw.locale);
+  if (locale) settings.locale = locale;
   if (typeof raw.errorWorkflowId === 'string' && raw.errorWorkflowId.trim()) {
     settings.errorWorkflowId = raw.errorWorkflowId.trim();
   }
@@ -330,6 +359,8 @@ export function normalizeBrowserWorkflow(
     if (candidate.disabled === true) node.disabled = true;
     const settings = normalizeNodeSettings(candidate.settings);
     if (settings) node.settings = settings;
+    const pinnedData = normalizePinnedData(candidate.pinnedData);
+    if (pinnedData !== undefined) node.pinnedData = pinnedData;
     if (isRecord(candidate.customDef)) {
       try {
         node.customDef = normalizeCustomNodeInput(candidate.customDef);
@@ -682,6 +713,9 @@ export class BrowserStore {
           if (typeof value === 'string' && value) scheduleRuns[key] = value;
         }
       }
+      const publicCounters = normalizePublicCounters(source.publicCounters);
+      const webhookLog = normalizeWebhookLog(source.webhookLog);
+      const auditLog = normalizeAuditLog(source.auditLog);
       const retention = normalizeRetention(source.retention);
       const pruned = pruneExecutionList(executions, retention, Date.now());
       return {
@@ -696,6 +730,9 @@ export class BrowserStore {
         credentials: credentials.slice(0, CREDENTIAL_LIMIT),
         apiKeys: apiKeys.slice(0, API_KEY_LIMIT),
         scheduleRuns,
+        publicCounters,
+        webhookLog,
+        auditLog,
         retention,
       };
     } catch {
@@ -1291,5 +1328,73 @@ export class BrowserStore {
   setScheduleState(state: Record<string, string>): void {
     this.state.scheduleRuns = { ...state };
     this.persist();
+  }
+
+  /* --------------------------- Public link limits ------------------------- */
+
+  getPublicSubmissionCount(key: string): number {
+    return this.state.publicCounters[key] ?? 0;
+  }
+
+  /**
+   * Check and consume one accepted public submission. Returns false when the
+   * cap is already reached. An unset cap accepts without growing a counter.
+   */
+  consumePublicSubmission(key: string, max: number | null): boolean {
+    const limit = normalizeSubmissionLimit(max);
+    if (limit === null) return true;
+    const used = this.state.publicCounters[key] ?? 0;
+    if (used >= limit) return false;
+    this.state.publicCounters[key] = used + 1;
+    this.persist();
+    return true;
+  }
+
+  /* ------------------------------ Webhook log ----------------------------- */
+
+  addWebhookLog(entry: WebhookLogEntry): WebhookLogEntry {
+    const normalized = normalizeWebhookLogEntry(entry);
+    if (!normalized) throw new Error('Invalid webhook log entry.');
+    this.state.webhookLog = [
+      normalized,
+      ...this.state.webhookLog.filter((item) => item.id !== normalized.id),
+    ].slice(0, WEBHOOK_LOG_LIMIT);
+    this.persist();
+    return clone(normalized);
+  }
+
+  listWebhookLog(filters: WebhookLogFilters = {}): WebhookLogEntry[] {
+    return clone(filterWebhookLog(this.state.webhookLog, filters));
+  }
+
+  getWebhookLog(id: string): WebhookLogEntry | undefined {
+    const found = this.state.webhookLog.find((entry) => entry.id === id);
+    return found ? clone(found) : undefined;
+  }
+
+  clearWebhookLog(): void {
+    this.state.webhookLog = [];
+    this.persist();
+  }
+
+  /* ------------------------------ Audit log ------------------------------ */
+
+  addAuditLog(input: AuditLogInput): AuditLogEntry {
+    const normalized = normalizeAuditLogEntry({
+      ...input,
+      id: newAuditLogId(),
+      at: new Date().toISOString(),
+    });
+    if (!normalized) throw new Error('Invalid audit log entry.');
+    this.state.auditLog = [
+      normalized,
+      ...this.state.auditLog.filter((item) => item.id !== normalized.id),
+    ].slice(0, AUDIT_LOG_LIMIT);
+    this.persist();
+    return clone(normalized);
+  }
+
+  listAuditLog(filters: AuditLogFilters = {}): AuditLogEntry[] {
+    return clone(filterAuditLog(this.state.auditLog, filters));
   }
 }

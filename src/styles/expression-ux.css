@@ -1,9 +1,102 @@
-/* Expression autocomplete and live preview inside node fields. */
+/* Expression autocomplete, insert pills, and live preview inside node fields. */
+
+.expr-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-bottom: 6px;
+}
+
+.expr-pills-label {
+  flex: none;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.expr-pills-scroll {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 1px 1px 3px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.expr-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  max-width: 150px;
+  padding: 3px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-dim);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.4;
+  cursor: grab;
+  user-select: none;
+}
+
+.expr-pill--json {
+  background: var(--ink-wash);
+}
+
+.expr-pill--variable {
+  background: var(--lime-soft);
+}
+
+.expr-pill:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+  background: var(--surface-raised);
+}
+
+.expr-pill:active {
+  cursor: grabbing;
+}
+
+.expr-pill-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.expr-pill-more {
+  flex: none;
+  padding: 3px 5px;
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.expr-pill:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
 
 .expr-wrap {
   position: relative;
   width: 100%;
   min-width: 0;
+}
+
+.expr-wrap.is-drop-target {
+  border-radius: 12px;
+  outline: 2px dashed var(--ink);
+  outline-offset: 2px;
+}
+
+.expr-wrap.is-drop-target > .insp-input,
+.expr-wrap.is-drop-target > .insp-textarea {
+  border-color: var(--ink);
+  background: var(--surface-raised);
 }
 
 .expr-menu {
@@ -138,18 +231,26 @@
   .expr-menu {
     max-height: 180px;
   }
+  .expr-pill {
+    max-width: 132px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .expr-option {
+  .expr-option,
+  .expr-pill {
     transition: none;
   }
 }
 
 @media (forced-colors: active) {
   .expr-menu,
-  .expr-preview {
+  .expr-preview,
+  .expr-pill {
     border-color: CanvasText;
+  }
+  .expr-wrap.is-drop-target {
+    outline-color: Highlight;
   }
   .expr-option.is-active {
     outline: 2px solid Highlight;

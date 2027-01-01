@@ -40,6 +40,7 @@ import {
   Plus,
   ShieldCheck,
   Sparkles,
+  Tag,
   Trash2,
   TrendingUp,
   Webhook,
@@ -52,6 +53,7 @@ import { NODE_TYPES, getNodeType } from '../../shared/catalog';
 import { AppShell } from '../components/AppShell';
 import { ImportWorkflowButton } from '../components/ImportWorkflowButton';
 import { PrivacyNotice } from '../components/PrivacyNotice';
+import { collectWorkflowTags, filterWorkflowsByTag, sanitizeTags } from '../lib/workflowTags';
 import { MiniFlow } from '../components/home/MiniFlow';
 import { TemplateCard } from '../components/home/TemplateCard';
 import { IconForName } from '../components/home/icons';
@@ -358,6 +360,7 @@ function WorkflowCard({
 }) {
   const trigger = workflow.nodes.find((node) => getNodeType(node.type)?.trigger);
   const triggerDef = trigger ? getNodeType(trigger.type) : undefined;
+  const cardTags = sanitizeTags(workflow.tags);
   const livePaths = workflow.active ? triggerPublicPaths(workflow) : { forms: [], chats: [], webhooks: [] };
   const liveLinkCount = livePaths.forms.length + livePaths.chats.length + livePaths.webhooks.length;
   const description =
@@ -383,6 +386,18 @@ function WorkflowCard({
         <div className="wf-body">
           <h3 className="wf-title">{workflow.name}</h3>
           <p className="wf-desc">{description}</p>
+          {cardTags.length > 0 ? (
+            <div className="wf-tags" aria-label={`Tags for ${workflow.name}`}>
+              {cardTags.slice(0, 3).map((tag) => (
+                <span className="wf-tag" key={tag}>
+                  {tag}
+                </span>
+              ))}
+              {cardTags.length > 3 ? (
+                <span className="wf-tag wf-tag--more">+{cardTags.length - 3} more</span>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </Link>
 
@@ -576,6 +591,7 @@ export function Dashboard() {
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [folderFilter, setFolderFilter] = useState<string>('all');
+  const [tagFilter, setTagFilter] = useState<string>('all');
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [folderBusy, setFolderBusy] = useState(false);
@@ -642,19 +658,26 @@ export function Dashboard() {
       ? 'all'
       : folderFilter;
 
+  const workflowTags = useMemo(() => collectWorkflowTags(sortedWorkflows), [sortedWorkflows]);
+  const effectiveTagFilter =
+    tagFilter !== 'all' && !workflowTags.some((entry) => entry.tag.toLowerCase() === tagFilter.toLowerCase())
+      ? 'all'
+      : tagFilter;
+
   const visibleWorkflows = useMemo(() => {
-    if (effectiveFolderFilter === 'all') return sortedWorkflows;
-    if (effectiveFolderFilter === 'unfiled') return sortedWorkflows.filter((workflow) => !workflow.folderId);
-    return sortedWorkflows.filter((workflow) => workflow.folderId === effectiveFolderFilter);
-  }, [sortedWorkflows, effectiveFolderFilter]);
+    let list = sortedWorkflows;
+    if (effectiveFolderFilter === 'unfiled') list = list.filter((workflow) => !workflow.folderId);
+    else if (effectiveFolderFilter !== 'all') list = list.filter((workflow) => workflow.folderId === effectiveFolderFilter);
+    return filterWorkflowsByTag(list, effectiveTagFilter);
+  }, [sortedWorkflows, effectiveFolderFilter, effectiveTagFilter]);
 
   const unfiledCount = useMemo(
     () => sortedWorkflows.filter((workflow) => !workflow.folderId).length,
     [sortedWorkflows],
   );
 
-  const displayedWorkflows =
-    effectiveFolderFilter === 'all' ? visibleWorkflows.slice(0, 6) : visibleWorkflows;
+  const showingAllWorkflows = effectiveFolderFilter === 'all' && effectiveTagFilter === 'all';
+  const displayedWorkflows = showingAllWorkflows ? visibleWorkflows.slice(0, 6) : visibleWorkflows;
 
   const folderName = (id: string | null | undefined): string =>
     id ? folders.find((folder) => folder.id === id)?.name ?? 'folder' : 'No folder';
@@ -1031,7 +1054,7 @@ export function Dashboard() {
                 Recent workflows
                 {workflows.length > 0 ? (
                   <span className="count-pill">
-                    {effectiveFolderFilter === 'all' ? workflows.length : visibleWorkflows.length}
+                    {showingAllWorkflows ? workflows.length : visibleWorkflows.length}
                   </span>
                 ) : null}
               </h2>
@@ -1217,6 +1240,43 @@ export function Dashboard() {
                   </button>
                 )}
               </div>
+              {workflowTags.length > 0 ? (
+                <div className="wf-tag-filter">
+                  <span className="wf-tag-filter-label" id="wf-tag-filter-label">
+                    <Tag size={13} strokeWidth={2.3} aria-hidden="true" />
+                    Filter by tag
+                  </span>
+                  <div
+                    className="wf-tag-filter-chips"
+                    role="group"
+                    aria-labelledby="wf-tag-filter-label"
+                  >
+                    <button
+                      type="button"
+                      className={`wf-tag-filter-chip ${effectiveTagFilter === 'all' ? 'is-active' : ''}`.trim()}
+                      aria-pressed={effectiveTagFilter === 'all'}
+                      onClick={() => setTagFilter('all')}
+                    >
+                      All tags
+                    </button>
+                    {workflowTags.map(({ tag, count }) => {
+                      const active = effectiveTagFilter.toLowerCase() === tag.toLowerCase() && effectiveTagFilter !== 'all';
+                      return (
+                        <button
+                          type="button"
+                          key={tag}
+                          className={`wf-tag-filter-chip ${active ? 'is-active' : ''}`.trim()}
+                          aria-pressed={active}
+                          onClick={() => setTagFilter(tag)}
+                        >
+                          {tag}
+                          <span className="wf-tag-filter-count">{count}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
               {BROWSER_EDITION ? (
                 <p className="wf-folders-note">
                   <ShieldCheck size={13} strokeWidth={2.2} aria-hidden="true" />
@@ -1250,6 +1310,33 @@ export function Dashboard() {
                   <ArrowUpRight size={16} strokeWidth={2.3} aria-hidden="true" />
                 </Link>
                 <ImportWorkflowButton variant="ghost" label="Import JSON" className="ie-dash-import" />
+              </div>
+            </div>
+          ) : effectiveTagFilter !== 'all' && visibleWorkflows.length === 0 ? (
+            <div className="wf-empty wf-folder-empty">
+              <span className="wf-empty-icon" aria-hidden="true">
+                <Tag size={26} strokeWidth={1.9} />
+              </span>
+              <div className="wf-empty-copy">
+                <h3>No workflows with this tag.</h3>
+                <p>
+                  No workflow in this view has the tag “{effectiveTagFilter}”. Clear the tag filter or pick another
+                  tag.
+                </p>
+              </div>
+              <div className="wf-empty-actions">
+                <button type="button" className="d-btn d-btn--ghost" onClick={() => setTagFilter('all')}>
+                  Clear tag filter
+                </button>
+                {effectiveFolderFilter !== 'all' ? (
+                  <button type="button" className="d-btn d-btn--ghost" onClick={() => setFolderFilter('all')}>
+                    Show all folders
+                  </button>
+                ) : null}
+                <button type="button" className="d-btn d-btn--primary" onClick={handleNewWorkflow} disabled={creatingNew}>
+                  <Plus size={17} strokeWidth={2.6} aria-hidden="true" />
+                  New workflow
+                </button>
               </div>
             </div>
           ) : effectiveFolderFilter !== 'all' && visibleWorkflows.length === 0 ? (
@@ -1288,7 +1375,7 @@ export function Dashboard() {
                   onMove={(folderId) => void handleMoveWorkflow(workflow.id, workflow.name, folderId)}
                 />
               ))}
-              {effectiveFolderFilter === 'all' && sortedWorkflows.length < 6 ? (
+              {showingAllWorkflows && sortedWorkflows.length < 6 ? (
                 <button type="button" className="wf-new-card" onClick={handleNewWorkflow} disabled={creatingNew}>
                   <span className="wf-new-icon" aria-hidden="true">
                     {creatingNew ? (

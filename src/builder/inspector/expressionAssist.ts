@@ -50,6 +50,9 @@ export const EXPRESSION_ROOTS: ExpressionSuggestion[] = [
   { label: '$workflow', detail: 'Workflow id and name', kind: 'root' },
   { label: '$execution', detail: 'Execution id and mode', kind: 'root' },
   { label: '$itemIndex', detail: 'Index of the current item', kind: 'root' },
+  { label: '$if', detail: '$if(condition, value if true, value if false)', kind: 'root' },
+  { label: '$max', detail: '$max(date1, date2, …) picks the latest date', kind: 'root' },
+  { label: '$min', detail: '$min(date1, date2, …) picks the earliest date', kind: 'root' },
 ];
 
 export const SAMPLE_EXPRESSION_DATA: Record<string, unknown> = {
@@ -179,6 +182,158 @@ export function applyExpressionSuggestion(
     return { text: inserted, caret };
   }
   return { text: `${inserted} }}`, caret };
+}
+
+/* ------------------------------ Insert pills ------------------------------ */
+
+export type ExpressionPillKind = 'json' | 'variable' | 'node';
+
+export interface ExpressionPillToken {
+  id: string;
+  /** Short text shown on the chip. */
+  label: string;
+  /** Full `{{ ... }}` expression inserted into the field. */
+  expression: string;
+  kind: ExpressionPillKind;
+  title: string;
+}
+
+export interface ExpressionPillResult {
+  tokens: ExpressionPillToken[];
+  hiddenVariables: number;
+  hiddenNodes: number;
+}
+
+export interface ExpressionPillOptions {
+  maxVariables?: number;
+  maxNodes?: number;
+}
+
+const DEFAULT_MAX_PILL_VARIABLES = 8;
+const DEFAULT_MAX_PILL_NODES = 8;
+const MAX_EXPRESSION_INSERT_LENGTH = 200;
+const DROPPED_JSON_EXPRESSION_RE = /^\{\{\s*\$json\s*\}\}$/;
+const DROPPED_VARIABLE_EXPRESSION_RE = /^\{\{\s*\$vars\.[A-Za-z_][A-Za-z0-9_]*\s*\}\}$/;
+const DROPPED_NODE_EXPRESSION_RE = /^\{\{\s*\$node\[("(?:[^"\\]|\\.)*")\]\.json\s*\}\}$/;
+
+/**
+ * Build the data chips shown above an expression field. Always includes `$json`,
+ * followed by safe workspace variables and step references. Invalid names are
+ * skipped and the list is capped so the inspector stays compact.
+ */
+export function expressionTokens(
+  context: ExpressionSuggestionContext = {},
+  options: ExpressionPillOptions = {},
+): ExpressionPillResult {
+  const maxVariables = Math.max(0, Math.trunc(options.maxVariables ?? DEFAULT_MAX_PILL_VARIABLES));
+  const maxNodes = Math.max(0, Math.trunc(options.maxNodes ?? DEFAULT_MAX_PILL_NODES));
+  const tokens: ExpressionPillToken[] = [
+    {
+      id: 'json',
+      label: '$json',
+      expression: '{{ $json }}',
+      kind: 'json',
+      title: 'Insert $json (input data from the previous step)',
+    },
+  ];
+  const seen = new Set(tokens.map((token) => token.expression));
+
+  const variableNames: string[] = [];
+  const seenVariables = new Set<string>();
+  for (const rawName of context.variableNames ?? []) {
+    const name = typeof rawName === 'string' ? rawName.trim() : '';
+    if (!IDENTIFIER_RE.test(name) || seenVariables.has(name)) continue;
+    seenVariables.add(name);
+    variableNames.push(name);
+  }
+  let addedVariables = 0;
+  for (const name of variableNames) {
+    if (addedVariables >= maxVariables) break;
+    const reference = variableReference(name);
+    const expression = `{{ ${reference} }}`;
+    if (seen.has(expression)) continue;
+    seen.add(expression);
+    tokens.push({
+      id: `variable:${name}`,
+      label: reference,
+      expression,
+      kind: 'variable',
+      title: `Insert ${reference} (value of the ${name} variable)`,
+    });
+    addedVariables += 1;
+  }
+
+  const nodeNames: string[] = [];
+  const seenNodes = new Set<string>();
+  for (const rawName of context.nodeNames ?? []) {
+    const name = typeof rawName === 'string' ? rawName.trim() : '';
+    if (!name || seenNodes.has(name)) continue;
+    seenNodes.add(name);
+    nodeNames.push(name);
+  }
+  let addedNodes = 0;
+  for (const name of nodeNames) {
+    if (addedNodes >= maxNodes) break;
+    const reference = nodeReference(name);
+    const expression = `{{ ${reference} }}`;
+    if (seen.has(expression)) continue;
+    seen.add(expression);
+    tokens.push({
+      id: `node:${name}`,
+      label: reference,
+      expression,
+      kind: 'node',
+      title: `Insert ${reference} (output from the ${name} step)`,
+    });
+    addedNodes += 1;
+  }
+
+  return {
+    tokens,
+    hiddenVariables: Math.max(0, variableNames.length - addedVariables),
+    hiddenNodes: Math.max(0, nodeNames.length - addedNodes),
+  };
+}
+
+/** Insert an expression at the selection (or append at the end) with clean spacing. */
+export function insertExpressionAt(
+  value: string,
+  selectionStart: number | null | undefined,
+  selectionEnd: number | null | undefined,
+  expression: string,
+): AppliedExpressionSuggestion {
+  const current = typeof value === 'string' ? value : '';
+  const insert = typeof expression === 'string' ? expression.trim() : '';
+  const fallbackCaret = clampCaret(current, selectionStart ?? current.length);
+  if (!insert) return { text: current, caret: fallbackCaret };
+  const start = fallbackCaret;
+  const rawEnd = selectionEnd === null || selectionEnd === undefined ? start : selectionEnd;
+  const end = Math.max(start, clampCaret(current, rawEnd));
+  const before = current.slice(0, start);
+  const after = current.slice(end);
+  const leading = before.length > 0 && !/\s$/.test(before) && !/[([{]$/.test(before) ? ' ' : '';
+  const trailing = after.length > 0 && !/^\s/.test(after) && !/^[,.;:!?)\]}%]/.test(after) ? ' ' : '';
+  const text = `${before}${leading}${insert}${trailing}${after}`;
+  const caret = before.length + leading.length + insert.length + trailing.length;
+  return { text, caret };
+}
+
+/** True when dropped text is one of the plain expression tokens built by the pills. */
+export function isDroppedExpressionToken(text: unknown): boolean {
+  if (typeof text !== 'string') return false;
+  const value = text.trim();
+  if (!value || value.length > MAX_EXPRESSION_INSERT_LENGTH) return false;
+  if (/[\u0000-\u001f\u007f]/.test(value)) return false;
+  if (DROPPED_JSON_EXPRESSION_RE.test(value)) return true;
+  if (DROPPED_VARIABLE_EXPRESSION_RE.test(value)) return true;
+  const nodeMatch = DROPPED_NODE_EXPRESSION_RE.exec(value);
+  if (!nodeMatch) return false;
+  try {
+    const parsed = JSON.parse(nodeMatch[1]) as unknown;
+    return typeof parsed === 'string' && parsed.trim().length > 0;
+  } catch {
+    return false;
+  }
 }
 
 /** True when the field text contains the start of an expression. */

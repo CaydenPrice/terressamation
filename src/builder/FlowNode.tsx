@@ -169,6 +169,36 @@ export function FlowNode({ data, selected, isConnectable }: NodeProps<Terressama
   const status = runStatus ? STATUS_META[runStatus] : null;
   const StatusIcon = status?.icon;
 
+  if (node.type === 'core.note') {
+    const noteText = String(node.config?.text ?? '').trim();
+    const colorValue = String(node.config?.color ?? 'yellow');
+    const noteColor = ['yellow', 'pink', 'blue', 'green'].includes(colorValue) ? colorValue : 'yellow';
+    const firstLine = noteText.split(/\r?\n/)[0]?.trim().slice(0, 80) || 'Sticky note';
+    return (
+      <div
+        className={[
+          'flow-node',
+          'flow-note',
+          `flow-note--${noteColor}`,
+          selected ? 'is-selected' : '',
+          node.disabled ? 'is-disabled' : '',
+          noteText ? '' : 'is-empty',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        data-node-id={node.id}
+        data-node-type={node.type}
+        role="note"
+        aria-label={`Sticky note: ${firstLine}`}
+        title={node.name || 'Sticky note'}
+      >
+        <span className="flow-note-fold" aria-hidden="true" />
+        <div className="flow-note-text">{noteText || 'Write a note in the Inspector.'}</div>
+        <span className="flow-note-label">{node.name || 'Sticky note'}</span>
+      </div>
+    );
+  }
+
   return (
     <div
       className={[

@@ -302,6 +302,91 @@
   color: var(--ink-soft);
 }
 
+.vd-change-name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.vd-selective-note {
+  margin: -4px 0 0;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-dim, var(--surface));
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.vd-selective-note strong {
+  color: var(--ink-soft);
+}
+
+.vd-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 10px;
+}
+
+.vd-item-head strong {
+  min-width: 0;
+  flex: 1 1 140px;
+}
+
+.vd-restore-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  min-height: 25px;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.14s var(--ease),
+    background-color 0.14s var(--ease),
+    color 0.14s var(--ease);
+}
+
+.vd-restore-btn:hover:not(:disabled) {
+  border-color: var(--line-strong, var(--line));
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.vd-restore-btn.is-remove {
+  color: #8f2f20;
+}
+
+.vd-restore-btn.is-remove:hover:not(:disabled) {
+  border-color: rgba(201, 76, 57, 0.3);
+  background: rgba(201, 76, 57, 0.07);
+  color: #7c2a1e;
+}
+
+.vd-restore-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.vd-restore-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .vd-key {
   font-family: var(--font-mono);
   font-size: 9.5px;
@@ -392,6 +477,16 @@
   padding: 12px 14px;
   border: 1px solid rgba(201, 76, 57, 0.28);
   border-radius: 12px;
+  background: rgba(201, 76, 57, 0.06);
+}
+
+.vd-confirm.vd-confirm-selection {
+  border-color: var(--line-strong, var(--line));
+  background: var(--surface-dim, var(--surface));
+}
+
+.vd-confirm.vd-confirm-selection.is-remove {
+  border-color: rgba(201, 76, 57, 0.28);
   background: rgba(201, 76, 57, 0.06);
 }
 
@@ -560,6 +655,14 @@
     width: auto;
   }
 
+  .vd-item-head {
+    align-items: flex-start;
+  }
+
+  .vd-restore-btn {
+    min-height: 32px;
+  }
+
   .ie-preview-meta {
     grid-template-columns: 1fr;
   }
@@ -587,7 +690,8 @@
 @media (forced-colors: active) {
   .vd-badge,
   .vd-chip,
-  .vd-value {
+  .vd-value,
+  .vd-restore-btn {
     border: 1px solid CanvasText;
   }
 }

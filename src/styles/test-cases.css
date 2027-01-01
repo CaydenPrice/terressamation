@@ -1,0 +1,335 @@
+/* Workflow test cases modal in the builder. */
+
+.tc-modal .modal-body {
+  padding-top: 4px;
+}
+
+.tc-panel {
+  display: grid;
+  gap: 14px;
+}
+
+.tc-intro {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.tc-storage-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper-warm, var(--surface));
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.tc-storage-note svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--warning, var(--amber));
+}
+
+.tc-save-note {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.tc-save-note.is-warning {
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--amber-soft, rgba(217, 155, 43, 0.14));
+  color: var(--ink-soft);
+}
+
+.tc-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.tc-limits {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.tc-textarea {
+  width: 100%;
+  min-height: 220px;
+  max-height: 46vh;
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  resize: vertical;
+  white-space: pre;
+  overflow: auto;
+}
+
+.tc-textarea[readonly] {
+  opacity: 0.72;
+}
+
+.tc-alert {
+  margin: 0;
+}
+
+.tc-draft-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tc-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tc-actions-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tc-run-btn {
+  min-width: 132px;
+  justify-content: center;
+}
+
+.tc-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.tc-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.tc-spin {
+  animation: tc-spin 0.9s linear infinite;
+}
+
+@keyframes tc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tc-results {
+  display: grid;
+  gap: 10px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.tc-results-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tc-summary {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tc-summary.is-fail {
+  color: var(--danger, #b42318);
+}
+
+.tc-result-list {
+  display: grid;
+  gap: 9px;
+  max-height: 40vh;
+  overflow: auto;
+  padding: 1px;
+  margin: 0;
+  list-style: none;
+}
+
+.tc-result {
+  display: grid;
+  gap: 6px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-raised, var(--surface));
+}
+
+.tc-result.is-fail {
+  border-color: color-mix(in srgb, var(--danger, #b42318) 38%, var(--line));
+}
+
+.tc-result-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.tc-badge.is-pass {
+  background: rgba(18, 132, 98, 0.14);
+  color: #0f6b4f;
+}
+
+.tc-badge.is-fail {
+  background: rgba(180, 35, 24, 0.12);
+  color: #a32218;
+}
+
+.tc-result-name {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.tc-result-meta {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tc-result-error {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.tc-mismatches {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--danger-ink, #8f1f16);
+  overflow-wrap: anywhere;
+}
+
+.tc-output-details {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tc-output-details summary {
+  cursor: pointer;
+  width: fit-content;
+  border-radius: 4px;
+}
+
+.tc-output-details summary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.tc-output {
+  margin: 6px 0 0;
+  padding: 9px 10px;
+  border-radius: 9px;
+  background: var(--canvas, var(--surface));
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 140px;
+  overflow: auto;
+}
+
+.tc-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 2px;
+}
+
+@media (max-width: 640px) {
+  .tc-textarea {
+    min-height: 180px;
+    max-height: 34vh;
+  }
+
+  .tc-actions {
+    align-items: stretch;
+  }
+
+  .tc-actions-left,
+  .tc-actions-left .btn,
+  .tc-run-btn {
+    width: 100%;
+  }
+
+  .tc-result-list {
+    max-height: 34vh;
+  }
+
+  .tc-result-meta {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-spin {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .tc-result,
+  .tc-storage-note,
+  .tc-badge {
+    border: 1px solid CanvasText;
+  }
+
+  .tc-badge.is-pass,
+  .tc-badge.is-fail {
+    forced-color-adjust: none;
+    color: CanvasText;
+    background: Canvas;
+  }
+}

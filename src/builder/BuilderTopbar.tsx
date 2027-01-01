@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Download,
   FileJson,
+  FlaskConical,
   History,
   Keyboard,
   ListChecks,
@@ -29,8 +30,10 @@ import { Logo } from '../components/Logo';
 import { ImportWorkflowButton } from '../components/ImportWorkflowButton';
 import { Modal } from '../components/Modal';
 import { LintPanel } from './LintPanel';
+import { TestCasesPanel } from './TestCasesPanel';
 import { VersionDiffModal } from './VersionDiffModal';
 import { lintWorkflow, summarizeLint } from '../../shared/lint';
+import { workflowSavePatch } from '../lib/workflowDiff';
 import '../styles/import-export.css';
 import type { SaveStatus } from './useEditor';
 import type { WorkflowFileFormat } from '../lib/n8n';
@@ -114,12 +117,15 @@ export function BuilderTopbar({
   const [diffError, setDiffError] = useState<string | null>(null);
   const [diffRestoreError, setDiffRestoreError] = useState<string | null>(null);
   const [diffRestoring, setDiffRestoring] = useState(false);
+  const [diffApplying, setDiffApplying] = useState(false);
+  const [diffApplyError, setDiffApplyError] = useState<string | null>(null);
   const diffRequestRef = useRef(0);
 
   const [lintOpen, setLintOpen] = useState(false);
   const [lintTick, setLintTick] = useState(0);
   const [publishConfirmOpen, setPublishConfirmOpen] = useState(false);
   const lintWrapRef = useRef<HTMLDivElement>(null);
+  const [testCasesOpen, setTestCasesOpen] = useState(false);
   const workflows = useAppStore((state) => state.workflows);
   const loadWorkflows = useAppStore((state) => state.loadWorkflows);
 
@@ -153,6 +159,8 @@ export function BuilderTopbar({
     setDiffError(null);
     setDiffRestoreError(null);
     setDiffRestoring(false);
+    setDiffApplying(false);
+    setDiffApplyError(null);
   }, [workflow.id]);
 
   useEffect(() => {
@@ -242,6 +250,7 @@ export function BuilderTopbar({
     setDiffData(null);
     setDiffError(null);
     setDiffRestoreError(null);
+    setDiffApplyError(null);
     setDiffLoading(true);
     try {
       await onBeforeNavigate();
@@ -257,7 +266,7 @@ export function BuilderTopbar({
   };
 
   const openDiff = (version: WorkflowVersionSummary) => {
-    if (diffRestoring) return;
+    if (diffRestoring || diffApplying) return;
     setVersionsOpen(false);
     setConfirmRestoreId(null);
     setVersionsError(null);
@@ -265,13 +274,14 @@ export function BuilderTopbar({
   };
 
   const closeDiff = () => {
-    if (diffRestoring) return;
+    if (diffRestoring || diffApplying) return;
     diffRequestRef.current += 1;
     setDiffVersion(null);
     setDiffData(null);
     setDiffLoading(false);
     setDiffError(null);
     setDiffRestoreError(null);
+    setDiffApplyError(null);
   };
 
   const retryDiff = () => {
@@ -279,9 +289,10 @@ export function BuilderTopbar({
   };
 
   const restoreFromDiff = async (versionId: string): Promise<boolean> => {
-    if (!diffVersion || diffRestoring) return false;
+    if (!diffVersion || diffRestoring || diffApplying) return false;
     setDiffRestoring(true);
     setDiffRestoreError(null);
+    setDiffApplyError(null);
     try {
       await onBeforeNavigate();
       await api.restoreVersion(workflow.id, versionId);
@@ -297,6 +308,24 @@ export function BuilderTopbar({
       return false;
     } finally {
       setDiffRestoring(false);
+    }
+  };
+
+  const applyFromDiff = async (nextWorkflow: Workflow, label: string): Promise<boolean> => {
+    if (!diffVersion || diffRestoring || diffApplying) return false;
+    setDiffApplying(true);
+    setDiffApplyError(null);
+    try {
+      await onBeforeNavigate();
+      await api.saveWorkflow(workflow.id, workflowSavePatch(nextWorkflow));
+      await onRestored();
+      toast(`${label} from “${diffVersion.name}”.`, 'success');
+      return true;
+    } catch (err) {
+      setDiffApplyError(errorMessage(err));
+      return false;
+    } finally {
+      setDiffApplying(false);
     }
   };
 
@@ -785,6 +814,25 @@ export function BuilderTopbar({
 
         <button
           type="button"
+          className={`tb-soft-btn tb-testcases-btn ${testCasesOpen ? 'is-active' : ''}`.trim()}
+          onClick={() => {
+            setExportOpen(false);
+            setHistoryOpen(false);
+            setVersionsOpen(false);
+            setLintOpen(false);
+            setTestCasesOpen(true);
+          }}
+          aria-label="Open workflow test cases"
+          aria-haspopup="dialog"
+          aria-expanded={testCasesOpen}
+          title="Run workflow test cases"
+        >
+          <FlaskConical size={15} aria-hidden="true" />
+          <span className="tb-btn-label">Test cases</span>
+        </button>
+
+        <button
+          type="button"
           className="tb-icon-btn tb-shortcuts-btn"
           onClick={onShowShortcuts}
           aria-label="Keyboard shortcuts"
@@ -887,9 +935,19 @@ export function BuilderTopbar({
       error={diffError}
       restoreError={diffRestoreError}
       restoring={diffRestoring}
+      applying={diffApplying}
+      applyError={diffApplyError}
       onClose={closeDiff}
       onRetry={retryDiff}
       onRestore={restoreFromDiff}
+      onApplySelection={applyFromDiff}
+    />
+
+    <TestCasesPanel
+      open={testCasesOpen}
+      workflow={workflow}
+      saveStatus={saveStatus}
+      onClose={() => setTestCasesOpen(false)}
     />
     </>
   );

@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from 'react';
 import type { FieldDef, Variable, WorkflowNode } from '../../../shared/types';
 import { api } from '../../lib/api';
 import { useAppStore } from '../../store/appStore';
 import {
   applyExpressionSuggestion,
+  expressionTokens,
   getExpressionSuggestions,
+  insertExpressionAt,
+  isDroppedExpressionToken,
   previewExpression,
   type ExpressionSuggestion,
   type ExpressionSuggestionResult,
@@ -64,7 +67,9 @@ export function ExpressionField({
   const [suggestions, setSuggestions] = useState<ExpressionSuggestionResult | null>(null);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [dragOver, setDragOver] = useState(false);
   const controlRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+  const selectionRef = useRef<{ start: number; end: number } | null>(null);
 
   useEffect(() => {
     if (cachedVariables) return;
@@ -109,6 +114,12 @@ export function ExpressionField({
     [text, variableValues, otherNodeNames],
   );
 
+  const pills = useMemo(
+    () => expressionTokens({ variableNames, nodeNames: otherNodeNames }),
+    [variableNames, otherNodeNames],
+  );
+  const hiddenPillCount = pills.hiddenVariables + pills.hiddenNodes;
+
   const listId = `${inputId}-expr-list`;
   const previewId = `${inputId}-expr-preview`;
   const optionId = (index: number) => `${inputId}-expr-option-${index}`;
@@ -118,6 +129,76 @@ export function ExpressionField({
   function closeSuggestions() {
     setOpen(false);
     setSuggestions(null);
+  }
+
+  function rememberSelection() {
+    const control = controlRef.current;
+    if (
+      control &&
+      typeof document !== 'undefined' &&
+      document.activeElement === control &&
+      control.selectionStart !== null &&
+      control.selectionStart !== undefined
+    ) {
+      selectionRef.current = {
+        start: control.selectionStart,
+        end: control.selectionEnd ?? control.selectionStart,
+      };
+    }
+  }
+
+  function insertPill(expression: string) {
+    const insert = expression.trim();
+    if (!insert) return;
+    const control = controlRef.current;
+    const focused =
+      Boolean(control) && typeof document !== 'undefined' && document.activeElement === control;
+    const controlStart = control?.selectionStart;
+    const controlEnd = control?.selectionEnd;
+    const start =
+      focused && controlStart !== null && controlStart !== undefined
+        ? controlStart
+        : selectionRef.current?.start ?? text.length;
+    const end =
+      focused && controlEnd !== null && controlEnd !== undefined
+        ? controlEnd
+        : selectionRef.current?.end ?? start;
+    const applied = insertExpressionAt(text, start, end, insert);
+    onChange(field.key, applied.text);
+    closeSuggestions();
+    selectionRef.current = { start: applied.caret, end: applied.caret };
+    window.requestAnimationFrame(() => {
+      const nextControl = control ?? controlRef.current;
+      if (!nextControl) return;
+      nextControl.focus();
+      try {
+        nextControl.setSelectionRange(applied.caret, applied.caret);
+      } catch {
+        // Some input types do not support selection ranges; focus still works.
+      }
+    });
+  }
+
+  function handleDragOver(event: DragEvent<HTMLDivElement>) {
+    const types = event.dataTransfer?.types;
+    if (types && !Array.from(types).includes('text/plain')) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    setDragOver(true);
+  }
+
+  function handleDragLeave(event: DragEvent<HTMLDivElement>) {
+    const nextTarget = event.relatedTarget as Node | null;
+    if (nextTarget && event.currentTarget.contains(nextTarget)) return;
+    setDragOver(false);
+  }
+
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
+    const raw = event.dataTransfer?.getData('text/plain') ?? '';
+    setDragOver(false);
+    if (!isDroppedExpressionToken(raw)) return;
+    event.preventDefault();
+    insertPill(raw);
   }
 
   function computeSuggestions(nextText: string, caret: number, allowOutside: boolean): ExpressionSuggestionResult {
@@ -139,11 +220,13 @@ export function ExpressionField({
   function handleChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     const next = event.target.value;
     const caret = event.target.selectionStart ?? next.length;
+    selectionRef.current = { start: caret, end: event.target.selectionEnd ?? caret };
     onChange(field.key, next);
     syncFor(next, caret);
   }
 
   function handleSelect() {
+    rememberSelection();
     if (!popupOpen) return;
     const control = controlRef.current;
     if (!control) return;
@@ -229,6 +312,7 @@ export function ExpressionField({
     onChange: handleChange,
     onKeyDown: handleKeyDown,
     onSelect: handleSelect,
+    onFocus: rememberSelection,
     onBlur: handleBlur,
     spellCheck: false,
     autoCapitalize: 'off' as const,
@@ -242,7 +326,48 @@ export function ExpressionField({
 
   return (
     <>
-      <div className="expr-wrap">
+      <div className="expr-pills" role="group" aria-label="Insert data">
+        <span className="expr-pills-label" aria-hidden="true">
+          Insert
+        </span>
+        <div className="expr-pills-scroll">
+          {pills.tokens.map((token) => (
+            <button
+              key={token.id}
+              type="button"
+              draggable
+              className={`expr-pill expr-pill--${token.kind}`}
+              title={token.title}
+              aria-label={`Insert ${token.label}`}
+              onMouseDown={rememberSelection}
+              onDragStart={(event) => {
+                event.dataTransfer?.setData('text/plain', token.expression);
+                if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy';
+                rememberSelection();
+                closeSuggestions();
+              }}
+              onDragEnd={() => setDragOver(false)}
+              onClick={() => insertPill(token.expression)}
+            >
+              <span className="expr-pill-label">{token.label}</span>
+            </button>
+          ))}
+          {hiddenPillCount > 0 && (
+            <span
+              className="expr-pill-more"
+              title="More variables and steps are available in the suggestion list (Ctrl+Space)."
+            >
+              +{hiddenPillCount} more
+            </span>
+          )}
+        </div>
+      </div>
+      <div
+        className={`expr-wrap${dragOver ? ' is-drop-target' : ''}`}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
         {multiline ? (
           <textarea
             {...controlProps}

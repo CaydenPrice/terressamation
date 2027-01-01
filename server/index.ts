@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { Store } from './store';
 import { seedStore } from './seed';
 import { createApp } from './app';
+import { getLogConfig, logInfo, logWarn } from './log';
 import { resolveAccessKey } from './access';
 import { startScheduler } from './scheduler';
 
@@ -27,17 +28,34 @@ const port = Number(isProd ? process.env.PORT || 3000 : process.env.API_PORT || 
 
 const server = app.listen(port, '0.0.0.0', () => {
   const mode = isProd ? 'app + API' : 'API';
-  console.log(`[terressamation] ${mode} listening on http://127.0.0.1:${port}`);
-  console.log(`[terressamation] data directory: ${dataDir}`);
+  const log = getLogConfig();
+  logInfo(`${mode} listening on http://127.0.0.1:${port}`, {
+    mode: isProd ? 'app+api' : 'api',
+    port,
+    host: '127.0.0.1',
+    dataDir,
+    logFormat: log.format,
+    logLevel: log.level,
+  });
+  logInfo(`data directory: ${dataDir}`, { dataDir });
   if (access.generated && access.keyFile) {
-    console.log(`[terressamation] Studio access key generated and saved to ${access.keyFile}`);
-    console.log('[terressamation] Open the UI and enter that key. Set TERRESSAMATION_ACCESS_KEY to choose your own.');
+    logWarn(`Studio access key generated and saved to ${access.keyFile}`, {
+      accessState: 'generated',
+      keyFile: access.keyFile,
+    });
+    logInfo('Open the UI and enter that key. Set TERRESSAMATION_ACCESS_KEY to choose your own.', {
+      accessState: 'generated',
+    });
   } else if (access.accessKey) {
-    console.log('[terressamation] Studio access key is required for the UI and internal API.');
+    logInfo('Studio access key is required for the UI and internal API.', { accessState: 'required' });
   } else if (isProd) {
-    console.log('[terressamation] WARNING: TERRESSAMATION_ALLOW_OPEN=true, so the studio API is open to anyone who can reach it.');
+    logWarn('WARNING: TERRESSAMATION_ALLOW_OPEN=true, so the studio API is open to anyone who can reach it.', {
+      accessState: 'open',
+    });
   } else {
-    console.log('[terressamation] Studio access key: not set (development mode is open on this machine).');
+    logInfo('Studio access key: not set (development mode is open on this machine).', {
+      accessState: 'dev-open',
+    });
   }
 });
 
@@ -45,7 +63,7 @@ let closing = false;
 function shutdown(signal: string): void {
   if (closing) return;
   closing = true;
-  console.log(`[terressamation] ${signal} received, shutting down`);
+  logInfo(`${signal} received, shutting down`, { signal });
   scheduler.stop();
   server.close(() => {
     process.exit(0);

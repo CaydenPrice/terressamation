@@ -541,7 +541,7 @@ describe('n8n import', () => {
     expect(imported.source).toBe('n8n');
     expect(imported.workflow.name).toBe('Lead intake (n8n)');
     expect(imported.workflow.active).toBe(false);
-    expect(imported.workflow.nodes).toHaveLength(5);
+    expect(imported.workflow.nodes).toHaveLength(6);
     expect(imported.workflow.edges).toHaveLength(4);
 
     const byName = new Map(imported.workflow.nodes!.map((n) => [n.name, n]));
@@ -602,8 +602,12 @@ describe('n8n import', () => {
       imported.workflow.edges!.some((e) => e.source === webhook.id && e.target === http.id),
     ).toBe(true);
 
+    const sticky = byName.get('Sticky Note')!;
+    expect(sticky.type).toBe('core.note');
+    expect(sticky.config.text).toBe('Some note');
+
     expect(imported.warnings.some((w) => w.includes('Old CRM') && w.includes('airtable'))).toBe(true);
-    expect(imported.warnings.some((w) => w.includes('Sticky Note') && w.includes('stickyNote'))).toBe(true);
+    expect(imported.warnings.some((w) => w.includes('Sticky Note'))).toBe(false);
     expect(imported.warnings.some((w) => w.includes('Credentials for "Enrich lead"'))).toBe(true);
     expect(imported.warnings.some((w) => w.includes('missing node "Old CRM"'))).toBe(true);
   });

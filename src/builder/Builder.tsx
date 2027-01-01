@@ -8,7 +8,8 @@ import {
   RefreshCw,
   Workflow as WorkflowIcon,
 } from 'lucide-react';
-import type { Execution, WorkflowTemplate } from '../../shared/types';
+import type { Execution, Item, WorkflowTemplate } from '../../shared/types';
+import { validatePinnedData } from '../../shared/pin-data';
 import { api, errorMessage } from '../lib/api';
 import { BROWSER_EDITION } from '../lib/edition';
 import { exportN8nJson, exportTerressamationJson, type WorkflowFileFormat } from '../lib/n8n';
@@ -347,6 +348,26 @@ export function Builder() {
     setInspectorOpen(true);
   }, []);
 
+  const handlePinNode = useCallback(
+    (nodeId: string, items: Item[] | null) => {
+      const node = workflow?.nodes.find((entry) => entry.id === nodeId);
+      if (!node) return;
+      if (items === null) {
+        updateNode(nodeId, { pinnedData: undefined });
+        toast(`Pinned data removed from ${node.name}.`, 'info');
+        return;
+      }
+      const checked = validatePinnedData(items);
+      if (!checked.ok) {
+        toast(checked.error, 'error');
+        return;
+      }
+      updateNode(nodeId, { pinnedData: checked.value });
+      toast(`Pinned output for ${node.name}. Manual tests use it; live runs ignore it.`, 'success');
+    },
+    [workflow, updateNode, toast],
+  );
+
   const handleInsertTemplate = useCallback(
     (template: WorkflowTemplate) => {
       if (!workflow) return;
@@ -645,6 +666,7 @@ export function Builder() {
               setFocusNodeId(null);
             }}
             onRunAgain={() => void handleRun(null)}
+            onPinNode={handlePinNode}
           />
         </div>
 

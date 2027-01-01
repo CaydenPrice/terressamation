@@ -8,6 +8,11 @@ import './styles/tokens.css';
 import './styles/base.css';
 import App from './App';
 import { BROWSER_EDITION } from './lib/edition';
+import { initTheme } from './lib/theme';
+import './styles/dark.css';
+
+// Apply the saved theme before the first render so there is no light flash on reload.
+initTheme();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

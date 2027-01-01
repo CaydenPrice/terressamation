@@ -12,6 +12,8 @@ import type {
 import { defaultConfigFor, getNodeType, newId } from '../../shared/catalog';
 import { customNodeTypeDef, normalizeCustomNodeInput } from '../../shared/custom-nodes';
 import { getIntegrationDef } from '../../shared/integrations/index';
+import { normalizePinnedData } from '../../shared/pin-data';
+import { normalizeLocaleTag, parseWorkflowLocaleSetting } from '../../shared/locale';
 
 /** Resolve a node definition, including definitions embedded in custom API nodes. */
 function nodeTypeDef(node: WorkflowNode): NodeTypeDef | undefined {
@@ -50,13 +52,14 @@ export interface N8nWorkflowJson {
   nodes: N8nNodeJson[];
   connections: Record<string, { main?: N8nConnection[][] }>;
   settings: { executionOrder: 'v1' };
-  pinData: Record<string, never>;
+  pinData: Record<string, Array<{ json: Record<string, unknown> }>>;
   active: false;
   meta: {
     templateCredsSetupCompleted: boolean;
     /** Round-trip metadata for Terressamation. Standard n8n ignores unknown meta keys. */
     terressamation?: {
       version: 1;
+      settings?: { locale?: string };
       nodes: Record<
         string,
         {
@@ -65,6 +68,7 @@ export interface N8nWorkflowJson {
           notes?: string;
           disabled?: boolean;
           settings?: Record<string, unknown>;
+          pinnedData?: unknown;
         }
       >;
     };
@@ -652,6 +656,9 @@ function scheduleAtTime(config: Dict): { hour: number; minute: number } {
   };
 }
 
+const STICKY_COLOR_TO_N8N: Record<string, number> = { yellow: 1, pink: 2, blue: 3, green: 4 };
+const N8N_STICKY_COLORS: Record<number, string> = { 1: 'yellow', 2: 'pink', 3: 'blue', 4: 'green' };
+
 function aiPromptFor(node: WorkflowNode): { text: string; hint?: string } {
   const c = node.config ?? {};
   switch (node.type) {
@@ -964,6 +971,34 @@ function exportNodeSpec(node: WorkflowNode): ExportSpec {
         hint: 'Terressamation Markdown node exported as the n8n Markdown node. Check the conversion direction and output field in n8n.',
       };
 
+    case 'core.xml':
+      return {
+        type: 'n8n-nodes-base.xml',
+        typeVersion: 1,
+        parameters: {
+          mode: str(c.operation) === 'build' ? 'jsonToXml' : 'xmlToJson',
+          data: toN8nExpr(str(c.value)),
+          rootName: str(c.rootName, 'root'),
+          outputField: str(c.outputField, 'data'),
+          options: {},
+        },
+        hint: 'Terressamation XML node exported as the n8n XML node. Check the parse/build mode and input field in n8n.',
+      };
+
+    case 'core.html':
+      return {
+        type: 'n8n-nodes-base.html',
+        typeVersion: 1.1,
+        parameters: {
+          operation:
+            str(c.operation) === 'links' ? 'extractLinks' : str(c.operation) === 'title' ? 'extractTitle' : 'extractText',
+          data: toN8nExpr(str(c.value)),
+          outputField: str(c.outputField, 'data'),
+          options: {},
+        },
+        hint: 'Terressamation HTML node exported as the n8n HTML node. Check the extraction operation and input field in n8n.',
+      };
+
     case 'core.stopError':
       return {
         type: 'n8n-nodes-base.stopAndError',
@@ -1024,6 +1059,18 @@ function exportNodeSpec(node: WorkflowNode): ExportSpec {
         type: 'n8n-nodes-base.wait',
         typeVersion: 1.1,
         parameters: { amount: Math.max(0, num(c.seconds, 1)), unit: 'seconds' },
+      };
+
+    case 'core.note':
+      return {
+        type: 'n8n-nodes-base.stickyNote',
+        typeVersion: 1,
+        parameters: {
+          content: str(c.text),
+          height: 180,
+          width: 280,
+          color: STICKY_COLOR_TO_N8N[str(c.color, 'yellow')] ?? 1,
+        },
       };
 
     case 'core.splitOut':
@@ -1219,6 +1266,8 @@ export function toN8nWorkflow(workflow: Workflow): N8nWorkflowJson {
   const exportNameById = new Map<string, string>();
   const nodeById = new Map(workflow.nodes.map((node) => [node.id, node]));
   const roundTripNodes: NonNullable<N8nWorkflowJson['meta']['terressamation']>['nodes'] = {};
+  const pinData: N8nWorkflowJson['pinData'] = {};
+  const roundTripLocale = normalizeLocaleTag(workflow.settings?.locale);
 
   const nodes: N8nNodeJson[] = workflow.nodes.map((node, index) => {
     const baseName = (node.name || nodeTypeDef(node)?.label || `Node ${index + 1}`).trim() || `Node ${index + 1}`;
@@ -1234,6 +1283,12 @@ export function toN8nWorkflow(workflow: Workflow): N8nWorkflowJson {
     const spec = exportNodeSpec(node);
     const notes = [node.notes?.trim(), spec.hint?.trim()].filter(Boolean).join(' | ');
     const exportId = n8nUuid();
+    const normalizedPinned = normalizePinnedData(node.pinnedData);
+    const cleanPinned =
+      normalizedPinned !== undefined
+        ? (sanitizeValue(normalizedPinned, 0) as Array<{ json: Record<string, unknown> }>)
+        : undefined;
+    if (cleanPinned !== undefined) pinData[name] = cleanPinned;
     roundTripNodes[exportId] = {
       type: node.type,
       config: roundTripConfig(node.config ?? {}) as Record<string, unknown>,
@@ -1242,6 +1297,7 @@ export function toN8nWorkflow(workflow: Workflow): N8nWorkflowJson {
       ...(node.settings && Object.keys(node.settings).length > 0
         ? { settings: sanitizeValue(node.settings, 0) as Record<string, unknown> }
         : {}),
+      ...(cleanPinned !== undefined ? { pinnedData: cleanPinned } : {}),
       ...(node.customDef ? { customDef: sanitizeCustomDef(node.customDef) } : {}),
     };
     return {
@@ -1264,6 +1320,7 @@ export function toN8nWorkflow(workflow: Workflow): N8nWorkflowJson {
     const targetName = exportNameById.get(edge.target);
     if (!source || !target || !sourceName || !targetName) continue;
 
+    if (source.type === 'core.note' || target.type === 'core.note') continue;
     const sourceDef = nodeTypeDef(source);
     const targetDef = nodeTypeDef(target);
     if (!sourceDef || !targetDef || sourceDef.outputs.length === 0 || targetDef.inputs.length === 0) continue;
@@ -1286,11 +1343,15 @@ export function toN8nWorkflow(workflow: Workflow): N8nWorkflowJson {
     nodes,
     connections,
     settings: { executionOrder: 'v1' },
-    pinData: {},
+    pinData,
     active: false,
     meta: {
       templateCredsSetupCompleted: true,
-      terressamation: { version: 1, nodes: roundTripNodes },
+      terressamation: {
+        version: 1,
+        ...(roundTripLocale ? { settings: { locale: roundTripLocale } } : {}),
+        nodes: roundTripNodes,
+      },
     },
   };
 }
@@ -1309,16 +1370,20 @@ export function exportTerressamationJson(workflow: Workflow): string {
     workflow: {
       name: workflow.name || 'Untitled workflow',
       description: workflow.description ?? '',
-      nodes: workflow.nodes.map((node) => ({
-        id: node.id,
-        type: node.type,
-        name: node.name,
-        position: { x: num(node.position?.x, 0), y: num(node.position?.y, 0) },
-        config: sanitizeConfig(node.config ?? {}),
-        ...(node.notes ? { notes: sanitizeString(node.notes) } : {}),
-        ...(node.disabled ? { disabled: true } : {}),
-        ...(node.customDef ? { customDef: sanitizeCustomDef(node.customDef) } : {}),
-      })),
+      nodes: workflow.nodes.map((node) => {
+        const pinned = normalizePinnedData(node.pinnedData);
+        return {
+          id: node.id,
+          type: node.type,
+          name: node.name,
+          position: { x: num(node.position?.x, 0), y: num(node.position?.y, 0) },
+          config: sanitizeConfig(node.config ?? {}),
+          ...(node.notes ? { notes: sanitizeString(node.notes) } : {}),
+          ...(node.disabled ? { disabled: true } : {}),
+          ...(pinned !== undefined ? { pinnedData: sanitizeValue(pinned, 0) } : {}),
+          ...(node.customDef ? { customDef: sanitizeCustomDef(node.customDef) } : {}),
+        };
+      }),
       edges: workflow.edges.map((edge) => ({
         id: edge.id,
         source: edge.source,
@@ -1354,7 +1419,10 @@ const N8N_TYPE_MAP: Record<string, string> = {
   removeduplicates: 'core.dedupe',
   graphql: 'core.graphql',
   markdown: 'core.markdown',
+  xml: 'core.xml',
+  html: 'core.html',
   stopanderror: 'core.stopError',
+  stickynote: 'core.note',
   slack: 'action.slack',
   discord: 'action.discord',
   chainllm: 'ai.agent',
@@ -1538,6 +1606,28 @@ function configFromN8n(type: string, paramsRaw: unknown): Dict {
       break;
     }
 
+    case 'core.xml': {
+      const mode = str(p.mode ?? p.operation).toLowerCase();
+      c.operation = mode.includes('build') || mode.includes('jsontoxml') ? 'build' : 'parse';
+      const value = stripEq(str(p.value ?? p.data ?? p.xml ?? p.json));
+      if (value) c.value = value;
+      const rootName = str(p.rootName ?? p.root).trim();
+      if (rootName) c.rootName = rootName;
+      const outputField = str(p.outputField).trim();
+      if (outputField) c.outputField = outputField;
+      break;
+    }
+
+    case 'core.html': {
+      const operation = str(p.operation ?? p.mode).toLowerCase();
+      c.operation = operation.includes('link') ? 'links' : operation.includes('title') ? 'title' : 'text';
+      const value = stripEq(str(p.value ?? p.data ?? p.html ?? p.content));
+      if (value) c.value = value;
+      const outputField = str(p.outputField).trim();
+      if (outputField) c.outputField = outputField;
+      break;
+    }
+
     case 'core.stopError': {
       const message = stripEq(str(p.errorMessage ?? p.message)).trim();
       if (message) c.message = message;
@@ -1598,6 +1688,12 @@ function configFromN8n(type: string, paramsRaw: unknown): Dict {
       const amount = Math.max(0, num(p.amount ?? p.time ?? p.seconds, 1));
       const seconds = unit.startsWith('minute') ? amount * 60 : unit.startsWith('hour') ? amount * 3600 : amount;
       c.seconds = Math.min(60, Math.round(seconds * 100) / 100);
+      break;
+    }
+
+    case 'core.note': {
+      c.text = stripEq(str(p.content ?? p.text));
+      c.color = N8N_STICKY_COLORS[Math.round(num(p.color, 1))] ?? 'yellow';
       break;
     }
 
@@ -1830,6 +1926,7 @@ function importTerressamationWorkflow(data: Dict, opts: { name?: string }, wrapp
       ...baseConfig,
       ...(isRecord(entry.config) ? (stripDangerousKeys(entry.config) as Dict) : {}),
     };
+    const pinnedData = normalizePinnedData(entry.pinnedData);
     const imported: WorkflowNode = {
       id,
       type,
@@ -1841,6 +1938,7 @@ function importTerressamationWorkflow(data: Dict, opts: { name?: string }, wrapp
       ...(isRecord(entry.settings)
         ? { settings: stripDangerousKeys(entry.settings) as WorkflowNode['settings'] }
         : {}),
+      ...(pinnedData !== undefined ? { pinnedData } : {}),
       ...(customDef ? { customDef: stripDangerousKeys(customDef) } : {}),
     };
     nodes.push(imported);
@@ -1888,6 +1986,8 @@ function importTerressamationWorkflow(data: Dict, opts: { name?: string }, wrapp
   const settings: WorkflowInput['settings'] = {};
   if (rawSettings.errorMode === 'continue' || rawSettings.errorMode === 'stop') settings.errorMode = rawSettings.errorMode;
   if (typeof rawSettings.timezone === 'string' && rawSettings.timezone) settings.timezone = rawSettings.timezone;
+  const importedLocale = parseWorkflowLocaleSetting(rawSettings.locale);
+  if (importedLocale.ok && importedLocale.value) settings.locale = importedLocale.value;
   if (typeof rawSettings.errorWorkflowId === 'string' && rawSettings.errorWorkflowId) settings.errorWorkflowId = rawSettings.errorWorkflowId;
 
   const name = (opts.name?.trim() || str(root.name).trim() || 'Imported workflow').slice(0, 120);
@@ -1931,7 +2031,10 @@ function importN8nWorkflow(data: Dict, opts: { name?: string }): ImportedWorkflo
   const idByOriginalName = new Map<string, string>();
   const nodes: WorkflowNode[] = [];
   let aiSubConnectionsSkipped = false;
-  const roundTripNodes = rec(rec(rec(data.meta).terressamation).nodes);
+  const roundTripRoot = rec(rec(data.meta).terressamation);
+  const roundTripNodes = rec(roundTripRoot.nodes);
+  const roundTripLocale = parseWorkflowLocaleSetting(rec(roundTripRoot.settings).locale);
+  const n8nPinData = rec(data.pinData);
 
   asArray(data.nodes).forEach((raw, index) => {
     const entry = rec(raw);
@@ -1990,6 +2093,8 @@ function importN8nWorkflow(data: Dict, opts: { name?: string }): ImportedWorkflo
     const roundTripNotes = typeof roundTrip.notes === 'string' && roundTrip.notes.trim() ? roundTrip.notes.trim() : '';
     const entryNotes = typeof entry.notes === 'string' && entry.notes.trim() ? entry.notes.trim() : '';
     const notes = roundTripDef ? roundTripNotes : entryNotes;
+    const rawPinned = roundTrip.pinnedData !== undefined ? roundTrip.pinnedData : n8nPinData[originalName];
+    const pinnedData = normalizePinnedData(rawPinned);
 
     nodes.push({
       id,
@@ -2002,6 +2107,7 @@ function importN8nWorkflow(data: Dict, opts: { name?: string }): ImportedWorkflo
       ...(roundTripDef && isRecord(roundTrip.settings)
         ? { settings: stripDangerousKeys(roundTrip.settings) as WorkflowNode['settings'] }
         : {}),
+      ...(pinnedData !== undefined ? { pinnedData } : {}),
       ...(roundTripCustomDef ? { customDef: stripDangerousKeys(roundTripCustomDef) } : {}),
     });
   });
@@ -2076,6 +2182,8 @@ function importN8nWorkflow(data: Dict, opts: { name?: string }): ImportedWorkflo
   }
 
   const name = (opts.name?.trim() || str(data.name).trim() || 'Imported workflow').slice(0, 120);
+  const importedSettings: WorkflowInput['settings'] = { errorMode: 'stop' };
+  if (roundTripLocale.ok && roundTripLocale.value) importedSettings.locale = roundTripLocale.value;
   return {
     workflow: {
       name,
@@ -2083,7 +2191,7 @@ function importN8nWorkflow(data: Dict, opts: { name?: string }): ImportedWorkflo
       nodes,
       edges,
       tags: [],
-      settings: { errorMode: 'stop' },
+      settings: importedSettings,
       active: false,
     },
     source: 'n8n',

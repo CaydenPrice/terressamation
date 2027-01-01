@@ -5,7 +5,7 @@ Terressamation is a single Node.js process with a React single-page app. There i
 ```text
 Browser
   ├─ React 19 SPA (Vite build)
-  │    ├─ Studio, Templates, Runs, Connections, Variables, Developers, Guide
+  │    ├─ Studio, Templates, Runs, Webhook log, Connections, Variables, Developers, Guide
   │    ├─ Builder (React Flow canvas, inspector, run panel)
   │    └─ Public form and chat pages
   └─ fetch /api/*, /api/webhooks/*, /api/forms/*, /api/chat/*
@@ -35,13 +35,16 @@ Express 5 server (server/index.ts, server/app.ts)
 | `shared/schedule.ts` | Schedule config, cron parser (5 or 6 fields, lists/ranges/steps/names), timezone-aware next-run math with DST handling |
 | `shared/lint.ts` | Workflow linter and preflight rules shared by the builder Checks panel |
 | `shared/markdown.ts` | Safe Markdown to HTML and HTML to Markdown conversion used by the Markdown node |
+| `shared/webhook-log.ts` | Webhook log entry types, redaction for headers/query/body, normalization, caps, and filters shared by server and browser |
+| `shared/audit-log.ts` | Audit log entry types, event/outcome/actor lists, text masking, normalization, 1,000-entry cap, and filters shared by server and browser |
 | `server/engine.ts` | Item-array DAG runner and node handlers, including Stop and Error, GraphQL Request, and Markdown |
 | `server/expression.ts` | `{{ ... }}` expression context and safe expression interpreter (no dynamic code execution) |
 | `shared/outbound-url.ts` | Outbound URL checks shared by server and browser: http/https only, metadata always blocked, private network opt-in, URL redaction |
 | `server/outbound.ts` | Server outbound fetch with DNS checks, redirect re-validation, timeout covering body read, and response size cap |
 | `server/ai.ts` | Demo AI, Ollama, OpenAI-compatible, and AI Horde clients |
-| `server/store.ts` | Persistence, workflow versions, execution history and retention pruning, variables, API key hashes with scopes/expiry, encrypted credentials |
-| `server/app.ts` | Routes, validation, webhooks, forms, chat, versioned API, error handler |
+| `server/store.ts` | Persistence, workflow versions, execution history and retention pruning, variables, API key hashes with scopes/expiry, encrypted credentials, public link counters, and the webhook request log |
+| `server/app.ts` | Routes, validation, webhooks (attempt logging + replay), forms, chat, versioned API, request IDs and request logging, error handler |
+| `server/log.ts` | Dependency-free structured logger: pretty (default) or JSON lines, level filtering, field and text redaction, caps, and completed-request helper |
 | `server/scheduler.ts` | In-process polling scheduler for Live schedule triggers |
 | `server/index.ts` | Startup, seeding, production static mode, graceful shutdown |
 | `src/lib/n8n.ts` | Terressamation/n8n JSON conversion, export scrubbing, and import limits |
@@ -50,7 +53,7 @@ Express 5 server (server/index.ts, server/app.ts)
 | `src/lib/runLinks.ts` | Run deep-link URLs and public trigger path helpers |
 | `src/builder/inspector/expressionAssist.ts`, `ExpressionField.tsx` | Suggestion engine and preview wrapper for Inspector text fields; suggestions use built-in roots, workflow variables, and step names, and previews use the safe expression interpreter with sample data |
 | `src/builder/*` | Canvas, multi-select and clipboard, templates drawer, Checks panel, version diff modal, nodes, library, inspector (including expression suggestions and live preview), top bar, run panel, editor state and undo/redo |
-| `src/pages/*` | Studio, Templates, Runs, Connections, Variables, Developers, Guide, public Form/Chat |
+| `src/pages/*` | Studio, Templates, Runs, Webhook log, Audit log, Connections, Variables, Developers, Guide, public Form/Chat |
 | `public/openapi.yaml` | OpenAPI 3.1 document for the `/api/v1` REST API, copied to the built site at `/openapi.yaml` |
 | `tests/*` | Vitest suites for engine, AI, expressions, API, store, scheduler, n8n conversion, template quality, contracts, lint, version diff, clipboard, data views, CLI |
 | `scripts/self-check.mjs` | Typecheck → tests → production build → production smoke test |
@@ -61,7 +64,8 @@ Express 5 server (server/index.ts, server/app.ts)
 
 A workflow is a named graph:
 
-- **Nodes** have `id`, `type`, `name`, `position`, `config`, optional `notes`, `disabled`, and reliability `settings` (`retryOnFail`, `maxTries`, `retryWaitMs`, `onError`).
+- **Nodes** have `id`, `type`, `name`, `position`, `config`, optional `notes`, `disabled`, reliability `settings` (`retryOnFail`, `maxTries`, `retryWaitMs`, `onError`), and optional `pinnedData` (mock output items for manual tests).
+- **Pinned data** (`shared/pin-data.ts`) is validated and cloned on load/save (up to 100 items, 256 KB, JSON-only). In `manual` and `test` runs the engine returns pinned items on the node's first output without running the handler and marks the step `pinned`; live modes ignore it. Stores drop invalid or oversized pinned data. Terressamation exports scrub secret-named fields in pinned data; n8n exports map it to top-level `pinData` and the round-trip metadata, and n8n imports read both.
 - **Edges** connect a `source` node and `sourceHandle` to a `target` node and `targetHandle`.
 - **Settings** hold `errorMode`, optional `errorWorkflowId`, and optional `timezone` (IANA name applied to daily and cron schedules; blank or invalid falls back to local time, and an explicit empty string clears a saved timezone).
 - **Active** is the Live/draft flag. Only Live workflows are reachable from webhooks, forms, chat, and schedules.
@@ -116,6 +120,8 @@ The Code node compiles user JavaScript with an async function constructor and pa
 | --- | --- |
 | `workflows.json` | Workflow definitions |
 | `executions.json` | Full executions, pruned by the retention policy (default: latest 500, no age limit) |
+| `webhook-log.json` | Latest 200 webhook attempts (newest first) with redacted headers, query, and body; written with mode `600` |
+| `audit-log.json` | Latest 1,000 security audit events (newest first) with actor, target labels, short summaries, and request IDs; never secret values; written with mode `600` |
 | `retention.json` | Run retention policy: `maxRuns` (10–5,000, default 500) and `maxAgeDays` (`null` or 1–3,650) |
 | `credentials.json` | Credential metadata plus AES-256-GCM ciphertext, IV, and auth tag |
 | `secret.key` | Generated 32-byte key file (mode 600) when `TERRESSAMATION_ENCRYPTION_KEY` is not set |
@@ -127,6 +133,10 @@ The Code node compiles user JavaScript with an async function constructor and pa
 
 Data files are written with mode `600` and the data directory is created with mode `700`. All records live in memory for fast reads and are persisted on change. The store is process-local: run one Terressamation instance per data directory. Replacing the store with SQLite or Postgres would not change the engine contract.
 
+The browser edition stores the same webhook log (capped at 200 sanitized entries) in browser localStorage. Both editions log every webhook attempt that reaches the route with its HTTP status and outcome, redact sensitive header, query, and body values before storage, and expose studio routes `GET /api/webhook-log`, `DELETE /api/webhook-log`, and `POST /api/webhook-log/:id/replay`. Replay runs the matching Live workflow with the saved redacted request data and requires studio access; it bypasses public auth, expiry, and submission caps. CORS preflight, rate-limited requests rejected before the route, and malformed JSON rejected by the body parser are not logged.
+
+The browser edition stores the audit log in browser localStorage (newest 1,000 entries, `auditLog`). Both editions expose studio route `GET /api/audit-log?event=&outcome=&limit=` (newest first, limit 1–1,000, default 100) and record audit events only from server/browser route handlers. Audit entries carry actor (`studio`, `api_key`, `public`, or `local`), event, outcome, optional target type/id/name, a short fixed summary, time, and request ID. They never include raw keys, tokens, passwords, connection data, variable values, headers, bodies, or workflow contents. The audit log is append-only in the API (no delete or clear route); the 1,000-entry cap drops the oldest rows. It is a local trail stored in mutable JSON/localStorage, not tamper-proof storage, and with one shared studio account it identifies the session type rather than an individual user.
+
 ### Credentials
 
 Credential values are serialized to JSON and encrypted with AES-256-GCM using a random 96-bit IV per record. The 256-bit key is derived from `TERRESSAMATION_ENCRYPTION_KEY` with SHA-256, or read from `secret.key` (generated with mode 600 when missing). Only ciphertext, IV, tag, and non-secret metadata are written. `GET /api/credentials` returns metadata and a masked hint; decryption happens on the server only when an execution needs the credential.
@@ -137,6 +147,7 @@ Credential values are serialized to JSON and encrypted with AES-256-GCM using a 
 
 ## HTTP and UI layers
 
+- **Logging** (`server/log.ts`): opt-in JSON lines with `TERRESSAMATION_LOG_FORMAT=json`; pretty console output stays the default. `TERRESSAMATION_LOG_LEVEL` filters by level (default `info`). Every request gets an `x-request-id` response header (safe incoming IDs are reused, otherwise a UUID). Completed API/page requests log method, path (never query strings), status, duration, and request ID in JSON mode or with `TERRESSAMATION_LOG_REQUESTS=1`; static asset GET/HEAD requests are skipped. Sensitive field names are redacted recursively and secret-looking text patterns are masked; headers, bodies, queries, and keys are never passed to the logger. Unexpected failures and webhook run failures log separate error lines with safe error name/message (no stack) and the request ID. The logger never throws into request handling.
 - **Express app** (`server/app.ts`) applies JSON body limits (2 MB for studio and API v1 requests, 512 KB for public trigger bodies), validates input with small helpers, wraps async handlers, converts `InputError` to `400`, and maps unexpected errors to `500`. Public webhook, form, and chat routes return generic failure messages plus an `executionId`; full error details stay in the studio run record. The app supports `TERRESSAMATION_TRUST_PROXY` for deployments behind a reverse proxy, without trusting `X-Forwarded-*` headers by default. Security headers include a CSP with `frame-ancestors 'none'` on pages, `X-Frame-Options: DENY`, COOP, CORP, HSTS, `nosniff`, referrer policy, and permissions policy. It serves the built SPA when `--prod` or `NODE_ENV=production` is used.
 - **Development server** (`scripts/dev.mjs`, `vite.config.ts`) binds the UI to `127.0.0.1` by default. Set `TERRESSAMATION_DEV_HOST` to expose it deliberately. Vite denies `.data`, `.env*`, `secret.key`, and `access-key.txt` through `server.fs.deny`. The development API stays open unless `TERRESSAMATION_ACCESS_KEY` is set.
 - **API client** (`src/lib/api.ts`) is a typed fetch wrapper used by the UI and store. It sends the studio access key from session storage when present, unwraps single-resource responses, and throws `ApiError` with server messages.
@@ -167,6 +178,7 @@ The scheduler polls every 15 seconds (configurable in tests). For each Live sche
 | Export files | Secret-named fields, credential ids, webhook URLs, sensitive URL query/userinfo values, and detectable secrets in custom-node header/query/body templates removed. Free-text fields (code, notes, prompts, arbitrary body text) are exported as written, so review exports before sharing |
 | Public REST API | Hashed API keys via Bearer or `X-API-Key`; `/api/v1` only; scopes (`read`, `run`, `write`) and optional expiry enforced in server and browser backends; expired keys get 401, missing scopes get 403; keys are admin-level within their scopes and workflow responses include literal tokens typed into node fields |
 | Webhooks | Live-only, method check, optional header-token check, CORS enabled |
+| Pinned test data | Manual/test runs only; live trigger modes ignore pins. Stored in the workflow and version history; JSON-only, 100 items / 256 KB per node; sanitized in exports |
 | Forms and chat | Live-only, required-field validation, public by design |
 | Public trigger failures | Webhook, form, and chat routes return generic errors plus `executionId`; full errors stay in studio run history |
 | Studio UI and internal API | One shared access key in production: `TERRESSAMATION_ACCESS_KEY` or generated `access-key.txt` (mode `600`); hashed comparison; wrong keys rate limited per client IP, while a correct key still unlocks. Development is open unless a key is set |

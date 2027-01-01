@@ -1,4 +1,4 @@
-import type { CredentialMeta, Execution, StepRun, Workflow, WorkflowNode } from '../../shared/types';
+import type { CredentialMeta, Execution, Item, StepRun, Workflow, WorkflowNode } from '../../shared/types';
 
 /** Props passed by the builder canvas to the node inspector. */
 export interface InspectorProps {
@@ -27,4 +27,6 @@ export interface RunPanelProps {
   onSelectNode: (nodeId: string) => void;
   onClose: () => void;
   onRunAgain: () => void;
+  /** Pin or unpin a node's mock output. Pass null to unpin. */
+  onPinNode?: (nodeId: string, items: Item[] | null) => void;
 }

@@ -689,6 +689,10 @@ class Evaluator {
         return this.ctx.$workflow;
       case '$execution':
         return this.ctx.$execution;
+      case '$if':
+      case '$max':
+      case '$min':
+        throw new Error(`${name}() must be called as a function.`);
       case 'JSON':
         throw new Error('JSON can only be used as JSON.stringify(value).');
       case 'String':
@@ -829,6 +833,17 @@ class Evaluator {
   private evalCall(node: Extract<ExprNode, { type: 'Call' }>): unknown {
     const { callee, args } = node;
     if (callee.type === 'Identifier') {
+      if (callee.name === '$if') {
+        if (args.length !== 3) {
+          throw new Error('$if() expects 3 arguments: condition, value if true, value if false.');
+        }
+        // Only the chosen branch runs, so an unused branch cannot throw.
+        return this.truthy(this.evaluate(args[0])) ? this.evaluate(args[1]) : this.evaluate(args[2]);
+      }
+      if (callee.name === '$max' || callee.name === '$min') {
+        const values = args.map((arg) => this.evaluate(arg));
+        return this.callDateExtremum(callee.name, values);
+      }
       if (!SAFE_GLOBAL_FUNCTIONS.has(callee.name)) {
         throw new Error(`Unknown function "${truncateName(callee.name)}".`);
       }
@@ -870,6 +885,50 @@ class Evaluator {
       return trimmed === '' ? 0 : Number(trimmed);
     }
     throw new Error('Number() accepts only numbers, strings, booleans, null, or undefined in expressions.');
+  }
+
+  private callDateExtremum(name: '$max' | '$min', args: unknown[]): string {
+    if (args.length === 0) throw new Error(`${name}() expects at least 1 date argument.`);
+    let best: number | undefined;
+    const visit = (value: unknown, depth: number): void => {
+      this.tick();
+      if (Array.isArray(value)) {
+        if (depth >= 4) throw new Error(`${name}() date arrays are nested too deeply.`);
+        if (value.length > MAX_ARRAY_RESULT) throw new Error(`${name}() received too many dates.`);
+        for (const entry of value) visit(entry, depth + 1);
+        return;
+      }
+      const ms = this.dateArgToMs(name, value);
+      if (best === undefined || (name === '$max' ? ms > best : ms < best)) best = ms;
+    };
+    for (const arg of args) visit(arg, 0);
+    if (best === undefined) throw new Error(`${name}() expects at least 1 date argument.`);
+    return new Date(best).toISOString();
+  }
+
+  private dateArgToMs(name: '$max' | '$min', value: unknown): number {
+    if (value instanceof Date) {
+      const ms = value.getTime();
+      if (Number.isFinite(ms)) return ms;
+      throw new Error(`${name}() could not read an invalid Date value.`);
+    }
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      const ms = new Date(value).getTime();
+      if (Number.isFinite(ms)) return ms;
+      throw new Error(`${name}() received a number that is not a valid date.`);
+    }
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (trimmed && trimmed.length <= 120) {
+        const ms = Date.parse(trimmed);
+        if (Number.isFinite(ms)) return ms;
+      }
+      throw new Error(
+        `${name}() could not read the date "${truncateName(value.trim())}". Use ISO dates such as 2027-01-02T15:04:05Z.`,
+      );
+    }
+    const kind = value === null ? 'null' : Array.isArray(value) ? 'an array' : typeof value;
+    throw new Error(`${name}() expects dates as ISO text, epoch milliseconds, or Date values; got ${kind}.`);
   }
 
   private callHelper(target: unknown, name: string, args: unknown[]): unknown {

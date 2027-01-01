@@ -9,11 +9,15 @@ import {
   Globe,
   Heart,
   History,
+  Inbox,
   LayoutGrid,
   Library,
+  Moon,
   Plus,
   Plug,
   Server,
+  ShieldCheck,
+  Sun,
   Variable,
   X,
 } from 'lucide-react';
@@ -21,11 +25,22 @@ import { Logo } from './Logo';
 import { useAppStore } from '../store/appStore';
 import { workflowTriggerLabel } from '../lib/workflow';
 import { BROWSER_EDITION } from '../lib/edition';
+import {
+  THEME_STORAGE_KEY,
+  applyTheme,
+  loadTheme,
+  parseTheme,
+  saveTheme,
+  toggleTheme,
+  type Theme,
+} from '../lib/theme';
 
 type ShellSection =
   | 'studio'
   | 'templates'
   | 'executions'
+  | 'webhook-log'
+  | 'audit-log'
   | 'connections'
   | 'variables'
   | 'developers'
@@ -45,6 +60,8 @@ const NAV_ITEMS: { id: ShellSection; label: string; to: string; icon: typeof Lay
   { id: 'studio', label: 'Studio', to: '/', icon: LayoutGrid },
   { id: 'templates', label: 'Templates', to: '/templates', icon: Library },
   { id: 'executions', label: 'Runs', to: '/executions', icon: History },
+  { id: 'webhook-log', label: 'Webhook log', to: '/webhook-log', icon: Inbox },
+  { id: 'audit-log', label: 'Audit log', to: '/audit-log', icon: ShieldCheck },
   { id: 'connections', label: 'Connections', to: '/connections', icon: Plug },
   { id: 'variables', label: 'Variables', to: '/variables', icon: Variable },
   { id: 'developers', label: 'Developers', to: '/developers', icon: Braces },
@@ -64,10 +81,26 @@ export function Sidebar({ active, mobileOpen, onClose }: SidebarProps) {
   const createWorkflow = useAppStore((state) => state.createWorkflow);
   const toast = useAppStore((state) => state.toast);
   const [creating, setCreating] = useState(false);
+  const [theme, setThemeState] = useState<Theme>(() => loadTheme());
 
   useEffect(() => {
     void loadWorkflows();
   }, [loadWorkflows]);
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== THEME_STORAGE_KEY) return;
+      setThemeState(applyTheme(parseTheme(event.newValue)));
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  const handleThemeToggle = () => {
+    const next = toggleTheme(theme);
+    setThemeState(applyTheme(next));
+    saveTheme(next);
+  };
 
   const handleNewWorkflow = async () => {
     if (creating) return;
@@ -212,11 +245,23 @@ export function Sidebar({ active, mobileOpen, onClose }: SidebarProps) {
           </Link>
         </nav>
 
+        <button
+          type="button"
+          className="sidebar-theme"
+          onClick={handleThemeToggle}
+          aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          aria-pressed={theme === 'dark'}
+          title={theme === 'dark' ? 'Switch to the warm paper light theme' : 'Switch to the dark theme'}
+        >
+          {theme === 'dark' ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+          <span>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
+        </button>
+
         <div className="sidebar-promo">
           <div className="promo-top">
             <Logo size={26} markOnly />
             <span className="promo-title">Always free</span>
-            <span className="promo-badge">v1.9</span>
+            <span className="promo-badge">v1.10</span>
           </div>
           <p className="promo-copy">No account. No seat limits. No paywall. Every run is yours.</p>
           <div className="promo-foot">

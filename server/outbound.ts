@@ -33,6 +33,10 @@ export interface OutboundFetchOptions {
   maxBytes?: number;
   maxRedirects?: number;
   allowPrivateNetwork?: boolean;
+  /** Override the outbound allow list; empty means no allow list. */
+  allowHosts?: string | string[];
+  /** Override the outbound deny list; empty means no deny list. */
+  denyHosts?: string | string[];
   /** Extra URL validation, for example an integration host allowlist. */
   validateUrl?: (url: URL) => void;
   /**
@@ -182,10 +186,15 @@ async function prepareTarget(
   validateUrl: ((url: URL) => void) | undefined,
   requireDns: boolean,
   dnsTimeoutMs: number,
+  hostPolicy: Pick<OutboundUrlOptions, 'allowHosts' | 'denyHosts'> = {},
 ): Promise<URL> {
   let url: URL;
   try {
-    url = assertOutboundUrl(raw, { allowPrivateNetwork: allowPrivate });
+    url = assertOutboundUrl(raw, {
+      allowPrivateNetwork: allowPrivate,
+      allowHosts: hostPolicy.allowHosts,
+      denyHosts: hostPolicy.denyHosts,
+    });
   } catch (err) {
     throw new OutboundError('blocked', errorText(err));
   }
@@ -307,7 +316,15 @@ export async function fetchOutboundText(
   (timer as { unref?: () => void }).unref?.();
 
   try {
-    let currentUrl = await prepareTarget(rawUrl, allowPrivate, options.validateUrl, requireDns, dnsTimeoutMs);
+    const hostPolicy = { allowHosts: options.allowHosts, denyHosts: options.denyHosts };
+    let currentUrl = await prepareTarget(
+      rawUrl,
+      allowPrivate,
+      options.validateUrl,
+      requireDns,
+      dnsTimeoutMs,
+      hostPolicy,
+    );
     let method = String(init.method ?? 'GET').toUpperCase();
     let methodExplicit = init.method !== undefined;
     let headers = cloneHeaders(init.headers);
@@ -317,7 +334,14 @@ export async function fetchOutboundText(
     while (true) {
       let target = currentUrl;
       if (redirects > 0) {
-        target = await prepareTarget(currentUrl.toString(), allowPrivate, options.validateUrl, requireDns, dnsTimeoutMs);
+        target = await prepareTarget(
+          currentUrl.toString(),
+          allowPrivate,
+          options.validateUrl,
+          requireDns,
+          dnsTimeoutMs,
+          hostPolicy,
+        );
       }
 
       let response: Response;

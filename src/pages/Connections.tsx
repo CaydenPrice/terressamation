@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
@@ -17,7 +17,7 @@ import {
   Terminal,
   Trash2,
 } from 'lucide-react';
-import type { CredentialMeta, CredentialType } from '../../shared/types';
+import type { ApiKeyMeta, ApiKeyScope, CredentialMeta, CredentialType } from '../../shared/types';
 import { AppShell } from '../components/AppShell';
 import { Modal } from '../components/Modal';
 import { PrivacyNotice } from '../components/PrivacyNotice';
@@ -26,6 +26,292 @@ import { api, errorMessage } from '../lib/api';
 import { BROWSER_EDITION } from '../lib/edition';
 import { formatRelativeTime } from '../lib/workflow';
 import { useAppStore, type CredentialInput } from '../store/appStore';
+import '../styles/connections-keys.css';
+
+const KEY_SCOPE_ORDER: readonly ApiKeyScope[] = ['read', 'run', 'write'];
+const KEY_SCOPE_LABELS: Record<ApiKeyScope, string> = { read: 'Read', run: 'Run', write: 'Write' };
+
+/** Treat legacy keys with no stored scopes as full-access keys, like Developers does. */
+export function normalizeKeyScopes(scopes: unknown): ApiKeyScope[] {
+  const raw = Array.isArray(scopes) ? scopes : [];
+  const picked = KEY_SCOPE_ORDER.filter((scope) => raw.includes(scope));
+  return picked.length > 0 ? picked : [...KEY_SCOPE_ORDER];
+}
+
+export function keyScopeLabels(scopes: unknown): string[] {
+  return normalizeKeyScopes(scopes).map((scope) => KEY_SCOPE_LABELS[scope]);
+}
+
+export function apiKeyIsExpired(item: Pick<ApiKeyMeta, 'expiresAt'>, nowMs = Date.now()): boolean {
+  if (!item.expiresAt) return false;
+  const ms = Date.parse(item.expiresAt);
+  return Number.isFinite(ms) && ms <= nowMs;
+}
+
+export function formatApiKeyDate(iso: string | null | undefined): string {
+  if (!iso) return 'Unknown';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+export function formatApiKeySummary(keys: Pick<ApiKeyMeta, 'expiresAt'>[], nowMs = Date.now()): string {
+  const expired = keys.filter((key) => apiKeyIsExpired(key, nowMs)).length;
+  const active = keys.length - expired;
+  const activeLabel = `${active} active ${active === 1 ? 'key' : 'keys'}`;
+  return expired > 0 ? `${activeLabel} · ${expired} expired` : activeLabel;
+}
+
+export function sortApiKeys(keys: ApiKeyMeta[]): ApiKeyMeta[] {
+  return [...keys].sort((a, b) => {
+    const aMs = Date.parse(a.createdAt);
+    const bMs = Date.parse(b.createdAt);
+    const aValid = Number.isFinite(aMs);
+    const bValid = Number.isFinite(bMs);
+    if (aValid && bValid && aMs !== bMs) return bMs - aMs;
+    if (aValid !== bValid) return aValid ? -1 : 1;
+    return (a.name || '').localeCompare(b.name || '');
+  });
+}
+
+function normalizeApiKeyList(raw: unknown): ApiKeyMeta[] {
+  if (!Array.isArray(raw)) return [];
+  const keys = raw.filter((item): item is ApiKeyMeta => {
+    if (!item || typeof item !== 'object') return false;
+    const record = item as Partial<ApiKeyMeta>;
+    return typeof record.id === 'string' && typeof record.name === 'string';
+  });
+  return sortApiKeys(keys);
+}
+
+function ApiKeySkeletons() {
+  return (
+    <div className="ck-skeletons" aria-hidden="true">
+      {[0, 1].map((i) => (
+        <div className="ck-skeleton-row" key={i}>
+          <span className="skeleton" style={{ width: 30, height: 30, borderRadius: 9, flex: 'none' }} />
+          <div className="ck-skeleton-lines">
+            <span className="skeleton" style={{ width: '42%', height: 12 }} />
+            <span className="skeleton" style={{ width: '64%', height: 9 }} />
+          </div>
+          <span className="skeleton" style={{ width: 58, height: 20, borderRadius: 999 }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ApiKeyList() {
+  const [keys, setKeys] = useState<ApiKeyMeta[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+
+  const loadKeys = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const next = normalizeApiKeyList(await api.listApiKeys());
+      if (!mountedRef.current) return;
+      setKeys(next);
+      setLoaded(true);
+    } catch (err) {
+      if (!mountedRef.current) return;
+      setError(errorMessage(err));
+    } finally {
+      if (mountedRef.current) setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    mountedRef.current = true;
+    void loadKeys();
+    return () => {
+      mountedRef.current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const firstLoad = loading && !loaded;
+  const expiredCount = keys.filter((key) => apiKeyIsExpired(key)).length;
+
+  return (
+    <section className="ck-section" aria-labelledby="ck-heading" aria-busy={loading}>
+      <div className="section-row ck-head">
+        <div className="ck-head-copy">
+          <div className="section-heading">
+            <h2 className="section-title" id="ck-heading">
+              Your API keys
+            </h2>
+            <span className="count-badge" aria-label={`${keys.length} API ${keys.length === 1 ? 'key' : 'keys'}`}>
+              {keys.length}
+            </span>
+          </div>
+          <p className="ck-lede">
+            {BROWSER_EDITION
+              ? 'Local REST API keys saved in this browser on this device. Other browsers and devices cannot see them.'
+              : 'REST API keys for this server. Only someone with studio access to this server can list or manage them.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => void loadKeys()}
+          disabled={loading}
+          aria-label="Refresh API keys"
+          title="Refresh API keys"
+        >
+          <RefreshCw size={16} className={loading ? 'spin' : ''} aria-hidden="true" />
+        </button>
+      </div>
+
+      {error && (!loaded || keys.length === 0) ? (
+        <div className="ck-error" role="alert">
+          <AlertCircle size={18} aria-hidden="true" />
+          <div className="ck-error-copy">
+            <strong>Could not load API keys.</strong>
+            <p>{error}</p>
+          </div>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => void loadKeys()} disabled={loading}>
+            <RefreshCw size={14} aria-hidden="true" />
+            Try again
+          </button>
+        </div>
+      ) : firstLoad ? (
+        <>
+          <span className="sr-only" role="status">
+            Loading API keys…
+          </span>
+          <ApiKeySkeletons />
+        </>
+      ) : (
+        <>
+          {error && (
+            <div className="ck-inline-error" role="alert">
+              <AlertCircle size={15} aria-hidden="true" />
+              <span>Could not refresh API keys. {error}</span>
+              <button type="button" className="ck-link-btn" onClick={() => void loadKeys()} disabled={loading}>
+                Try again
+              </button>
+            </div>
+          )}
+
+          {keys.length === 0 ? (
+            <div className="ck-empty">
+              <span className="ck-empty-icon" aria-hidden="true">
+                <KeyRound size={20} />
+              </span>
+              <div>
+                <h3>No API keys yet</h3>
+                <p>
+                  {BROWSER_EDITION
+                    ? 'REST API keys stay in this browser on this device. Other browsers and devices cannot see or use them. Create a key in Developers to call the local API.'
+                    : 'Keys created for this server show here with their scopes and expiry. Create a key in Developers to call the REST API.'}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <>
+              {expiredCount > 0 && (
+                <p className="ck-expired-note">
+                  {expiredCount === 1 ? '1 expired key is listed below.' : `${expiredCount} expired keys are listed below.`}{' '}
+                  Expired keys no longer work; revoke them in Developers when you no longer need them.
+                </p>
+              )}
+              <ul className="ck-list" aria-label="API keys on this page">
+                {keys.map((item) => {
+                  const expired = apiKeyIsExpired(item);
+                  const scopes = normalizeKeyScopes(item.scopes);
+                  const labels = scopes.map((scope) => KEY_SCOPE_LABELS[scope]);
+                  const name = item.name || 'Unnamed key';
+                  return (
+                    <li className={`ck-item${expired ? ' is-expired' : ''}`} key={item.id}>
+                      <div className="ck-item-main">
+                        <div className="ck-item-title-row">
+                          <span className="ck-item-icon" aria-hidden="true">
+                            <KeyRound size={16} />
+                          </span>
+                          <h3 className="ck-item-name" title={name}>
+                            {name}
+                          </h3>
+                          {item.prefix ? (
+                            <code
+                              className="ck-prefix"
+                              title="Key prefix. The full key is shown only when you create it."
+                            >
+                              {item.prefix}…
+                            </code>
+                          ) : null}
+                          <span className={`ck-status ${expired ? 'is-expired' : 'is-active'}`}>
+                            {expired ? 'Expired' : 'Active'}
+                          </span>
+                        </div>
+                        <div className="ck-scopes" role="group" aria-label={`Scopes: ${labels.join(', ')}`}>
+                          {scopes.map((scope) => (
+                            <span className="ck-scope" key={scope}>
+                              {KEY_SCOPE_LABELS[scope]}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <dl className="ck-meta">
+                        <div className="ck-meta-pair">
+                          <dt>Created</dt>
+                          <dd>
+                            {item.createdAt ? (
+                              <time dateTime={item.createdAt}>{formatApiKeyDate(item.createdAt)}</time>
+                            ) : (
+                              'Unknown'
+                            )}
+                          </dd>
+                        </div>
+                        <div className="ck-meta-pair">
+                          <dt>Last used</dt>
+                          <dd>
+                            {item.lastUsedAt ? (
+                              <time dateTime={item.lastUsedAt}>{formatApiKeyDate(item.lastUsedAt)}</time>
+                            ) : (
+                              'Not used yet'
+                            )}
+                          </dd>
+                        </div>
+                        <div className="ck-meta-pair">
+                          <dt>Expiry</dt>
+                          <dd>
+                            {item.expiresAt ? (
+                              <>
+                                {expired ? 'Expired ' : 'Expires '}
+                                <time dateTime={item.expiresAt}>{formatApiKeyDate(item.expiresAt)}</time>
+                              </>
+                            ) : (
+                              'Never expires'
+                            )}
+                          </dd>
+                        </div>
+                      </dl>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+
+          <div className="ck-foot">
+            <p className="ck-foot-note">
+              {keys.length > 0 ? `${formatApiKeySummary(keys)}. ` : ''}
+              Only key metadata is listed. A full API key is shown once, when you create it.
+            </p>
+            <Link to="/developers" className="btn btn-outline btn-sm">
+              Manage keys in Developers
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
 
 type IconComponent = typeof Cpu;
 
@@ -518,6 +804,8 @@ export function Connections() {
                 )}
               </p>
             </div>
+
+            <ApiKeyList />
           </section>
 
           <aside className="connections-side" aria-label="How free AI works">
