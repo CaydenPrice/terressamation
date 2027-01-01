@@ -107,7 +107,8 @@ export interface NodeSettings {
   retryOnFail?: boolean;
   maxTries?: number;
   retryWaitMs?: number;
-  onError?: 'stop' | 'continue';
+  /** stop: end the run. continue: pass items on with an error field. errorOutput: send items to the Error port. */
+  onError?: 'stop' | 'continue' | 'errorOutput';
 }
 
 export interface WorkflowNode {
@@ -266,6 +267,8 @@ export interface StepRun {
   attempts?: number;
   /** True when the step returned pinned test data and did not run its node. */
   pinned?: boolean;
+  /** True when the step failed and its items went to the error output instead of stopping the run. */
+  routedToError?: boolean;
 }
 
 export type ExecutionMode = 'manual' | 'webhook' | 'schedule' | 'test' | 'form' | 'chat' | 'error';

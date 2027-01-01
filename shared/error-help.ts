@@ -73,21 +73,27 @@ export function explainError(message: string | undefined | null): string[] {
 }
 
 export interface RunErrorInfo {
-  /** Every step that ended with an error. */
+  /** Steps that ended with an unhandled error. */
   failedSteps: StepRun[];
+  /** Steps that failed and sent their items to an error output branch. */
+  routedSteps: StepRun[];
   /** The step where the run stopped, when the run failed. */
   stoppedAt: StepRun | null;
-  /** True when the run status says success but one or more steps failed. */
+  /** True when the run status says success but one or more steps failed without an error branch. */
   partial: boolean;
 }
 
 /** Split a run into the failure facts the UI needs to explain what happened. */
 export function splitRunError(execution: Execution | null | undefined): RunErrorInfo {
   const steps = execution?.steps ?? [];
-  const failedSteps = steps.filter((step) => step.status === 'error');
-  const stoppedAt = execution?.status === 'error' ? failedSteps[0] ?? null : null;
+  const routedSteps = steps.filter((step) => step.status === 'error' && step.routedToError === true);
+  const failedSteps = steps.filter((step) => step.status === 'error' && step.routedToError !== true);
+  const stoppedAt =
+    execution?.status === 'error'
+      ? failedSteps[0] ?? steps.find((step) => step.status === 'error') ?? null
+      : null;
   const partial = Boolean(execution && execution.status === 'success' && failedSteps.length > 0);
-  return { failedSteps, stoppedAt, partial };
+  return { failedSteps, routedSteps, stoppedAt, partial };
 }
 
 /** Best first tab to show for a step, so failed steps do not land on an empty output. */

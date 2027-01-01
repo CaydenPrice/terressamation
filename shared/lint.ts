@@ -398,6 +398,44 @@ export function lintWorkflow(workflow: Workflow, options: LintOptions = {}): Lin
     }
   }
 
+  // Error output settings: triggers cannot use one, and a chosen error path must have a handler.
+  for (const node of executableNodes) {
+    if (node.disabled || node.settings?.onError !== 'errorOutput') continue;
+    if (isTriggerNode(node)) {
+      add({
+        id: `trigger-error-output:${node.id}`,
+        severity: 'warning',
+        code: 'trigger-error-output',
+        message: `Trigger “${node.name}” cannot use an error output.`,
+        nodeId: node.id,
+        nodeName: node.name,
+        hint: 'Set If this step fails to Stop or Continue on the trigger, or move error handling to a step after the trigger.',
+      });
+      continue;
+    }
+    const def = safeDefFor(node);
+    if (!def || !Array.isArray(def.outputs) || def.outputs.length === 0) continue;
+    const hasErrorEdge = edges.some(
+      (edge) =>
+        edge &&
+        edge.source === node.id &&
+        edge.sourceHandle === 'error' &&
+        typeof edge.target === 'string' &&
+        edge.target !== node.id,
+    );
+    if (!hasErrorEdge) {
+      add({
+        id: `error-output-unconnected:${node.id}`,
+        severity: 'warning',
+        code: 'error-output-unconnected',
+        message: `Step “${node.name}” sends failures to its error output, but nothing is connected to the Error port.`,
+        nodeId: node.id,
+        nodeName: node.name,
+        hint: 'Connect the Error port on the canvas to a step that should run when this step fails, or choose a different If this step fails setting.',
+      });
+    }
+  }
+
   // Required fields.
   for (const node of executableNodes) {
     if (node.disabled) continue;

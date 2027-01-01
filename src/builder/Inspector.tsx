@@ -245,7 +245,9 @@ function ReliabilitySection({
       cleaned.maxTries = Math.min(10, Math.max(1, Math.trunc(Number(merged.maxTries ?? 2)) || 2));
       cleaned.retryWaitMs = Math.min(60_000, Math.max(0, Math.trunc(Number(merged.retryWaitMs ?? 500)) || 0));
     }
-    if (merged.onError === 'stop' || merged.onError === 'continue') cleaned.onError = merged.onError;
+    if (merged.onError === 'stop' || merged.onError === 'continue' || merged.onError === 'errorOutput') {
+      cleaned.onError = merged.onError;
+    }
     onChangeNode(node.id, { settings: Object.keys(cleaned).length > 0 ? cleaned : undefined });
   }
 
@@ -257,7 +259,7 @@ function ReliabilitySection({
         </span>
         <span className="insp-adv-copy">
           <span className="insp-adv-title">Reliability</span>
-          <span className="insp-adv-sub">Retry this step or keep the run going when it fails.</span>
+          <span className="insp-adv-sub">Retry this step, keep the run going, or send failures to an error branch.</span>
         </span>
       </div>
 
@@ -327,7 +329,14 @@ function ReliabilitySection({
           <option value="">Use the workflow setting</option>
           <option value="stop">Stop the workflow</option>
           <option value="continue">Continue with an error field</option>
+          <option value="errorOutput">Send to error output</option>
         </select>
+        {onError === 'errorOutput' && (
+          <p className="insp-help">
+            This step gains an Error port on the canvas. Connect it to the step that should handle failures.
+            When this step fails, its input items go there with an error field, and the normal output stays empty.
+          </p>
+        )}
       </div>
     </section>
   );
@@ -430,7 +439,7 @@ function StepOutputView({
         ) : (
           entries.map(([handle, items]) => {
             const safeItems = Array.isArray(items) ? items : [];
-            const label = def?.outputs.find((output) => output.id === handle)?.label ?? handle;
+            const label = handle === 'error' ? 'Error' : (def?.outputs.find((output) => output.id === handle)?.label ?? handle);
             return (
               <div className="insp-json-block" key={handle}>
                 <div className="insp-json-subhead">

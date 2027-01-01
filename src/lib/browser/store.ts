@@ -19,7 +19,7 @@ import type {
   WorkflowVersion,
   WorkflowVersionSummary,
 } from '../../../shared/types';
-import { getNodeType, newId } from '../../../shared/catalog';
+import { getNodeOutputs, getNodeType, newId } from '../../../shared/catalog';
 import { normalizeCustomNodeInput } from '../../../shared/custom-nodes';
 import { normalizePinnedData } from '../../../shared/pin-data';
 import { normalizePublicCounters, normalizeSubmissionLimit } from '../../../shared/public-limits';
@@ -323,7 +323,7 @@ function normalizeNodeSettings(raw: unknown): NodeSettings | undefined {
     settings.maxTries = Number.isFinite(tries) ? Math.min(10, Math.max(1, tries)) : 2;
     settings.retryWaitMs = Number.isFinite(wait) ? Math.min(60_000, Math.max(0, wait)) : 500;
   }
-  if (raw.onError === 'continue' || raw.onError === 'stop') settings.onError = raw.onError;
+  if (raw.onError === 'continue' || raw.onError === 'stop' || raw.onError === 'errorOutput') settings.onError = raw.onError;
   return Object.keys(settings).length > 0 ? settings : undefined;
 }
 
@@ -396,8 +396,11 @@ export function normalizeBrowserWorkflow(
     let targetHandle =
       typeof candidate.targetHandle === 'string' && candidate.targetHandle ? candidate.targetHandle : null;
     if (sourceDef && sourceDef.outputs.length > 0) {
-      if (!sourceHandle || !sourceDef.outputs.some((p) => p.id === sourceHandle)) {
-        sourceHandle = sourceDef.outputs[0].id;
+      const allowedOutputs = getNodeOutputs(sourceNode, sourceDef);
+      if (!sourceHandle || !allowedOutputs.some((p) => p.id === sourceHandle)) {
+        // Drop an error-branch edge when its step no longer sends failures to an error output.
+        if (sourceHandle === 'error') continue;
+        sourceHandle = allowedOutputs[0]?.id ?? sourceDef.outputs[0].id;
       }
     }
     if (targetDef && targetDef.inputs.length > 0) {

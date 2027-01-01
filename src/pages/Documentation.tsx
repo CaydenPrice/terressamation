@@ -545,8 +545,8 @@ export function Documentation() {
                 </li>
                 <li>
                   <strong>Failures follow the settings.</strong> A failed step stops the run unless the step uses
-                  Continue on error or the workflow error mode is set to continue. Retry on fail runs the step again
-                  up to the chosen number of tries.
+                  Continue on error, sends failures to its Error output, or the workflow error mode is set to continue.
+                  Retry on fail runs the step again up to the chosen number of tries.
                 </li>
                 <li>
                   <strong>The same engine runs everywhere.</strong> In the browser edition <code>runWorkflow()</code>{' '}

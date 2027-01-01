@@ -24,6 +24,7 @@ For the current status of every feature, see [`FEATURES.md`](FEATURES.md).
 - **Expression helpers:** autocomplete inside `{{ }}` for built-in roots, workspace variables, and step names, plus a live sample preview in Inspector text fields using the safe expression interpreter.
 - **Webhook auth:** Header token, Basic auth, and HMAC-SHA256 signatures over the raw request body (no timestamp tolerance or replay protection yet), with signature redaction and export scrubbing.
 - **Workflow timeout:** optional 1–600 second limit in workflow settings, enforced across nodes, waits, retries, network calls, and sub-workflows in both editions.
+- **Separate error output branch:** every action step can send failed items to its own **Error** port with an `error` field instead of stopping the run or mixing errors into normal output. Edges round-trip in Terressamation and n8n JSON.
 - **Dark theme:** an optional dark counterpart for the warm paper theme, toggled from the sidebar footer and saved per browser, with dark styles for the studio, builder, inspector, run panels, public pages, webhook log, and test cases plus AA contrast checks.
 
 Some roadmap items below remain partly open: version compare restores whole versions (not single fields), and run links point to the same browser or server where the run exists (not signed or expiring links).
@@ -36,7 +37,7 @@ Some roadmap items below remain partly open: version compare restores whole vers
 
 ### Finish the everyday builder loop
 
-- **Error output branch.** Let a node route failures separately instead of only stopping or continuing with an `error` field.
+
 - **Version compare follow-ups.** Show version diffs for runs, and export or share a saved version.
 - **Expression picker follow-ups.** Add drag-to-map pills for fields and steps, and let the live preview use a real step output or test run instead of sample data only.
 

@@ -16,7 +16,7 @@ import type {
   WorkflowEdge,
   WorkflowNode,
 } from '../shared/types';
-import { getNodeType, newId } from '../shared/catalog';
+import { getNodeOutputs, getNodeType, newId } from '../shared/catalog';
 import { htmlToMarkdown, markdownToHtml } from '../shared/markdown';
 import { buildXml, parseXml } from '../shared/xml';
 import { extractHtmlLinks, extractHtmlTitle, htmlToText } from '../shared/html';
@@ -3224,12 +3224,19 @@ function normalizeEdges(workflow: Workflow, nodeMap: Map<string, WorkflowNode>):
     if (source.type === 'core.note' || target.type === 'core.note') continue;
     const sourceDef = getNodeType(source.type);
     const targetDef = getNodeType(target.type);
-    const outputs = sourceDef?.outputs?.length ? sourceDef.outputs : [DEFAULT_OUTPUT];
+    const dynamicOutputs = getNodeOutputs(source, sourceDef);
+    const outputs = dynamicOutputs.length ? dynamicOutputs : [DEFAULT_OUTPUT];
     const inputs = targetDef?.inputs?.length ? targetDef.inputs : targetDef ? [] : [DEFAULT_FIRST_INPUT];
     if (inputs.length === 0) continue;
-    const sourceHandle = edge.sourceHandle && outputs.some((port) => port.id === edge.sourceHandle)
-      ? edge.sourceHandle
-      : outputs[0].id;
+    let sourceHandle: string;
+    if (edge.sourceHandle && outputs.some((port) => port.id === edge.sourceHandle)) {
+      sourceHandle = edge.sourceHandle;
+    } else if (edge.sourceHandle === 'error') {
+      // The step no longer sends failures to an error output. Do not turn that edge into a normal edge.
+      continue;
+    } else {
+      sourceHandle = outputs[0].id;
+    }
     const targetHandle = edge.targetHandle && inputs.some((port) => port.id === edge.targetHandle)
       ? edge.targetHandle
       : inputs[0].id;
@@ -3305,7 +3312,7 @@ function makeStep(
   startedMs: number,
   input: Item[],
   output: ItemsByHandle,
-  extra: { error?: string; logs?: string[]; attempts?: number; pinned?: boolean } = {},
+  extra: { error?: string; logs?: string[]; attempts?: number; pinned?: boolean; routedToError?: boolean } = {},
 ): StepRun {
   const finished = Date.now();
   const step: StepRun = {
@@ -3323,6 +3330,7 @@ function makeStep(
   if (extra.logs && extra.logs.length) step.logs = extra.logs;
   if (extra.attempts !== undefined) step.attempts = extra.attempts;
   if (extra.pinned) step.pinned = true;
+  if (extra.routedToError) step.routedToError = true;
   return step;
 }
 
@@ -3578,9 +3586,13 @@ export async function runWorkflow(workflow: Workflow, options: RunOptions = {}):
       };
 
       const nodeSettings = node.settings ?? {};
-      const continueOnError = nodeSettings.onError
-        ? nodeSettings.onError === 'continue'
-        : workflow.settings?.errorMode === 'continue';
+      const errorOutputOn =
+        nodeSettings.onError === 'errorOutput' && !isTrigger && (def?.outputs?.length ?? 0) > 0;
+      const continueOnError =
+        !errorOutputOn &&
+        (nodeSettings.onError
+          ? nodeSettings.onError === 'continue'
+          : workflow.settings?.errorMode === 'continue');
       const retryOn = nodeSettings.retryOnFail === true;
       const rawTries = Math.trunc(Number(nodeSettings.maxTries ?? 2));
       const maxTries = retryOn ? (Number.isFinite(rawTries) ? Math.min(10, Math.max(1, rawTries)) : 2) : 1;
@@ -3658,7 +3670,23 @@ export async function runWorkflow(workflow: Workflow, options: RunOptions = {}):
         deliver(nodeId, outputs);
       } else {
         const message = errorToMessage(lastError);
-        if (continueOnError) {
+        if (errorOutputOn) {
+          const items: Item[] =
+            stepInput.length > 0
+              ? stepInput.map((item) => ({ json: { ...item.json, error: message } }))
+              : [{ json: { error: message } }];
+          const outputs: ItemsByHandle = { error: items };
+          const step = makeStep(node, 'error', startedStepMs, stepInput, outputs, {
+            error: message,
+            logs: state.logs,
+            attempts,
+            routedToError: true,
+          });
+          steps.push(step);
+          completed.set(nodeId, outputs);
+          namedOutputs[node.name] = summarizeNodeOutput(outputs, def);
+          deliver(nodeId, outputs);
+        } else if (continueOnError) {
           const outputs: ItemsByHandle = {
             [firstOutputId]: stepInput.map((item) => ({ json: { ...item.json, error: message } })),
           };

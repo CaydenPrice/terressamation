@@ -1129,6 +1129,14 @@
   white-space: nowrap;
 }
 
+.flow-port-row.is-error .flow-port-label {
+  color: var(--danger);
+}
+
+.flow-port-row.is-error .flow-handle {
+  border-color: var(--danger);
+}
+
 /* -------------------------- Canvas overlays & controls ------------------ */
 
 .node-palette {

@@ -5,6 +5,7 @@ import type {
   FieldDef,
   NodeCategory,
   NodeTypeDef,
+  PortDef,
   WorkflowNode,
 } from './types';
 import { describeSchedule, type ScheduleConfig } from './schedule';
@@ -2494,6 +2495,24 @@ export function getNodeType(type: string): NodeTypeDef | undefined {
 export function getNodeDefFor(node: Pick<WorkflowNode, 'type' | 'customDef'>): NodeTypeDef | undefined {
   if (node.customDef) return customNodeTypeDef(node.customDef);
   return getNodeType(node.type);
+}
+
+export const ERROR_OUTPUT_PORT: PortDef = { id: 'error', label: 'Error' };
+
+/**
+ * Output ports for a node. Steps set to send failures to the error output get
+ * one extra Error port after their normal outputs. Triggers cannot use it.
+ */
+export function getNodeOutputs(
+  node: Pick<WorkflowNode, 'type' | 'settings'>,
+  def?: NodeTypeDef | null,
+): PortDef[] {
+  const resolved = def ?? getNodeType(node.type);
+  const outputs = resolved?.outputs ?? [];
+  if (node.settings?.onError !== 'errorOutput') return outputs;
+  if (!resolved || resolved.trigger || outputs.length === 0) return outputs;
+  if (outputs.some((port) => port.id === 'error')) return outputs;
+  return [...outputs, ERROR_OUTPUT_PORT];
 }
 
 let fallbackCounter = 0;

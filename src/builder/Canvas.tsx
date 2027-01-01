@@ -17,7 +17,7 @@ import {
 import '@xyflow/react/dist/style.css';
 import { LayoutTemplate, Maximize2, Minus, Plus, Sparkles, Webhook } from 'lucide-react';
 import type { WorkflowEdge, WorkflowNode } from '../../shared/types';
-import { getNodeDefFor, getNodeType } from '../../shared/catalog';
+import { getNodeDefFor, getNodeOutputs, getNodeType } from '../../shared/catalog';
 import { FlowNode, type RunStatus, type TerressamationFlowNode } from './FlowNode';
 import { NodePalette } from './NodePalette';
 
@@ -163,10 +163,11 @@ function CanvasInner({
         const targetNode = nodeById.get(edge.target);
         const sourceDef = sourceNode ? getNodeDefFor(sourceNode) : undefined;
         const targetDef = targetNode ? getNodeDefFor(targetNode) : undefined;
-        const sourceHandle = edge.sourceHandle ?? sourceDef?.outputs[0]?.id ?? 'main';
+        const sourceOutputs = sourceNode ? getNodeOutputs(sourceNode, sourceDef) : undefined;
+        const sourceHandle = edge.sourceHandle ?? sourceOutputs?.[0]?.id ?? 'main';
         const targetHandle = edge.targetHandle ?? targetDef?.inputs[0]?.id ?? 'main';
         const selected = edge.id === selectedEdgeId;
-        const stroke = selected ? '#181914' : '#514c41';
+        const stroke = selected ? '#181914' : edge.sourceHandle === 'error' ? 'var(--danger, #b42318)' : '#514c41';
         return {
           id: edge.id,
           source: edge.source,

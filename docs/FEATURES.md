@@ -46,7 +46,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Large integration catalog | S | 412 node types in total (60 built-in and 352 app integrations). The goal is not to copy every n8n node; high-use integrations are added over time |
 | Generic HTTP Request | S | Methods, headers, query, JSON/form/text bodies, timeout, encrypted header auth |
 | Pagination, batching, response-format options | N | Planned |
-| HTTP retry / error branching | P | Node-level retry on fail; no separate error output yet |
+| HTTP retry / error branching | S | Node-level retry on fail and a separate error output branch on every action step |
 | Core logic nodes: IF, Filter, Switch | S | 13 condition operators (equals, contains, comparisons, exists, regex, empty) |
 | Core transform nodes: Edit Fields, Split Out, Aggregate, Limit, Sort, Remove Duplicates, JSON | S | Item-array model |
 | Merge | S | Append and combine-by-position |
@@ -104,7 +104,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | --- | --- | --- | --- |
 | Retry on fail per node | S | Inspector reliability section: max tries and wait in milliseconds |
 | On error: continue with error field | S | Per-node override, plus workflow-level continue mode |
-| Separate error output branch | N | Planned |
+| Separate error output branch | S | Set a step's **If this step fails** setting to **Send to error output**. The step gains an **Error** port on the canvas. After retries, failed input items go to that port with an added `error` field; the normal outputs get no items and normal next steps are skipped. The run continues and ends as success when the error branch succeeds. Checks warns when the Error port has no link. Workflow timeouts still stop the whole run. Edges and settings round-trip in Terressamation and n8n JSON (`onError: continueErrorOutput` with the second output index in n8n) |
 | Stop workflow on error | S | Default behavior, includes node name and error |
 | Error workflow | S | Workflow settings can select another workflow; it receives error context |
 | Workflow timeout | S | Optional **Workflow timeout** in workflow settings (1–600 seconds; leave blank for no limit). The shared engine stops the whole run at the deadline, including waits, retries, network requests, and sub-workflows; the run ends with status error and `Workflow timed out after <N> seconds.` A busy Code step is checked when it returns to the engine. Clearing the field removes the limit. Works in both editions |

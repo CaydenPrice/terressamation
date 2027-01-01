@@ -76,7 +76,7 @@ import {
 } from 'lucide-react';
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import type { WorkflowNode } from '../../shared/types';
-import { CATEGORY_META, describeNode, getNodeDefFor } from '../../shared/catalog';
+import { CATEGORY_META, describeNode, getNodeDefFor, getNodeOutputs } from '../../shared/catalog';
 
 export type RunStatus = 'success' | 'error' | 'skipped' | 'running';
 
@@ -183,7 +183,7 @@ export function FlowNode({ data, selected, isConnectable }: NodeProps<Terressama
   const def = getNodeDefFor(node);
   const runStatus = data.runStatus;
   const inputs = def?.inputs ?? [];
-  const outputs = def?.outputs ?? [];
+  const outputs = getNodeOutputs(node, def);
   const multiIn = inputs.length > 1;
   const multiOut = outputs.length > 1;
   const Icon = nodeIconFor(def?.icon);
@@ -308,7 +308,7 @@ export function FlowNode({ data, selected, isConnectable }: NodeProps<Terressama
       {multiOut && (
         <div className="flow-ports flow-ports-out" aria-label="Outputs">
           {outputs.map((port) => (
-            <div className="flow-port-row" key={port.id}>
+            <div className={`flow-port-row${port.id === 'error' ? ' is-error' : ''}`} key={port.id}>
               <span className="flow-port-label">{port.label}</span>
               <Handle
                 type="source"

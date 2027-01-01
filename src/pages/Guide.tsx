@@ -59,7 +59,7 @@ const AVAILABLE: Coverage[] = [
   },
   {
     area: 'Reliability',
-    detail: 'Per-node retry and continue-on-error, a workflow error handler, and one-click retry of a past run with its saved input.',
+    detail: 'Per-node retry, continue-on-error or a separate error output branch, a workflow error handler, and one-click retry of a past run with its saved input.',
   },
   {
     area: 'Version history',

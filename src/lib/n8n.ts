@@ -9,7 +9,7 @@ import type {
   WorkflowInput,
   WorkflowNode,
 } from '../../shared/types';
-import { defaultConfigFor, getNodeType, newId } from '../../shared/catalog';
+import { defaultConfigFor, getNodeOutputs, getNodeType, newId } from '../../shared/catalog';
 import { customNodeTypeDef, normalizeCustomNodeInput } from '../../shared/custom-nodes';
 import { getIntegrationDef } from '../../shared/integrations/index';
 import { normalizePinnedData } from '../../shared/pin-data';
@@ -56,6 +56,11 @@ export interface N8nNodeJson {
   position: [number, number];
   notes?: string;
   disabled?: boolean;
+  /** Native n8n error handling: stopWorkflow, continueRegularOutput, or continueErrorOutput. */
+  onError?: 'stopWorkflow' | 'continueRegularOutput' | 'continueErrorOutput';
+  retryOnFail?: boolean;
+  maxTries?: number;
+  waitBetweenTries?: number;
 }
 
 export interface N8nWorkflowJson {
@@ -1363,6 +1368,41 @@ function exportNodeSpec(node: WorkflowNode): ExportSpec {
   }
 }
 
+/** Native n8n node fields for Terressamation reliability settings. */
+function n8nNodeRuntimeSettings(
+  settings: WorkflowNode['settings'],
+): Pick<N8nNodeJson, 'onError' | 'retryOnFail' | 'maxTries' | 'waitBetweenTries'> {
+  if (!settings) return {};
+  const out: Pick<N8nNodeJson, 'onError' | 'retryOnFail' | 'maxTries' | 'waitBetweenTries'> = {};
+  if (settings.onError === 'stop') out.onError = 'stopWorkflow';
+  else if (settings.onError === 'continue') out.onError = 'continueRegularOutput';
+  else if (settings.onError === 'errorOutput') out.onError = 'continueErrorOutput';
+  if (settings.retryOnFail === true) {
+    const tries = Math.trunc(num(settings.maxTries, 2));
+    const wait = Math.trunc(num(settings.retryWaitMs, 500));
+    out.retryOnFail = true;
+    out.maxTries = Number.isFinite(tries) ? Math.min(10, Math.max(1, tries)) : 2;
+    out.waitBetweenTries = Number.isFinite(wait) ? Math.min(60_000, Math.max(0, wait)) : 500;
+  }
+  return out;
+}
+
+/** Read reliability settings written by a native n8n workflow. */
+function nodeSettingsFromN8n(entry: Dict): WorkflowNode['settings'] | undefined {
+  const settings: NonNullable<WorkflowNode['settings']> = {};
+  if (entry.onError === 'continueErrorOutput') settings.onError = 'errorOutput';
+  else if (entry.onError === 'continueRegularOutput') settings.onError = 'continue';
+  else if (entry.onError === 'stopWorkflow') settings.onError = 'stop';
+  if (entry.retryOnFail === true) {
+    const tries = Math.trunc(num(entry.maxTries, 2));
+    const wait = Math.trunc(num(entry.waitBetweenTries, 500));
+    settings.retryOnFail = true;
+    settings.maxTries = Number.isFinite(tries) ? Math.min(10, Math.max(1, tries)) : 2;
+    settings.retryWaitMs = Number.isFinite(wait) ? Math.min(60_000, Math.max(0, wait)) : 500;
+  }
+  return Object.keys(settings).length > 0 ? settings : undefined;
+}
+
 /** Convert a Terressamation workflow to n8n's workflow JSON shape. */
 export function toN8nWorkflow(workflow: Workflow): N8nWorkflowJson {
   const usedNames = new Set<string>();
@@ -1412,6 +1452,7 @@ export function toN8nWorkflow(workflow: Workflow): N8nWorkflowJson {
       position: [Math.round(num(node.position?.x, 0)), Math.round(num(node.position?.y, 0))],
       ...(notes ? { notes: notes.slice(0, 600) } : {}),
       ...(node.disabled ? { disabled: true } : {}),
+      ...n8nNodeRuntimeSettings(node.settings),
     };
   });
 
@@ -1428,10 +1469,13 @@ export function toN8nWorkflow(workflow: Workflow): N8nWorkflowJson {
     const targetDef = nodeTypeDef(target);
     if (!sourceDef || !targetDef || sourceDef.outputs.length === 0 || targetDef.inputs.length === 0) continue;
 
-    const requestedSource = edge.sourceHandle ?? sourceDef.outputs[0].id;
+    const sourceOutputs = getNodeOutputs(source, sourceDef);
+    const requestedSource = edge.sourceHandle ?? sourceOutputs[0]?.id ?? sourceDef.outputs[0].id;
     const requestedTarget = edge.targetHandle ?? targetDef.inputs[0].id;
-    const sourceIndex = Math.max(0, sourceDef.outputs.findIndex((port) => port.id === requestedSource));
-    const targetIndex = Math.max(0, targetDef.inputs.findIndex((port) => port.id === requestedTarget));
+    const foundSource = sourceOutputs.findIndex((port) => port.id === requestedSource);
+    const sourceIndex = foundSource >= 0 ? foundSource : 0;
+    const foundTarget = targetDef.inputs.findIndex((port) => port.id === requestedTarget);
+    const targetIndex = foundTarget >= 0 ? foundTarget : 0;
 
     const entry = connections[sourceName] ?? (connections[sourceName] = { main: [] });
     const main = entry.main ?? (entry.main = []);
@@ -1972,7 +2016,8 @@ function edgeWithHandles(
   const sourceDef = nodeTypeDef(sourceNode);
   const targetDef = nodeTypeDef(targetNode);
   if (!sourceDef || !targetDef) return null;
-  if (sourceDef.outputs.length === 0) {
+  const sourceOutputs = getNodeOutputs(sourceNode, sourceDef);
+  if (sourceOutputs.length === 0) {
     warnings.push(`Connection from "${labels.source}" was skipped because that node has no output.`);
     return null;
   }
@@ -1980,12 +2025,12 @@ function edgeWithHandles(
     warnings.push(`Connection to "${labels.target}" was skipped because that node cannot take an input.`);
     return null;
   }
-  const sourceWanted = typeof sourceHandleRaw === 'string' && sourceHandleRaw ? sourceHandleRaw : sourceDef.outputs[0].id;
+  const sourceWanted = typeof sourceHandleRaw === 'string' && sourceHandleRaw ? sourceHandleRaw : sourceOutputs[0].id;
   const targetWanted = typeof targetHandleRaw === 'string' && targetHandleRaw ? targetHandleRaw : targetDef.inputs[0].id;
-  const sourceMatch = sourceDef.outputs.find((port) => port.id === sourceWanted);
+  const sourceMatch = sourceOutputs.find((port) => port.id === sourceWanted);
   const targetMatch = targetDef.inputs.find((port) => port.id === targetWanted);
   return {
-    sourceHandle: (sourceMatch ?? sourceDef.outputs[0]).id,
+    sourceHandle: (sourceMatch ?? sourceOutputs[0]).id,
     targetHandle: (targetMatch ?? targetDef.inputs[0]).id,
   };
 }
@@ -2199,6 +2244,10 @@ function importN8nWorkflow(data: Dict, opts: { name?: string }): ImportedWorkflo
     const notes = roundTripDef ? roundTripNotes : entryNotes;
     const rawPinned = roundTrip.pinnedData !== undefined ? roundTrip.pinnedData : n8nPinData[originalName];
     const pinnedData = normalizePinnedData(rawPinned);
+    const importedNodeSettings =
+      roundTripDef && isRecord(roundTrip.settings)
+        ? (stripDangerousKeys(roundTrip.settings) as WorkflowNode['settings'])
+        : nodeSettingsFromN8n(entry);
 
     nodes.push({
       id,
@@ -2208,9 +2257,7 @@ function importN8nWorkflow(data: Dict, opts: { name?: string }): ImportedWorkflo
       config,
       ...(notes ? { notes } : {}),
       ...(entry.disabled === true || roundTrip.disabled === true ? { disabled: true } : {}),
-      ...(roundTripDef && isRecord(roundTrip.settings)
-        ? { settings: stripDangerousKeys(roundTrip.settings) as WorkflowNode['settings'] }
-        : {}),
+      ...(importedNodeSettings ? { settings: importedNodeSettings } : {}),
       ...(pinnedData !== undefined ? { pinnedData } : {}),
       ...(roundTripCustomDef ? { customDef: stripDangerousKeys(roundTripCustomDef) } : {}),
     });
@@ -2258,7 +2305,8 @@ function importN8nWorkflow(data: Dict, opts: { name?: string }): ImportedWorkflo
           }
           const sourceDef = nodeTypeDef(sourceNode);
           const targetDef = nodeTypeDef(targetNode);
-          if (!sourceDef || sourceDef.outputs.length === 0) {
+          const sourceOutputs = sourceDef ? getNodeOutputs(sourceNode, sourceDef) : [];
+          if (!sourceDef || sourceOutputs.length === 0) {
             warnings.push(`A connection from "${sourceName}" was skipped because that node has no output.`);
             return;
           }
@@ -2266,7 +2314,7 @@ function importN8nWorkflow(data: Dict, opts: { name?: string }): ImportedWorkflo
             warnings.push(`A connection to "${targetName}" was skipped because it is a trigger and cannot take an input.`);
             return;
           }
-          const sourceHandle = sourceDef.outputs[Math.min(Math.max(0, outputIndex), sourceDef.outputs.length - 1)].id;
+          const sourceHandle = sourceOutputs[Math.min(Math.max(0, outputIndex), sourceOutputs.length - 1)].id;
           const requestedInput = Number(target.index);
           const inputIndex = Number.isFinite(requestedInput) ? Math.min(Math.max(0, Math.floor(requestedInput)), targetDef.inputs.length - 1) : 0;
           const targetHandle = targetDef.inputs[inputIndex].id;

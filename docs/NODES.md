@@ -857,9 +857,9 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 **What it does.** Stop the workflow and report an error.
 
-**How it works.** Resolves the error message with expressions and stops the run by throwing an error, so steps after it do not run. Node error settings still apply: retries can be configured, and when error handling is set to continue the run records the step error and passes the input items on with an error field.
+**How it works.** Resolves the error message with expressions and stops the run by throwing an error, so steps after it do not run. Node error settings still apply: retries can be configured, Continue with an error field passes the input items on with an error field, and Send to error output routes them to the step Error port with an error field.
 
-**In the code.** shared/catalog.ts defines message and one error output handle for continue mode. server/engine.ts case "core.stopError" resolves the message with resolveText() and throws an Error; the workflow runner catches it, marks the step and run as error, and stores the message.
+**In the code.** shared/catalog.ts defines message and one normal output handle. server/engine.ts case "core.stopError" resolves the message with resolveText() and throws an Error; the workflow runner catches it, records the step error, and then follows the step If this step fails setting. With Send to error output, failed items go to the dynamic Error port.
 
 **Settings.**
 
@@ -867,7 +867,7 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 | --- | --- | --- |
 | `message` | Error message | Expressions are allowed. The run stops as an error with this message. Required. |
 
-**Output.** No items normally: the run stops with the rendered error message. With Continue error handling, input items pass on with an error field.
+**Output.** No items normally: the run stops with the rendered error message. With Continue error handling, input items pass on with an error field. With Send to error output, they go to the Error port instead.
 
 **Tips.**
 
@@ -1027,7 +1027,7 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 **What it does.** Send failed items to one path and clean items to another.
 
-**How it works.** Checks an error field on each item. Items with an empty or missing value go to ok; items with any other value go to error. When an earlier step fails and its error handling is set to continue, it adds an error field to the items it passes on, so this node can separate them.
+**How it works.** Checks an error field on each item. Items with an empty or missing value go to ok; items with any other value go to error. When an earlier step fails and its error handling is set to Continue with an error field, it adds an error field to the items it passes on, so this node can separate them. You can also set an earlier step to Send to error output and connect its Error port directly to a handler, without this node.
 
 **In the code.** server/engine.ts case "logic.errorCheck" reads the error field from item.json, checks it with isEmptyValue(), and returns error and ok outputs.
 
@@ -1043,6 +1043,7 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 - Connect the Has error output to a Slack message or a cleanup step.
 - Change the error field if an earlier step uses a different field name.
+- To send failures straight to a handler, set the failing step to Send to error output and connect its Error port instead.
 
 ### Compare Lists
 

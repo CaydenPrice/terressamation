@@ -10,6 +10,7 @@ import type {
 import {
   createNode,
   defaultConfigFor,
+  getNodeOutputs,
   getNodeType,
   newId,
   nextNodeName,
@@ -352,7 +353,14 @@ export function useEditor(id: string): EditorApi {
       recordHistory();
       const nodes = wf.nodes.slice();
       nodes[index] = next;
-      setWorkflow({ ...wf, nodes });
+      // Turning off the error output removes its branch edges so they cannot act like normal links.
+      const wasErrorOutput = current.settings?.onError === 'errorOutput';
+      const nowErrorOutput = next.settings?.onError === 'errorOutput';
+      const edges =
+        wasErrorOutput && !nowErrorOutput
+          ? wf.edges.filter((edge) => !(edge.source === nodeId && edge.sourceHandle === 'error'))
+          : wf.edges;
+      setWorkflow({ ...wf, nodes, edges });
       markDirty();
     },
     [markDirty, recordHistory, setWorkflow],
@@ -545,7 +553,8 @@ export function useEditor(id: string): EditorApi {
       const targetDef = targetNode ? getNodeType(targetNode.type) : undefined;
       if (!sourceNode || !targetNode || !sourceDef || !targetDef) return false;
 
-      if (sourceDef.outputs.length === 0) {
+      const sourceOutputs = getNodeOutputs(sourceNode, sourceDef);
+      if (sourceOutputs.length === 0) {
         toast(`${sourceNode.name} has no output to connect from.`, 'info');
         return false;
       }
@@ -554,11 +563,11 @@ export function useEditor(id: string): EditorApi {
         return false;
       }
 
-      const requestedSource = connection.sourceHandle ?? sourceDef.outputs[0].id;
+      const requestedSource = connection.sourceHandle ?? sourceOutputs[0].id;
       const requestedTarget = connection.targetHandle ?? targetDef.inputs[0].id;
-      const sourceHandle = sourceDef.outputs.some((port) => port.id === requestedSource)
+      const sourceHandle = sourceOutputs.some((port) => port.id === requestedSource)
         ? requestedSource
-        : sourceDef.outputs[0].id;
+        : sourceOutputs[0].id;
       const targetHandle = targetDef.inputs.some((port) => port.id === requestedTarget)
         ? requestedTarget
         : targetDef.inputs[0].id;

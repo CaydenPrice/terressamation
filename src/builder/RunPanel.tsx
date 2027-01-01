@@ -122,7 +122,7 @@ export function RunPanel({
     ? null
     : error ?? (execution?.status === 'error' ? execution.error ?? 'The workflow stopped before finishing.' : null);
 
-  const { failedSteps, partial } = splitRunError(running ? null : execution);
+  const { failedSteps, routedSteps, partial } = splitRunError(running ? null : execution);
   const stoppedAt = splitRunError(running ? null : execution).stoppedAt;
   const errorHints = errorText ? explainError(errorText) : [];
 
@@ -282,6 +282,18 @@ export function RunPanel({
                 ))}
               </ul>
             )}
+          </div>
+        </div>
+      )}
+
+      {routedSteps.length > 0 && !partial && !errorText && !running && (
+        <div className="run-error is-partial" role="status">
+          <Info size={15} aria-hidden="true" />
+          <div>
+            <strong>
+              {routedSteps.length} step{routedSteps.length === 1 ? '' : 's'} failed and sent the error to the error output.{' '}
+            </strong>
+            The error branch ran and the rest of the workflow kept going.
           </div>
         </div>
       )}
