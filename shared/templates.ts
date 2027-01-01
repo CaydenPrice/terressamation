@@ -717,7 +717,328 @@ const contractEdges: WorkflowEdge[] = [
   edge('contract-e5', 'contract-if', 'contract-file', 'false'),
 ];
 
+const tutorialFirstNodes: WorkflowNode[] = [
+  node('tutorial-intro', 'core.note', 'Start here note', { x: 0, y: -260 }, {
+    color: 'yellow',
+    text: 'START HERE\nThis is a practice workflow. It needs no code and no accounts.\nFollow the notes in order, then open Templates to pick a real blueprint.',
+  }),
+  node('tutorial-start', 'trigger.manual', 'Start here', { x: 0, y: 180 }, {
+    samplePayload: JSON.stringify({ name: 'Ada', topic: 'tutorial' }, null, 2),
+  }),
+  node('tutorial-note-run', 'core.note', 'Note: Run it', { x: 0, y: 560 }, {
+    color: 'blue',
+    text: '1. RUN IT\nClick Run workflow in the top bar. Open the Run panel and click a step there to see the data it received and sent.',
+  }),
+  node('tutorial-if', 'logic.if', 'Is this the tutorial?', { x: 320, y: 180 }, {
+    combinator: 'AND',
+    conditions: [{ left: '{{ $json.topic }}', operator: 'equals', right: 'tutorial' }],
+  }),
+  node('tutorial-note-inspector', 'core.note', 'Note: Open the Inspector', { x: 320, y: -260 }, {
+    color: 'blue',
+    text: '2. OPEN THE INSPECTOR\nClick any step on the canvas. The Inspector opens on the right. Change a value, then click Run workflow again to see what changes.',
+  }),
+  node('tutorial-true', 'core.set', 'Write a greeting', { x: 640, y: 60 }, {
+    fields: [
+      { name: 'greeting', value: 'Hello {{ $json.name }}! You just ran your first workflow.' },
+      { name: 'tip', value: 'Change Ada in the start step, then click Run workflow again.' },
+    ],
+    includeOtherFields: true,
+  }),
+  node('tutorial-note-branch', 'core.note', 'Note: Try a branch', { x: 640, y: -260 }, {
+    color: 'green',
+    text: '3. TRY A BRANCH\nThe If step sends each item to True or False. Change tutorial in the start step to another word, run again, and watch the other path run.',
+  }),
+  node('tutorial-false', 'core.set', 'Try another topic', { x: 640, y: 360 }, {
+    fields: [
+      { name: 'greeting', value: 'Nice! You found the other branch.' },
+      { name: 'tip', value: 'Set the topic back to tutorial to see the first branch again.' },
+    ],
+    includeOtherFields: true,
+  }),
+  node('tutorial-note-save', 'core.note', 'Note: Save and undo', { x: 960, y: -260 }, {
+    color: 'green',
+    text: '4. SAVE AND UNDO\nThe name at the top saves as you type. Press Ctrl/⌘+S to save. Use Undo (Ctrl/⌘+Z) to step back. Press ? for keyboard shortcuts.',
+  }),
+  node('tutorial-note-next', 'core.note', 'Note: Keep going', { x: 960, y: 560 }, {
+    color: 'pink',
+    text: '5. KEEP GOING\nOpen Checks to find problems before you go Live. Open Templates for ready-made workflows, or Connections to add AI keys and saved logins.',
+  }),
+];
+
+const tutorialFirstEdges: WorkflowEdge[] = [
+  edge('tutorial-e1', 'tutorial-start', 'tutorial-if'),
+  edge('tutorial-e2', 'tutorial-if', 'tutorial-true', 'true'),
+  edge('tutorial-e3', 'tutorial-if', 'tutorial-false', 'false'),
+];
+
+const tutorialAiNodes: WorkflowNode[] = [
+  node('tutorial-ai-intro', 'core.note', 'Start here note', { x: 0, y: -280 }, {
+    color: 'yellow',
+    text: 'START HERE\nThis tour shows how an AI step fits into a workflow. It runs offline with Demo AI. No code is needed. Follow the notes in order.',
+  }),
+  node('tutorial-ai-trigger', 'trigger.manual', 'Customer question', { x: 0, y: 200 }, {
+    samplePayload: JSON.stringify(
+      {
+        customer: 'Jordan Lee',
+        question: 'I was charged twice for my subscription and I need a refund.',
+      },
+      null,
+      2,
+    ),
+  }),
+  node('tutorial-ai-note-run', 'core.note', 'Note: Test the input', { x: 0, y: 580 }, {
+    color: 'blue',
+    text: '1. TEST THE INPUT\nClick Run workflow. Open the Run panel and click the first step to see the sample customer request it sends.',
+  }),
+  node('tutorial-ai-agent', 'ai.agent', 'Draft a reply', { x: 320, y: 200 }, {
+    systemPrompt: 'You are a calm, helpful support lead. Acknowledge the problem and give one clear next step.',
+    prompt: 'Write a short support reply for {{ $json.customer }}. Their issue: {{ $json.question }}',
+    outputField: 'reply',
+    ...metrics,
+  }),
+  node('tutorial-ai-note-prompt', 'core.note', 'Note: Edit the AI prompt', { x: 320, y: -280 }, {
+    color: 'blue',
+    text: '2. EDIT THE AI PROMPT\nClick the AI Agent step. In the Inspector, change the prompt or role text, then click Run workflow again. For real model answers, add a provider on Connections.',
+  }),
+  node('tutorial-ai-label', 'core.set', 'Add a label', { x: 640, y: 200 }, {
+    fields: [
+      { name: 'channel', value: 'email' },
+      { name: 'status', value: 'draft ready' },
+    ],
+    includeOtherFields: true,
+  }),
+  node('tutorial-ai-note-data', 'core.note', 'Note: Change the data', { x: 640, y: -280 }, {
+    color: 'green',
+    text: '3. CHANGE THE DATA\nEdit Fields adds labels without removing the AI answer. Open this step, change channel or status, then click Run workflow again.',
+  }),
+  node('tutorial-ai-if', 'logic.if', 'Mentioned billing?', { x: 960, y: 200 }, {
+    combinator: 'AND',
+    conditions: [{ left: '{{ $json.reply }}', operator: 'contains', right: 'billing lead' }],
+  }),
+  node('tutorial-ai-note-route', 'core.note', 'Note: Route the work', { x: 960, y: -280 }, {
+    color: 'green',
+    text: '4. ROUTE THE WORK\nThe If step checks the draft for the words billing lead. True goes to the billing team and False goes to general support. Open the If step and try another phrase.',
+  }),
+  node('tutorial-ai-billing', 'core.set', 'Route to billing', { x: 1280, y: 60 }, {
+    fields: [
+      { name: 'owner', value: 'Billing team' },
+      { name: 'priority', value: 'high' },
+      { name: 'status', value: 'needs review' },
+    ],
+    includeOtherFields: true,
+  }),
+  node('tutorial-ai-support', 'core.set', 'Route to support', { x: 1280, y: 360 }, {
+    fields: [
+      { name: 'owner', value: 'Support team' },
+      { name: 'priority', value: 'normal' },
+      { name: 'status', value: 'ready to send' },
+    ],
+    includeOtherFields: true,
+  }),
+  node('tutorial-ai-note-live', 'core.note', 'Note: Go Live and share', { x: 1280, y: -280 }, {
+    color: 'pink',
+    text: '5. GO LIVE AND SHARE\nClick Live at the top to turn on triggers. A Form, Chat, or Webhook trigger gives you a public page or link to share. Run Checks first, and keep private data out of public replies.',
+  }),
+  node('tutorial-ai-note-model', 'core.note', 'Note: Use a real model', { x: 1280, y: 580 }, {
+    color: 'green',
+    text: '6. USE A REAL MODEL\nDemo AI answers offline. Open Connections to add Ollama or an OpenAI-compatible key, then pick it in the AI Agent step. Open Templates for more blueprints.',
+  }),
+];
+
+const tutorialAiEdges: WorkflowEdge[] = [
+  edge('tutorial-ai-e1', 'tutorial-ai-trigger', 'tutorial-ai-agent'),
+  edge('tutorial-ai-e2', 'tutorial-ai-agent', 'tutorial-ai-label'),
+  edge('tutorial-ai-e3', 'tutorial-ai-label', 'tutorial-ai-if'),
+  edge('tutorial-ai-e4', 'tutorial-ai-if', 'tutorial-ai-billing', 'true'),
+  edge('tutorial-ai-e5', 'tutorial-ai-if', 'tutorial-ai-support', 'false'),
+];
+
+const meetingActionNodes: WorkflowNode[] = [
+  node('meeting-trigger', 'trigger.manual', 'Paste meeting notes', { x: 0, y: 200 }, {
+    samplePayload: JSON.stringify(
+      {
+        meeting: 'Weekly launch sync',
+        attendees: 'Maya Chen and Jordan Lee',
+        notes:
+          'Maya will update the pricing page copy by Friday. Jordan will send the launch email draft to the team by Tuesday. Maya will book the customer webinar for next Thursday.',
+      },
+      null,
+      2,
+    ),
+  }),
+  node('meeting-extract', 'ai.extract', 'Read the notes', { x: 320, y: 200 }, {
+    text: 'Meeting: {{ $json.meeting }}\nAttendees: {{ $json.attendees }}\nNotes: {{ $json.notes }}',
+    schema: 'meeting, attendees, notes',
+    outputField: 'details',
+    ...metrics,
+  }),
+  node('meeting-agent', 'ai.agent', 'Draft the follow-up', { x: 640, y: 200 }, {
+    systemPrompt: 'You are a calm project lead. Write a short follow-up a human can send as-is. Use only what is in the notes.',
+    prompt:
+      'Write a follow-up email for this meeting.\nAttendees: {{ $json.details.attendees }}\nNotes: {{ $json.details.notes }}\nInclude a short recap and clear owners.',
+    outputField: 'reply',
+    ...metrics,
+  }),
+  node('meeting-set', 'core.set', 'Add a subject line', { x: 960, y: 200 }, {
+    fields: [
+      { name: 'subject', value: 'Follow-up: {{ $json.details.meeting }}' },
+      { name: 'status', value: 'ready to send' },
+    ],
+    includeOtherFields: true,
+  }),
+];
+
+const meetingActionEdges: WorkflowEdge[] = [
+  edge('meeting-e1', 'meeting-trigger', 'meeting-extract'),
+  edge('meeting-e2', 'meeting-extract', 'meeting-agent'),
+  edge('meeting-e3', 'meeting-agent', 'meeting-set'),
+];
+
+const receiptSorterNodes: WorkflowNode[] = [
+  node('receipt-trigger', 'trigger.manual', 'Paste a receipt', { x: 0, y: 180 }, {
+    samplePayload: JSON.stringify(
+      {
+        message:
+          'Merchant: Harbor Office Supply\nDate: 2027-01-08\nAmount: $184.50\nCategory: Office supplies\nPayment: Company card',
+      },
+      null,
+      2,
+    ),
+  }),
+  node('receipt-extract', 'ai.extract', 'Read the receipt', { x: 320, y: 180 }, {
+    text: '{{ $json.message }}',
+    schema: 'merchant, date, amount, category',
+    outputField: 'data',
+    ...metrics,
+  }),
+  node('receipt-if', 'logic.if', 'Over 100?', { x: 640, y: 180 }, {
+    combinator: 'AND',
+    conditions: [{ left: '{{ $json.data.amount }}', operator: 'gt', right: '100' }],
+  }),
+  node('receipt-approval', 'core.set', 'Needs approval', { x: 960, y: 40 }, {
+    fields: [
+      { name: 'status', value: 'needs approval' },
+      { name: 'owner', value: 'Finance lead' },
+      { name: 'nextStep', value: 'Review and approve this expense in the finance tracker.' },
+    ],
+    includeOtherFields: true,
+  }),
+  node('receipt-auto', 'core.set', 'Auto-file', { x: 960, y: 340 }, {
+    fields: [
+      { name: 'status', value: 'auto-filed' },
+      { name: 'owner', value: 'Finance lead' },
+      { name: 'nextStep', value: 'No action needed. The receipt is ready for the monthly report.' },
+    ],
+    includeOtherFields: true,
+  }),
+];
+
+const receiptSorterEdges: WorkflowEdge[] = [
+  edge('receipt-e1', 'receipt-trigger', 'receipt-extract'),
+  edge('receipt-e2', 'receipt-extract', 'receipt-if'),
+  edge('receipt-e3', 'receipt-if', 'receipt-approval', 'true'),
+  edge('receipt-e4', 'receipt-if', 'receipt-auto', 'false'),
+];
+
+const mealPlannerNodes: WorkflowNode[] = [
+  node('meal-trigger', 'trigger.manual', 'Your week', { x: 0, y: 180 }, {
+    samplePayload: JSON.stringify(
+      {
+        household: '2 adults',
+        budget: '$90 for the week',
+        diet: 'vegetarian, no peanuts',
+        pantry: 'rice, pasta, canned tomatoes, eggs, spinach',
+      },
+      null,
+      2,
+    ),
+  }),
+  node('meal-agent', 'ai.agent', 'Plan the week', { x: 320, y: 180 }, {
+    systemPrompt: 'You are a practical home cook who plans budget meals. Keep ideas short, specific, and easy to shop for.',
+    prompt:
+      'Plan seven simple dinners for {{ $json.household }} with a budget of {{ $json.budget }}. Dietary needs: {{ $json.diet }}. Use what is already in the pantry: {{ $json.pantry }}. Give one dinner per night and a short reason.',
+    outputField: 'plan',
+    ...metrics,
+  }),
+  node('meal-set', 'core.set', 'Add a title', { x: 640, y: 180 }, {
+    fields: [
+      { name: 'title', value: '7-day dinner plan' },
+      { name: 'status', value: 'ready to review' },
+    ],
+    includeOtherFields: true,
+  }),
+];
+
+const mealPlannerEdges: WorkflowEdge[] = [
+  edge('meal-e1', 'meal-trigger', 'meal-agent'),
+  edge('meal-e2', 'meal-agent', 'meal-set'),
+];
+
+const interviewPrepNodes: WorkflowNode[] = [
+  node('interview-trigger', 'trigger.manual', 'Your interview', { x: 0, y: 180 }, {
+    samplePayload: JSON.stringify(
+      {
+        role: 'Customer Success Manager',
+        company: 'Northwind Labs',
+        strengths: 'onboarding, clear communication, CRM reporting',
+        interviewDate: '2027-01-20',
+      },
+      null,
+      2,
+    ),
+  }),
+  node('interview-agent', 'ai.agent', 'Build a prep plan', { x: 320, y: 180 }, {
+    systemPrompt: 'You are a warm interview coach. Give practical, specific prep steps and avoid generic filler.',
+    prompt:
+      'Create a focused interview prep plan for the {{ $json.role }} role at {{ $json.company }}. The candidate strengths are {{ $json.strengths }}. The interview is on {{ $json.interviewDate }}. Give three practice questions and one question to ask the interviewer.',
+    outputField: 'coach',
+    ...metrics,
+  }),
+  node('interview-set', 'core.set', 'Add a checklist', { x: 640, y: 180 }, {
+    fields: [
+      { name: 'title', value: 'Interview prep: {{ $json.role }}' },
+      {
+        name: 'checklist',
+        value: 'Re-read the job post, prepare two success stories, and test your video link the day before.',
+      },
+      { name: 'status', value: 'ready' },
+    ],
+    includeOtherFields: true,
+  }),
+];
+
+const interviewPrepEdges: WorkflowEdge[] = [
+  edge('interview-e1', 'interview-trigger', 'interview-agent'),
+  edge('interview-e2', 'interview-agent', 'interview-set'),
+];
+
 export const TEMPLATES: WorkflowTemplate[] = [
+  {
+    id: 'tutorial-first-workflow',
+    name: 'Start here: your first workflow',
+    description:
+      'A guided, no-code tour of the Studio. Follow the sticky notes to run a flow, open the Inspector, try a branch, and save your work.',
+    category: 'Tutorial',
+    icon: 'MousePointerClick',
+    accent: 'amber',
+    featured: true,
+    prompts: ['Learn the studio step by step', 'My first workflow', 'How do I run a workflow?'],
+    nodes: tutorialFirstNodes,
+    edges: tutorialFirstEdges,
+  },
+  {
+    id: 'tutorial-ai-and-share',
+    name: 'Start here: add AI and share your workflow',
+    description:
+      'A guided, no-code tour of AI steps, simple routing, and going Live. It runs offline with Demo AI and uses sticky notes to explain each click.',
+    category: 'Tutorial',
+    icon: 'Sparkles',
+    accent: 'iris',
+    featured: true,
+    prompts: ['Learn how to add AI', 'How do I share my workflow?', 'Studio tutorial with AI'],
+    nodes: tutorialAiNodes,
+    edges: tutorialAiEdges,
+  },
   {
     id: 'lead-qualifier',
     name: 'AI Lead Qualifier',
@@ -853,6 +1174,50 @@ export const TEMPLATES: WorkflowTemplate[] = [
     prompts: ['Review a contract', 'Extract contract terms and summarize'],
     nodes: contractNodes,
     edges: contractEdges,
+  },
+  {
+    id: 'meeting-action-list',
+    name: 'Meeting Notes to Action List',
+    description: 'Turn short meeting notes into a clear follow-up email with owners, next steps, and a ready subject line.',
+    category: 'Productivity',
+    icon: 'NotebookPen',
+    accent: 'teal',
+    prompts: ['Turn meeting notes into a follow-up email', 'Summarize meeting actions', 'Write a meeting recap'],
+    nodes: meetingActionNodes,
+    edges: meetingActionEdges,
+  },
+  {
+    id: 'receipt-sorter',
+    name: 'Receipt Sorter',
+    description: 'Read a receipt from text, sort it into the right category, and send large expenses for approval.',
+    category: 'Finance',
+    icon: 'Receipt',
+    accent: 'amber',
+    prompts: ['Sort receipts and expenses', 'Flag expenses over 100', 'Read a receipt'],
+    nodes: receiptSorterNodes,
+    edges: receiptSorterEdges,
+  },
+  {
+    id: 'weekly-meal-planner',
+    name: 'Weekly Meal Planner',
+    description: 'Plan seven simple dinners that fit your household, budget, diet, and pantry.',
+    category: 'Personal',
+    icon: 'CalendarDays',
+    accent: 'coral',
+    prompts: ['Plan meals for the week', 'Make a grocery-friendly dinner plan', 'Budget meal planner'],
+    nodes: mealPlannerNodes,
+    edges: mealPlannerEdges,
+  },
+  {
+    id: 'interview-prep-coach',
+    name: 'Interview Prep Coach',
+    description: 'Build a focused interview prep plan with practice questions, a checklist, and a question to ask the interviewer.',
+    category: 'Career',
+    icon: 'Contact',
+    accent: 'iris',
+    prompts: ['Prepare for an interview', 'Interview prep plan', 'Practice interview questions'],
+    nodes: interviewPrepNodes,
+    edges: interviewPrepEdges,
   },
 ];
 

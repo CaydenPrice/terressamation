@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Express } from 'express';
 import type { Item, Workflow, WorkflowEdge, WorkflowNode } from '../shared/types';
 import { getNodeType } from '../shared/catalog';
+import { TEMPLATES } from '../shared/templates';
 import { createApp } from '../server/app';
 import { Store } from '../server/store';
 import { runWorkflow } from '../server/engine';
@@ -427,7 +428,7 @@ describe('versions, variables, keys, and the public API', () => {
     expect(runs.body.executions.length).toBeGreaterThanOrEqual(2);
 
     const templates = await request(app).get('/api/v1/templates').set(bearer);
-    expect(templates.body.templates.length).toBe(12);
+    expect(templates.body.templates.length).toBe(TEMPLATES.length);
     const nodes = await request(app).get('/api/v1/nodes').set(bearer);
     expect(nodes.body.nodes.length).toBeGreaterThanOrEqual(32);
 

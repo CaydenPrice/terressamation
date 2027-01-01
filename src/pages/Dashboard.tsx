@@ -60,7 +60,8 @@ import { IconForName } from '../components/home/icons';
 import { useAppStore } from '../store/appStore';
 import { HOW_TO_STEPS } from '../lib/howTo';
 import { BROWSER_EDITION } from '../lib/edition';
-import { downloadWorkflowFile } from '../lib/download';
+import { downloadExportFile, prepareWorkflowExport, type PreparedWorkflowExport } from '../lib/download';
+import { ExportSecretWarningModal } from '../components/ExportSecretWarningModal';
 import { publicTriggerRoute, triggerPublicPaths } from '../lib/runLinks';
 import { SPONSOR_CTA_LABEL, SPONSOR_OFFER_URL, safeExternalUrl, sponsorBoard } from '../lib/sponsors';
 import {
@@ -345,6 +346,7 @@ function WorkflowCard({
   onCancelDelete,
   onDuplicate,
   onDelete,
+  onDownload,
   onMove,
 }: {
   workflow: Workflow;
@@ -356,6 +358,7 @@ function WorkflowCard({
   onCancelDelete: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  onDownload: () => void;
   onMove: (folderId: string | null) => void;
 }) {
   const trigger = workflow.nodes.find((node) => getNodeType(node.type)?.trigger);
@@ -503,7 +506,7 @@ function WorkflowCard({
               <button
                 type="button"
                 className="wf-icon-btn"
-                onClick={() => downloadWorkflowFile(workflow)}
+                onClick={onDownload}
                 aria-label={`Download ${workflow.name}`}
                 title="Download workflow JSON"
               >
@@ -589,6 +592,7 @@ export function Dashboard() {
   const [promptBusy, setPromptBusy] = useState(false);
   const [usingTemplateId, setUsingTemplateId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [pendingExport, setPendingExport] = useState<PreparedWorkflowExport | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [folderFilter, setFolderFilter] = useState<string>('all');
   const [tagFilter, setTagFilter] = useState<string>('all');
@@ -836,6 +840,21 @@ export function Dashboard() {
     const copy = await duplicateWorkflow(id);
     setBusyId(null);
     if (copy) toast(`Duplicated “${name}”.`, 'success');
+  }
+
+  function handleDownloadWorkflow(workflow: Workflow) {
+    const prepared = prepareWorkflowExport(workflow, 'terressamation', { filenameStyle: 'card' });
+    if (prepared.warnings.length > 0) {
+      setPendingExport(prepared);
+      return;
+    }
+    downloadExportFile(prepared.json, prepared.filename);
+  }
+
+  function handleConfirmExport() {
+    const pending = pendingExport;
+    setPendingExport(null);
+    if (pending) downloadExportFile(pending.json, pending.filename);
   }
 
   async function handleDelete(id: string, name: string) {
@@ -1396,6 +1415,7 @@ export function Dashboard() {
                   onCancelDelete={() => setPendingDelete(null)}
                   onDuplicate={() => void handleDuplicate(workflow.id, workflow.name)}
                   onDelete={() => void handleDelete(workflow.id, workflow.name)}
+                  onDownload={() => handleDownloadWorkflow(workflow)}
                   onMove={(folderId) => void handleMoveWorkflow(workflow.id, workflow.name, folderId)}
                 />
               ))}
@@ -1661,6 +1681,12 @@ export function Dashboard() {
           </div>
         </section>
       </div>
+      <ExportSecretWarningModal
+        open={pendingExport !== null}
+        warnings={pendingExport?.warnings ?? []}
+        onCancel={() => setPendingExport(null)}
+        onConfirm={handleConfirmExport}
+      />
     </AppShell>
   );
 }

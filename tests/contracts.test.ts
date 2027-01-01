@@ -343,11 +343,12 @@ describe('template integrity', () => {
   it('has valid nodes, edges, handles, and acyclic graphs in every template', () => {
     for (const template of TEMPLATES) {
       const ids = template.nodes.map((node) => node.id);
+      const flowNodes = template.nodes.filter((node) => node.type !== 'core.note');
       expect(new Set(ids).size, `${template.id} duplicate node ids`).toBe(ids.length);
       expect(new Set(template.edges.map((edge) => edge.id)).size, `${template.id} duplicate edge ids`).toBe(template.edges.length);
-      expect(ids.length, `${template.id} needs steps`).toBeGreaterThanOrEqual(3);
-      expect(template.edges.length, `${template.id} needs connections`).toBeGreaterThanOrEqual(ids.length - 1);
-      expect(template.nodes.some((node) => getNodeType(node.type)?.trigger), `${template.id} has no trigger`).toBe(true);
+      expect(flowNodes.length, `${template.id} needs steps`).toBeGreaterThanOrEqual(3);
+      expect(template.edges.length, `${template.id} needs connections`).toBeGreaterThanOrEqual(flowNodes.length - 1);
+      expect(flowNodes.some((node) => getNodeType(node.type)?.trigger), `${template.id} has no trigger`).toBe(true);
       expect(template.prompts?.length ?? 0, `${template.id} needs a starter prompt`).toBeGreaterThan(0);
       expect(template.category.trim().length).toBeGreaterThan(1);
       expect(template.description.trim().length).toBeGreaterThan(15);

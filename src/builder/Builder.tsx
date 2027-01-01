@@ -12,15 +12,11 @@ import type { Execution, Item, WorkflowTemplate } from '../../shared/types';
 import { validatePinnedData } from '../../shared/pin-data';
 import { api, errorMessage } from '../lib/api';
 import { BROWSER_EDITION } from '../lib/edition';
-import {
-  exportN8nJson,
-  exportTerressamationJson,
-  scanExportedSecrets,
-  type ExportSecretFinding,
-  type WorkflowFileFormat,
-} from '../lib/n8n';
+import type { WorkflowFileFormat } from '../lib/n8n';
+import { downloadExportFile, prepareWorkflowExport, type PreparedWorkflowExport } from '../lib/exportDownload';
 import { useAppStore } from '../store/appStore';
 import { Modal } from '../components/Modal';
+import { ExportSecretWarningModal } from '../components/ExportSecretWarningModal';
 import { Logo } from '../components/Logo';
 import { BuilderTopbar } from './BuilderTopbar';
 import { Canvas } from './Canvas';
@@ -47,27 +43,6 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
 }
 
-function slugify(name: string): string {
-  return (
-    name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 48) || 'workflow'
-  );
-}
-
-function downloadExportFile(json: string, filename: string): void {
-  const blob = new Blob([json], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 function BuilderSkeleton() {
   return (
@@ -145,12 +120,7 @@ export function Builder() {
   const [focusNodeId, setFocusNodeId] = useState<string | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
-  const [pendingExport, setPendingExport] = useState<{
-    format: WorkflowFileFormat;
-    json: string;
-    filename: string;
-    warnings: ExportSecretFinding[];
-  } | null>(null);
+  const [pendingExport, setPendingExport] = useState<PreparedWorkflowExport | null>(null);
   const [fitSignal, setFitSignal] = useState(0);
   const runBusyRef = useRef(false);
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
@@ -314,9 +284,12 @@ export function Builder() {
   );
 
   const finishExport = useCallback(
-    (format: WorkflowFileFormat, json: string, filename: string) => {
-      downloadExportFile(json, filename);
-      toast(format === 'n8n' ? `Exported ${filename} for n8n` : `Exported ${filename}`, 'success');
+    (prepared: PreparedWorkflowExport) => {
+      downloadExportFile(prepared.json, prepared.filename);
+      toast(
+        prepared.format === 'n8n' ? `Exported ${prepared.filename} for n8n` : `Exported ${prepared.filename}`,
+        'success',
+      );
     },
     [toast],
   );
@@ -324,14 +297,12 @@ export function Builder() {
   const handleExport = useCallback(
     (format: WorkflowFileFormat = 'terressamation') => {
       if (!workflow) return;
-      const json = format === 'n8n' ? exportN8nJson(workflow) : exportTerressamationJson(workflow);
-      const filename = `${slugify(workflow.name)}.${format === 'n8n' ? 'n8n' : 'terressamation'}.json`;
-      const warnings = scanExportedSecrets(json);
-      if (warnings.length > 0) {
-        setPendingExport({ format, json, filename, warnings });
+      const prepared = prepareWorkflowExport(workflow, format);
+      if (prepared.warnings.length > 0) {
+        setPendingExport(prepared);
         return;
       }
-      finishExport(format, json, filename);
+      finishExport(prepared);
     },
     [workflow, finishExport],
   );
@@ -732,58 +703,17 @@ export function Builder() {
         onInsert={handleInsertTemplate}
       />
 
-      <Modal
+      <ExportSecretWarningModal
         open={pendingExport !== null}
-        onClose={() => setPendingExport(null)}
-        eyebrow="Review export"
-        title="Possible secrets in this export"
-        width={560}
-      >
-        {pendingExport && (
-          <>
-            <p className="export-warn-lead">
-              The file was not downloaded yet. Exports remove known credential fields, but these free-text fields still
-              look like they contain secrets:
-            </p>
-            <ul className="export-warn-list">
-              {pendingExport.warnings.slice(0, 8).map((finding, index) => (
-                <li key={`${finding.where}-${index}`}>
-                  <strong>{finding.where}</strong>
-                  <span>{finding.kinds.join(', ')}</span>
-                </li>
-              ))}
-            </ul>
-            {pendingExport.warnings.length > 8 && (
-              <p className="export-warn-more">and {pendingExport.warnings.length - 8} more fields.</p>
-            )}
-            <p className="export-warn-note">
-              Cancel to remove these values and export again, or export anyway if they are harmless test values. Use
-              saved Connections for real secrets so they never enter a workflow file.
-            </p>
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => setPendingExport(null)}
-                data-autofocus="true"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn btn-danger"
-                onClick={() => {
-                  const pending = pendingExport;
-                  setPendingExport(null);
-                  finishExport(pending.format, pending.json, pending.filename);
-                }}
-              >
-                Export anyway
-              </button>
-            </div>
-          </>
-        )}
-      </Modal>
+        warnings={pendingExport?.warnings ?? []}
+        onCancel={() => setPendingExport(null)}
+        onConfirm={() => {
+          const pending = pendingExport;
+          if (!pending) return;
+          setPendingExport(null);
+          finishExport(pending);
+        }}
+      />
 
       <Modal
         open={shortcutsOpen}

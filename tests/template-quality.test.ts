@@ -150,16 +150,19 @@ describe('shipped templates: polished, honest final outputs', () => {
   it('defines complete, wired, catalog-backed templates', () => {
     expect(TEMPLATES.length).toBeGreaterThanOrEqual(6);
     for (const template of TEMPLATES) {
-      expect(template.nodes.length, template.id).toBeGreaterThan(2);
-      expect(template.edges.length, template.id).toBeGreaterThanOrEqual(template.nodes.length - 1);
+      const flowNodes = template.nodes.filter((node) => node.type !== 'core.note');
+      expect(flowNodes.length, template.id).toBeGreaterThan(2);
+      expect(template.edges.length, template.id).toBeGreaterThanOrEqual(flowNodes.length - 1);
       const ids = new Set(template.nodes.map((node) => node.id));
       for (const node of template.nodes) expect(getNodeType(node.type), `${template.id}:${node.type}`).toBeDefined();
       for (const edge of template.edges) {
         expect(ids.has(edge.source), `${template.id} edge source`).toBe(true);
         expect(ids.has(edge.target), `${template.id} edge target`).toBe(true);
       }
-      expect(template.nodes.some((node) => getNodeType(node.type)?.trigger), `${template.id} trigger`).toBe(true);
-      expect(template.nodes.some((node) => getNodeType(node.type)?.category === 'ai'), `${template.id} AI step`).toBe(true);
+      expect(flowNodes.some((node) => getNodeType(node.type)?.trigger), `${template.id} trigger`).toBe(true);
+      if (template.category !== 'Tutorial') {
+        expect(flowNodes.some((node) => getNodeType(node.type)?.category === 'ai'), `${template.id} AI step`).toBe(true);
+      }
     }
   });
 
@@ -979,6 +982,147 @@ describe('AI providers through the workflow engine (mocked HTTP)', () => {
     expect(execution.error).toMatch(/rejected the API key/);
     expect(execution.output).toEqual([]);
     expect(execution.steps.map((step) => step.status)).toEqual(['success', 'error']);
+  });
+});
+
+/* ------------------- New practical and tutorial templates --------------- */
+
+describe('new practical and tutorial templates', () => {
+  it('starts the gallery with two guided Tutorial templates that explain the Studio', async () => {
+    const tutorials = TEMPLATES.filter((template) => template.category === 'Tutorial');
+    expect(tutorials).toHaveLength(2);
+    expect(TEMPLATES.slice(0, 2).map((template) => template.id)).toEqual([
+      'tutorial-first-workflow',
+      'tutorial-ai-and-share',
+    ]);
+
+    for (const template of tutorials) {
+      expect(template.featured, template.id).toBe(true);
+      expect(template.description, template.id).toMatch(/no-code/i);
+      const notes = template.nodes.filter((node) => node.type === 'core.note');
+      expect(notes.length, `${template.id} sticky notes`).toBeGreaterThanOrEqual(4);
+      for (const note of notes) {
+        expect(String(note.config.text).trim().length, `${template.id}:${note.id}`).toBeGreaterThan(40);
+        expect(['yellow', 'pink', 'blue', 'green'], `${template.id}:${note.id}`).toContain(note.config.color);
+      }
+      const flowNodes = template.nodes.filter((node) => node.type !== 'core.note');
+      expect(flowNodes.length, template.id).toBeGreaterThan(2);
+      expect(template.edges.length, template.id).toBeGreaterThanOrEqual(flowNodes.length - 1);
+      expect(template.nodes.some((node) => node.type === 'core.code'), `${template.id} uses no Code step`).toBe(false);
+      expect(flowNodes.some((node) => getNodeType(node.type)?.trigger), `${template.id} trigger`).toBe(true);
+      const flowIds = new Set(flowNodes.map((node) => node.id));
+      for (const edge of template.edges) {
+        expect(flowIds.has(edge.source), `${template.id} edge source`).toBe(true);
+        expect(flowIds.has(edge.target), `${template.id} edge target`).toBe(true);
+      }
+      const guide = notes.map((note) => String(note.config.text)).join('\n');
+      for (const word of ['Run workflow', 'Inspector', 'Run panel', 'Checks', 'Templates', 'Connections']) {
+        expect(guide, `${template.id} explains ${word}`).toContain(word);
+      }
+    }
+
+    const first = await runTemplate('tutorial-first-workflow');
+    expect(first.status, first.error).toBe('success');
+    const firstOut = firstJson(first.output);
+    expect(firstOut.greeting).toBe('Hello Ada! You just ran your first workflow.');
+    expect(String(firstOut.tip)).toContain('Change Ada');
+    expect(JSON.stringify(firstOut)).not.toMatch(PLACEHOLDER_RE);
+    expect(stepsByName(first)['Try another topic'].status).toBe('skipped');
+
+    const second = await runTemplate('tutorial-ai-and-share');
+    expect(second.status, second.error).toBe('success');
+    const secondOut = firstJson(second.output);
+    expect(secondOut.reply).toMatch(/^Hi Jordan,/);
+    expect(String(secondOut.reply)).toContain('billing lead');
+    expect(secondOut.owner).toBe('Billing team');
+    expect(secondOut.status).toBe('needs review');
+    expect(secondOut.channel).toBe('email');
+    expect(JSON.stringify(secondOut)).not.toMatch(PLACEHOLDER_RE);
+    expect(stepsByName(second)['Route to support'].status).toBe('skipped');
+
+    const other = await runTemplate('tutorial-ai-and-share', {
+      triggerData: { customer: 'Sam Rivera', question: 'Hello, how do I change my display name?' },
+    });
+    expect(other.status, other.error).toBe('success');
+    const otherOut = firstJson(other.output);
+    expect(otherOut.owner).toBe('Support team');
+    expect(otherOut.priority).toBe('normal');
+    expect(otherOut.status).toBe('ready to send');
+    expect(stepsByName(other)['Route to billing'].status).toBe('skipped');
+  });
+
+  it('adds practical no-code templates that run offline with useful results', async () => {
+    const ids = ['meeting-action-list', 'receipt-sorter', 'weekly-meal-planner', 'interview-prep-coach'];
+    for (const id of ids) {
+      const template = TEMPLATES.find((entry) => entry.id === id);
+      expect(template, id).toBeDefined();
+      expect(template?.nodes.some((node) => node.type === 'core.code'), `${id} uses no Code step`).toBe(false);
+    }
+
+    const meeting = await runTemplate('meeting-action-list');
+    expect(meeting.status, meeting.error).toBe('success');
+    const meetingOut = firstJson(meeting.output);
+    expect(meetingOut.status).toBe('ready to send');
+    expect(meetingOut.subject).toBe('Follow-up: Weekly launch sync');
+    const meetingReply = String(meetingOut.reply);
+    expect(meetingReply).toMatch(/^Hi Maya and Jordan,/);
+    expect(meetingReply).toContain('pricing page copy');
+    expect(meetingReply).toContain('launch email draft');
+    expect(meetingReply).toContain('customer webinar');
+    expect(meetingReply).not.toMatch(PLACEHOLDER_RE);
+    expect(meetingReply).not.toMatch(/Demo AI|Connect Ollama/);
+
+    const receipt = await runTemplate('receipt-sorter');
+    expect(receipt.status, receipt.error).toBe('success');
+    const receiptOut = firstJson(receipt.output);
+    expect(receiptOut.status).toBe('needs approval');
+    expect(receiptOut.owner).toBe('Finance lead');
+    expect(receiptOut.data).toMatchObject({
+      merchant: 'Harbor Office Supply',
+      date: '2027-01-08',
+      amount: 184.5,
+      category: 'Office supplies',
+    });
+    expect(String(receiptOut.nextStep)).toContain('finance tracker');
+    expect(JSON.stringify(receiptOut)).not.toMatch(PLACEHOLDER_RE);
+    expect(stepsByName(receipt)['Auto-file'].status).toBe('skipped');
+
+    const small = await runTemplate('receipt-sorter', {
+      triggerData: {
+        message:
+          'Merchant: Corner Cafe\nDate: 2027-01-09\nAmount: $18.20\nCategory: Meals\nPayment: Company card',
+      },
+    });
+    expect(small.status, small.error).toBe('success');
+    const smallOut = firstJson(small.output);
+    expect(smallOut.status).toBe('auto-filed');
+    expect(smallOut.data).toMatchObject({ merchant: 'Corner Cafe', amount: 18.2 });
+    expect(stepsByName(small)['Needs approval'].status).toBe('skipped');
+
+    const meal = await runTemplate('weekly-meal-planner');
+    expect(meal.status, meal.error).toBe('success');
+    const mealOut = firstJson(meal.output);
+    expect(mealOut.title).toBe('7-day dinner plan');
+    expect(mealOut.status).toBe('ready to review');
+    const mealPlan = String(mealOut.plan);
+    expect(mealPlan).toContain('2 adults');
+    expect(mealPlan).toContain('vegetarian, no peanuts');
+    expect(mealPlan).toContain('$90');
+    expect(mealPlan).not.toMatch(PLACEHOLDER_RE);
+    expect(mealPlan).not.toMatch(/Demo AI|Connect Ollama/);
+
+    const interview = await runTemplate('interview-prep-coach');
+    expect(interview.status, interview.error).toBe('success');
+    const interviewOut = firstJson(interview.output);
+    expect(interviewOut.title).toBe('Interview prep: Customer Success Manager');
+    expect(interviewOut.status).toBe('ready');
+    expect(String(interviewOut.checklist)).toContain('Re-read the job post');
+    const coach = String(interviewOut.coach);
+    expect(coach).toContain('Customer Success Manager');
+    expect(coach).toContain('Northwind Labs');
+    expect(coach).toContain('2027-01-20');
+    expect(coach).not.toMatch(PLACEHOLDER_RE);
+    expect(coach).not.toMatch(/Demo AI|Connect Ollama/);
   });
 });
 
