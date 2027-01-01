@@ -14,6 +14,7 @@ import { customNodeTypeDef, normalizeCustomNodeInput } from '../../shared/custom
 import { getIntegrationDef } from '../../shared/integrations/index';
 import { normalizePinnedData } from '../../shared/pin-data';
 import { normalizeLocaleTag, parseWorkflowLocaleSetting } from '../../shared/locale';
+export { scanExportedSecrets, type ExportSecretFinding } from '../../shared/export-secrets';
 
 /** Resolve a node definition, including definitions embedded in custom API nodes. */
 function nodeTypeDef(node: WorkflowNode): NodeTypeDef | undefined {
@@ -148,7 +149,13 @@ function isSecretKeyName(key: string): boolean {
   const compact = compactName(key);
   if (!compact) return false;
   if (DANGEROUS_KEYS.has(key)) return true;
-  if (/secret|password|passwd|credential|apikey|privatekey|accesskey/.test(compact)) return true;
+  if (
+    /secret|password|passwd|passcode|passphrase|credential|apikey|authkey|clientkey|consumerkey|privatekey|accesskey|signingkey|encryptionkey|masterkey|licensekey|servicekey|subscriptionkey|sessionkey|sharedkey|accountkey|storagekey/.test(
+      compact,
+    )
+  ) {
+    return true;
+  }
   if (/authtoken|accesstoken|refreshtoken|idtoken|bearertoken|sessiontoken|oauthtoken/.test(compact)) return true;
   if (compact === 'token' || compact === 'pwd' || compact.endsWith('pwd')) return true;
   if (compact.endsWith('token') && !compact.endsWith('tokens')) return true;
@@ -184,7 +191,13 @@ function isSensitiveQueryName(name: string): boolean {
   ) {
     return true;
   }
-  if (/secret|password|passwd|credential|apikey|accesskey|privatekey/.test(compact)) return true;
+  if (
+    /secret|password|passwd|passcode|passphrase|credential|apikey|authkey|clientkey|consumerkey|accesskey|privatekey|signingkey|encryptionkey|masterkey|licensekey|servicekey|subscriptionkey|sessionkey|sharedkey|accountkey|storagekey/.test(
+      compact,
+    )
+  ) {
+    return true;
+  }
   if (/token|signature/.test(compact)) return true;
   if (compact === 'pwd' || compact.endsWith('pwd')) return true;
   return false;
@@ -209,19 +222,32 @@ function redactInlineSecrets(text: string): string {
     return looksLikeToken ? `${scheme} [redacted]` : match;
   });
   out = out
-    .replace(/\bsk-(?:live-|test-|proj-)?[A-Za-z0-9_-]{20,}\b/g, '[redacted]')
+    .replace(/-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----/g, '[redacted private key]')
+    .replace(/\bsk-(?:live-|test-|proj-)?[A-Za-z0-9_-]{16,}\b/g, '[redacted]')
+    .replace(/\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b/g, '[redacted]')
+    .replace(/\bwhsec_[A-Za-z0-9]{16,}\b/g, '[redacted]')
     .replace(/\beyJ[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, '[redacted]')
     .replace(/\bgh[pousr]_[A-Za-z0-9]{20,}\b/g, '[redacted]')
     .replace(/\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, '[redacted]')
     .replace(/\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g, '[redacted]')
-    .replace(/\bAIza[0-9A-Za-z_-]{30,}\b/g, '[redacted]')
-    .replace(/\bAKIA[0-9A-Z]{16}\b/g, '[redacted]');
+    .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, '[redacted]')
+    .replace(/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g, '[redacted]')
+    .replace(/\bya29\.[A-Za-z0-9_-]{20,}\b/g, '[redacted]')
+    .replace(/\bglpat-[A-Za-z0-9_-]{16,}\b/g, '[redacted]')
+    .replace(/\bnpm_[A-Za-z0-9]{20,}\b/g, '[redacted]')
+    .replace(/\bSG\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, '[redacted]');
   return out;
 }
 
-/** Remove userinfo and redact sensitive query values in an http(s) URL string without reformatting it. */
-function redactUrlSecrets(text: string): string {
-  if (!/^https?:\/\//i.test(text)) return text;
+/** Remove Slack and Discord webhook URLs wherever they are typed. */
+function redactChatWebhookUrls(text: string): string {
+  return text
+    .replace(/\bhttps?:\/\/hooks\.slack\.com\/(?:services|workflows|triggers)\/[A-Za-z0-9/_-]+/gi, 'https://hooks.slack.com/services/[redacted]')
+    .replace(/\bhttps?:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[A-Za-z0-9._-]+/gi, 'https://discord.com/api/webhooks/[redacted]');
+}
+
+/** Remove userinfo and redact sensitive query values in one http(s) URL without reformatting it. */
+function redactSingleUrlSecrets(text: string): string {
   let out = text.replace(/^(https?:\/\/)([^/?#@]+)@/i, '$1');
   const queryStart = out.indexOf('?');
   if (queryStart < 0) return out;
@@ -233,20 +259,58 @@ function redactUrlSecrets(text: string): string {
     if (!part) return part;
     const eq = part.indexOf('=');
     const rawKey = eq >= 0 ? part.slice(0, eq) : part;
+    const rawValue = eq >= 0 ? part.slice(eq + 1) : '';
     let decodedKey = rawKey;
+    let decodedValue = rawValue;
     try {
       decodedKey = decodeURIComponent(rawKey.replace(/\+/g, ' '));
+      decodedValue = decodeURIComponent(rawValue.replace(/\+/g, ' '));
     } catch {
       // Keep the raw key when it is not valid percent-encoding.
     }
+    // Keep expressions such as {{ $json.token }} so exported workflows still work.
+    if (/\{\{[\s\S]*?\}\}/.test(rawValue) || /\{\{[\s\S]*?\}\}/.test(decodedValue)) return part;
     return isSensitiveQueryName(decodedKey) ? `${rawKey}=[redacted]` : part;
   });
   out = `${out.slice(0, queryStart + 1)}${parts.join('&')}${tail}`;
   return out;
 }
 
-function sanitizeString(value: string): string {
-  return redactInlineSecrets(redactUrlSecrets(value));
+const URL_IN_TEXT = /https?:\/\/(?:\{\{[^}]*\}\}|[^\s"'<>])+/gi;
+
+/** Remove userinfo and redact sensitive query values in URLs, including URLs inside free text. */
+function redactUrlSecrets(text: string): string {
+  const withChats = redactChatWebhookUrls(text);
+  if (!withChats.includes('://')) return withChats;
+  return withChats.replace(URL_IN_TEXT, (match) => redactSingleUrlSecrets(match));
+}
+
+const SECRET_ASSIGNMENT_KEY =
+  'api[_-]?key|apikey|auth[_-]?key|authkey|auth[_-]?token|access[_-]?token|refresh[_-]?token|client[_-]?secret|clientkey|consumerkey|private[_-]?key|secret(?:[_-]?key)?|password|passwd|passcode|passphrase|pwd|session[_-]?token|token|x-api-key';
+const SECRET_ASSIGNMENT_RE = new RegExp(
+  `\\b(${SECRET_ASSIGNMENT_KEY})(\\s*[:=]\\s*)(?:"([^"\\n]{4,})"|'([^'\\n]{4,})'|([^\\s"'&,;<>()\\[\\]{}.:$]{4,})(?=$|[\\s"'&,<>]))`,
+  'gi',
+);
+const TYPE_WORDS = /^(?:string|number|boolean|unknown|any|null|undefined|true|false|object|void|never)$/i;
+
+/** Redact literal `key=value` or `key: value` secrets left in non-code text. */
+function redactKeyValueSecrets(text: string): string {
+  if (!text) return text;
+  return text.replace(SECRET_ASSIGNMENT_RE, (match, key: string, sep: string, dq?: string, sq?: string, bare?: string) => {
+    const value = dq ?? sq ?? bare ?? '';
+    if (!value || value === '[redacted]' || /\{\{[\s\S]*?\}\}/.test(value)) return match;
+    if (dq !== undefined || sq !== undefined) {
+      const quote = dq !== undefined ? '"' : "'";
+      return `${key}${sep}${quote}[redacted]${quote}`;
+    }
+    if (TYPE_WORDS.test(value) || /[.$]/.test(value)) return match;
+    return `${key}${sep}[redacted]`;
+  });
+}
+
+function sanitizeString(value: string, allowAssignments = true): string {
+  const out = redactInlineSecrets(redactUrlSecrets(value));
+  return allowAssignments ? redactKeyValueSecrets(out) : out;
 }
 
 function sanitizeHeaderEntry(entry: unknown): unknown {
@@ -335,6 +399,10 @@ function sanitizeValue(value: unknown, depth: number, extraSecretKeys?: Set<stri
     const out: Dict = {};
     for (const [key, entry] of Object.entries(value)) {
       if (DANGEROUS_KEYS.has(key) || isSecretKeyName(key) || extraSecretKeys?.has(key)) continue;
+      if (typeof entry === 'string' && /^(?:code|script)$/i.test(key)) {
+        safeSet(out, key, sanitizeString(entry, false));
+        continue;
+      }
       let next = entry;
       if (/^headers$/i.test(key)) next = sanitizeHeaderEntry(entry);
       else if (/^query$/i.test(key)) next = sanitizeQueryEntry(entry);
@@ -801,7 +869,7 @@ function httpParams(c: Dict): Dict {
       try {
         cleanBody = JSON.stringify(sanitizeValue(JSON.parse(body), 0));
       } catch {
-        cleanBody = redactInlineSecrets(cleanBody);
+        cleanBody = sanitizeString(body);
       }
       params.jsonBody = toN8nExpr(cleanBody);
     }
@@ -1450,7 +1518,7 @@ export function toN8nWorkflow(workflow: Workflow): N8nWorkflowJson {
       type: spec.type,
       typeVersion: spec.typeVersion,
       position: [Math.round(num(node.position?.x, 0)), Math.round(num(node.position?.y, 0))],
-      ...(notes ? { notes: notes.slice(0, 600) } : {}),
+      ...(notes ? { notes: sanitizeString(notes).slice(0, 600) } : {}),
       ...(node.disabled ? { disabled: true } : {}),
       ...n8nNodeRuntimeSettings(node.settings),
     };

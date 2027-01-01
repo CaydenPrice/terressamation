@@ -22,7 +22,7 @@ Integration nodes read credentials from the node settings, or from a saved conne
 - In both editions you can add an **HTTP header** connection under **Connections** (for example `Authorization: Bearer …`) and select it in the node's **Saved connection** field. In the browser edition it is a local demo connection kept in this browser only; the server edition encrypts it at rest. Some services need extra headers, such as `Notion-Version`, so a token field is usually simpler.
 - The browser edition calls the service API directly from your browser. The service must allow cross-origin requests (CORS). Some providers block browser calls. Use the server edition for those. For the AI connections on **Connections**, Ollama at `http://localhost` may also be blocked by the browser on an HTTPS page.
 - Saved provider keys in the browser edition stay in local storage without a passcode. Do not use production keys on a shared computer; use a separate browser profile or the server edition.
-- **Exports are scrubbed, not a guarantee.** Terressamation JSON, n8n JSON, and template exports remove secret-named fields (such as `token`, `password`, `apiKey`, `authToken`, and similar names), sensitive header and query rows, Slack and Discord webhook URLs, embedded URL usernames and passwords, sensitive URL query values, and literal secrets found in custom API node header, query, and body templates. Free-text fields are exported as written: Code steps, notes, prompts, variable values, and arbitrary URL or body text may contain secrets that no scrubber can detect. Review every export before sharing it, and use saved Connections for secrets instead of typing them into nodes.
+- **Exports are scrubbed, not a guarantee.** Terressamation JSON, n8n JSON, and template exports remove secret-named and look-alike fields (such as `token`, `password`, `apiKey`, `authKey`, `clientKey`, `passphrase`, and similar names), sensitive header and query rows, Slack and Discord webhook URLs anywhere in text, URL usernames, passwords, and sensitive query values in free text, literal `key=value` secrets outside Code steps, and literal secrets found in custom API node header, query, and body templates. Code steps and other free-text fields can still contain secrets that no scrubber can detect, so the Builder scans each export before download and asks for confirmation when it finds likely secrets. Review every export before sharing it, and use saved Connections for secrets instead of typing them into nodes.
 - **Imports, preview, and Code steps.** Every import shows a summary preview first: source format, file name, workflow name, step and connection counts, warnings, and skipped items. Nothing is created until you confirm. Imported Terressamation or n8n workflows can include Code steps, which run as unsandboxed JavaScript. In the browser edition, Code runs in this page and can read data in this browser's storage and contact other sites. Workflows that contain Code steps keep an explicit trust warning and trust button before import; only import files from people you trust. Files over 2 MB are rejected by the Import button, and the parser also rejects oversized, deeply nested, or too-large workflows (more than 200 nodes or 500 connections).
 
 ### Browser edition: local to this browser
@@ -494,7 +494,7 @@ Node: `action.slack`. Auth: **Slack webhook URL** (an incoming webhook). No toke
 4. Choose the channel the app posts to and allow access. Copy the webhook URL (`https://hooks.slack.com/services/...`).
 5. Paste it into the node's **Slack webhook URL** field. Write your message in **Message**. Slack formatting (`*bold*`, links, line breaks) works.
 
-Webhook URLs are bearer secrets: anyone with the URL can post to that channel. Exports scrub Slack and Discord webhook URLs, but do not rely on that alone: free-text fields such as notes and messages are exported as written. Review exports before sharing them. Remove the webhook in the Slack app settings if it leaks.
+Webhook URLs are bearer secrets: anyone with the URL can post to that channel. Exports scrub Slack and Discord webhook URLs where they are recognized, and the Builder warns before download when free text still looks like a secret. Review exports before sharing them, and remove the webhook in the Slack app settings if it leaks.
 
 ### Discord
 
@@ -505,7 +505,7 @@ Node: `action.discord`. Auth: **Discord webhook URL**. No token field.
 3. Paste it into the node's **Discord webhook URL** field. Set **Message** (the default uses `{{ $json.summary }}`) and optionally a **Bot name**.
 4. Save. Discord webhooks post directly to the chosen channel.
 
-Keep the webhook URL private. Anyone with it can post to that channel. Exports scrub Discord webhook URLs, but free-text fields are exported as written, so review exports before sharing. Delete and recreate the webhook if it leaks.
+Keep the webhook URL private. Anyone with it can post to that channel. Exports scrub Slack and Discord webhook URLs where recognized, and the Builder warns before download when free text still looks like it holds a secret. Review exports before sharing them. Delete and recreate the webhook if it leaks.
 
 ### Telegram
 
@@ -622,7 +622,7 @@ The credential fields are added to every custom node automatically:
 - **Auth `bearer` or `header`** adds a **token** setting named **API token**.
 - **Auth `basic`** adds **username** and **password** settings.
 
-These settings hold your secret values. You cannot use `token`, `username`, `password`, `__proto__`, `constructor`, or `prototype` as custom field keys. The node definition itself should contain no secret; secrets live in each node's settings in the workflow. Secret-named fields, sensitive header and query rows, sensitive URL values, and detectable literal secrets in `customDef` header, query, and body templates are scrubbed from Terressamation JSON, n8n JSON, and template exports. Free-text template values and notes are exported as written, so keep literal secrets out of node definitions, URLs, and body templates.
+These settings hold your secret values. You cannot use `token`, `username`, `password`, `__proto__`, `constructor`, or `prototype` as custom field keys. The node definition itself should contain no secret; secrets live in each node's settings in the workflow. Secret-named fields, sensitive header and query rows, sensitive URL values, and detectable literal secrets in `customDef` header, query, and body templates are scrubbed from Terressamation JSON, n8n JSON, and template exports. Other free-text template values and notes are exported as written, though recognizable secrets in them are scrubbed and the Builder warns before download when free text still looks secret. Keep literal secrets out of node definitions, URLs, and body templates.
 
 ### Placeholders and expressions
 
@@ -668,7 +668,7 @@ These settings hold your secret values. You cannot use `token`, `username`, `pas
 - **Use least privilege.** Request only the scopes, permissions, and bases or repositories the workflow needs. Prefer Stripe restricted keys, GitHub fine-grained tokens, and read-only scopes where you can.
 - **Start in test mode.** Use Stripe test keys, a development Meta app, or a test workspace before connecting production data.
 - **Keep tokens short-lived.** Set expiry dates on personal access tokens and rotate keys on a schedule. Revoke tokens you no longer use.
-- **Never put secrets in exports or screenshots.** Secret-named fields, sensitive header and query rows, webhook URLs, and sensitive URL values are scrubbed from exports, but free-text fields such as Code steps, notes, prompts, and arbitrary body text are exported as written. Check a downloaded workflow before sharing it, and prefer Connections or node auth fields over pasting keys into notes or templates.
+- **Never put secrets in exports or screenshots.** Secret-named and look-alike fields, sensitive header and query rows, webhook URLs, URL credentials, and literal `key=value` secrets outside Code steps are scrubbed from exports. The Builder also warns before download when free-text fields such as Code, notes, or prompts still look like they hold a secret. Check a downloaded workflow before sharing it, and prefer Connections or node auth fields over pasting keys into notes or templates.
 - **Prefer the server edition for real credentials.** The server edition encrypts saved Connections and keeps data off shared browser profiles. The browser edition keeps everything in this browser's local storage; avoid production keys on shared computers.
 - **Revoke on a leak.** If a token or webhook URL leaks, revoke or regenerate it at the provider first, then update your workflows. Deleting a workflow does not revoke keys at the provider.
 - **Watch your logs.** Run history can contain API responses. Avoid storing full secrets in variable values or notes, and clear old runs if they contain sensitive data.

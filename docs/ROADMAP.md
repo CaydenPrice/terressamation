@@ -25,15 +25,12 @@ For the current status of every feature, see [`FEATURES.md`](FEATURES.md).
 - **Webhook auth:** Header token, Basic auth, and HMAC-SHA256 signatures over the raw request body (no timestamp tolerance or replay protection yet), with signature redaction and export scrubbing.
 - **Workflow timeout:** optional 1–600 second limit in workflow settings, enforced across nodes, waits, retries, network calls, and sub-workflows in both editions.
 - **Separate error output branch:** every action step can send failed items to its own **Error** port with an `error` field instead of stopping the run or mixing errors into normal output. Edges round-trip in Terressamation and n8n JSON.
+- **Export secret scrubbing and warnings:** exports now scrub Slack and Discord webhook URLs inside free text, URL credentials and sensitive query values inside text, look-alike secret key names in bodies and config, and literal `key=value` secrets outside Code steps. Before a download, the Builder scans the export for likely secrets in free-text fields and asks for confirmation when it finds any.
 - **Dark theme:** an optional dark counterpart for the warm paper theme, toggled from the sidebar footer and saved per browser, with dark styles for the studio, builder, inspector, run panels, public pages, webhook log, and test cases plus AA contrast checks.
 
 Some roadmap items below remain partly open: version compare restores whole versions (not single fields), and run links point to the same browser or server where the run exists (not signed or expiring links).
 
 ## Now (next stretch)
-
-### Make the public surface safer and clearer
-
-- **Secret scanning in exports.** Extend scrubbing and warnings to look-alike keys typed into URLs, bodies, prompts, and Slack/Discord webhook URLs.
 
 ### Finish the everyday builder loop
 

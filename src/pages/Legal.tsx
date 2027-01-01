@@ -275,11 +275,12 @@ function PrivacyContent() {
             workflows, runs, keys, or the data folder to remove it, and remember backups.
           </li>
           <li>
-            <strong>Exports:</strong> downloaded workflow files and n8n JSON files scrub secret-named fields
-            (such as token, password, and API key), sensitive header and query rows, webhook URLs, sensitive
-            URL values, and detectable literal secrets in custom API templates. Free-text fields such as Code,
-            notes, prompts, and arbitrary URL or body text are exported as written. Review every file before
-            you share it; exported files keep custom API node definitions.
+            <strong>Exports:</strong> downloaded workflow files and n8n JSON files scrub secret-named and
+            look-alike fields (such as token, password, authKey, and API key), sensitive header and query rows,
+            webhook URLs in text, URL credentials, literal `key=value` secrets outside Code steps, and detectable
+            literal secrets in custom API templates. The Builder warns before download when free text such as
+            Code or prompts still looks like a secret. Code steps and other free text are exported as written, so
+            review every file before you share it; exported files keep custom API node definitions.
           </li>
         </ul>
       </Sec>
@@ -287,7 +288,7 @@ function PrivacyContent() {
       <Sec id="privacy-security" title="How we protect your data">
         <ul className="legal-list">
           <li>Saved connections and API keys are masked in browser API responses; API keys are stored only as SHA-256 hashes.</li>
-          <li>Workflow exports scrub common secret fields, sensitive headers and query rows, webhook URLs, and sensitive URL values. Free-text fields such as Code, notes, prompts, and body text are exported as written. Sensitive headers and query values are redacted from saved local webhook and form runs.</li>
+          <li>Workflow exports scrub common secret and look-alike fields, sensitive headers and query rows, webhook URLs in text, URL credentials, and literal `key=value` secrets outside Code steps. The Builder warns before download when free text such as Code or prompts still looks like a secret. Code steps and other free text are exported as written. Sensitive headers and query values are redacted from saved local webhook and form runs.</li>
           <li>API keys are workspace-admin level: anyone with a key can read workflows, including tokens typed directly into node fields. Prefer saved Connections for secrets and revoke keys you no longer need. Browser-edition local keys only gate the local demo console and are not a security boundary.</li>
           <li>Expressions run in a limited interpreter with no access to browser or Node globals. Outbound requests block cloud metadata addresses, block loopback and private network addresses by default, re-check redirects, and cap response size.</li>
           <li>The browser edition uses a strict Content Security Policy and makes no network calls for local API routes.</li>
@@ -558,9 +559,10 @@ function TermsContent() {
             page under the same GitHub Pages account origin could read this browser’s local storage.
           </li>
           <li>
-            <strong>Exports and imports.</strong> Exported workflow files scrub secret-named fields, sensitive
-            header and query rows, webhook URLs, and sensitive URL values, but free-text fields such as code,
-            notes, prompts, and body text are exported as written. Review exports before sharing them. Imported
+            <strong>Exports and imports.</strong> Exported workflow files scrub secret-named and look-alike
+            fields, sensitive header and query rows, webhook URLs in text, URL credentials, and literal
+            `key=value` secrets outside Code steps, and the Builder warns before download when free text still
+            looks like a secret. Code steps and other free text are exported as written. Review exports before sharing them. Imported
             workflows can contain Code steps, which run as unsandboxed JavaScript; only import files from
             sources you trust. The app asks you to confirm before importing a workflow that contains Code
             steps.

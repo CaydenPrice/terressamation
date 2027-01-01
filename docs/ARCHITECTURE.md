@@ -48,6 +48,7 @@ Express 5 server (server/index.ts, server/app.ts)
 | `server/scheduler.ts` | In-process polling scheduler for Live schedule triggers |
 | `server/index.ts` | Startup, seeding, production static mode, graceful shutdown |
 | `src/lib/n8n.ts` | Terressamation/n8n JSON conversion, export scrubbing, and import limits |
+| `shared/export-secrets.ts` | Scans finished exports for likely secrets in free-text fields; returns field labels and secret kinds only, never values |
 | `src/lib/workflowDiff.ts`, `src/lib/importPreview.ts` | Pure version-diff logic and import summary preview data |
 | `src/lib/dataView.ts`, `src/components/DataViews.tsx` | Row flattening, schema inference, and accessible JSON / Table / Schema output tabs |
 | `src/lib/runLinks.ts` | Run deep-link URLs and public trigger path helpers |
@@ -175,7 +176,7 @@ The scheduler polls every 15 seconds (configurable in tests). For each Live sche
 | --- | --- |
 | Credentials at rest | AES-256-GCM; key from env or mode-600 file |
 | Credential exposure | Metadata-only API; masked hints; stripped from exports |
-| Export files | Secret-named fields, credential ids, webhook URLs, sensitive URL query/userinfo values, and detectable secrets in custom-node header/query/body templates removed. Free-text fields (code, notes, prompts, arbitrary body text) are exported as written, so review exports before sharing |
+| Export files | Secret-named and look-alike fields, credential ids, webhook URLs in any text, sensitive URL query/userinfo values, literal `key=value` secrets outside Code steps, and detectable secrets in custom-node header/query/body templates are removed. Free text such as Code, notes, and prompts can still hold secrets, so the Builder scans the finished export and asks for confirmation before download when it finds likely secrets |
 | Public REST API | Hashed API keys via Bearer or `X-API-Key`; `/api/v1` only; scopes (`read`, `run`, `write`) and optional expiry enforced in server and browser backends; expired keys get 401, missing scopes get 403; keys are admin-level within their scopes and workflow responses include literal tokens typed into node fields |
 | Webhooks | Live-only, method check, optional header-token check, CORS enabled |
 | Pinned test data | Manual/test runs only; live trigger modes ignore pins. Stored in the workflow and version history; JSON-only, 100 items / 256 KB per node; sanitized in exports |

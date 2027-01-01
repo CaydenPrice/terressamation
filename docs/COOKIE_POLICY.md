@@ -47,7 +47,7 @@ You can clear this site's data at any time in your browser settings. The exact m
 - **Firefox:** Settings → Privacy & Security → Cookies and Site Data → Manage Data → find this site → Remove.
 - **Phones and tablets:** use the browser's site settings or clear browsing data for this site.
 
-Clearing site data removes your saved workflows, runs, folders, custom nodes, saved provider keys, API key hashes, and schedule state from this browser. Export workflows you want to keep first, but review each export before storing or sharing it: secret-named fields and sensitive rows are scrubbed, while free-text fields such as Code, notes, prompts, and arbitrary body text are exported as written. Blocking storage may stop the browser edition from saving changes; the studio keeps working in memory for the current page while storage is blocked. If storage fills up, the app trims older runs first, and it can stop saving while the tab keeps working in memory.
+Clearing site data removes your saved workflows, runs, folders, custom nodes, saved provider keys, API key hashes, and schedule state from this browser. Export workflows you want to keep first, but review each export before storing or sharing it: secret-named fields, sensitive rows, and recognizable secrets in free text are scrubbed, and the Builder warns before download when free text still looks like a secret. Blocking storage may stop the browser edition from saving changes; the studio keeps working in memory for the current page while storage is blocked. If storage fills up, the app trims older runs first, and it can stop saving while the tab keeps working in memory.
 
 ## Do Not Track and Global Privacy Control
 

@@ -2357,7 +2357,7 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 **What it does.** Turn any HTTP API into a reusable node with your own fields, auth, and result shaping.
 
-**How it works.** Build a definition on the Custom API page: method, URL, optional JSON headers, query, and body templates, auth, result key, and custom fields. Values in node settings fill {fieldKey} placeholders: URL values are URL-encoded, exact JSON string placeholders keep their type, and embedded placeholders become text. Expressions like {{ $json.name }} also work and resolve first. Auth options add token, username, or password fields to the node settings; secret-named fields, sensitive header/query rows, sensitive URL values, and detectable literal secrets in `customDef` templates are scrubbed from exports. Free-text template values and notes are exported as written, so keep literal secrets out of definitions, URLs, and bodies. A copy of the definition is embedded in each workflow node as customDef, so downloads, versions, and imports keep working even if the saved definition is renamed or deleted.
+**How it works.** Build a definition on the Custom API page: method, URL, optional JSON headers, query, and body templates, auth, result key, and custom fields. Values in node settings fill {fieldKey} placeholders: URL values are URL-encoded, exact JSON string placeholders keep their type, and embedded placeholders become text. Expressions like {{ $json.name }} also work and resolve first. Auth options add token, username, or password fields to the node settings; secret-named and look-alike fields, sensitive header/query rows, webhook URLs in text, URL credentials, and detectable literal secrets in `customDef` templates are scrubbed from exports. The Builder warns before download when free text still looks like a secret. A copy of the definition is embedded in each workflow node as customDef, so downloads, versions, and imports keep working even if the saved definition is renamed or deleted.
 
 Custom API requests follow the same outbound guard as HTTP Request: http/https only, metadata/link-local always blocked, private and loopback targets blocked unless `TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1`, server DNS and redirect re-checks (max 5), timeout covering the response body, and a 10 MB response cap. URL usernames, passwords, and query values are removed from error text.
 
@@ -2388,7 +2388,7 @@ Custom API requests follow the same outbound guard as HTTP Request: http/https o
 
 **Tips.**
 
-- Keep API keys and passwords in node settings, not in the URL or body template. Exports scrub common secret names and rows, but free-text templates are exported as written.
+- Keep API keys and passwords in node settings, not in the URL or body template. Exports scrub common secret names and rows, and the Builder warns before download when free text still looks secret.
 - Use {itemId} in the URL for values from node settings and {{ $json.id }} for values from earlier steps.
 - Test a new node in a small workflow before adding it to a large one.
 - For local or LAN APIs, set `TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` on the server; cloud metadata addresses stay blocked.

@@ -1180,7 +1180,7 @@ const CUSTOM_DOC: NodeDocEntry = {
   group: 'Custom API',
   summary: 'Turn any HTTP API into a reusable node with your own fields, auth, and result shaping.',
   howItWorks:
-    'Build a definition on the Custom API page: method, URL, optional JSON headers, query, and body templates, auth, result key, and custom fields. Values in node settings fill {fieldKey} placeholders: URL values are URL-encoded, exact JSON string placeholders keep their type, and embedded placeholders become text. Expressions like {{ $json.name }} also work and resolve first. Auth options add token, username, or password fields to the node settings; those secrets are stripped from exports. A copy of the definition is embedded in each workflow node as customDef, so downloads, versions, and imports keep working even if the saved definition is renamed or deleted.',
+    'Build a definition on the Custom API page: method, URL, optional JSON headers, query, and body templates, auth, result key, and custom fields. Values in node settings fill {fieldKey} placeholders: URL values are URL-encoded, exact JSON string placeholders keep their type, and embedded placeholders become text. Expressions like {{ $json.name }} also work and resolve first. Auth options add token, username, or password fields to the node settings; those secrets are stripped from exports, along with look-alike secret names and recognizable secrets in customDef templates. The Builder warns before download when free text still looks like a secret. A copy of the definition is embedded in each workflow node as customDef, so downloads, versions, and imports keep working even if the saved definition is renamed or deleted.',
   code:
     'shared/custom-nodes.ts validates definitions (normalizeCustomNodeInput) and builds the catalog node (customNodeTypeDef) with type custom.<id>. server/engine.ts default branch routes custom.* nodes to executeCustomNode() in server/custom-nodes.ts, which resolves fieldValues(), applies auth in applyAuth(), replaces {placeholders} with replaceUrlPlaceholders() and replaceTreePlaceholders(), sends requests via customRequest() with a 30 second timeout, and shapes outputs with getDotted(resultKey). src/pages/CustomApi.tsx edits definitions and src/lib/browser/backend.ts stores them locally in the browser edition.',
   fields: [
@@ -1203,7 +1203,7 @@ const CUSTOM_DOC: NodeDocEntry = {
   ],
   outputs: 'main: one item per record for array results, or the response object with _http.statusCode.',
   tips: [
-    'Keep API keys and passwords in node settings, not in the URL or body template.',
+    'Keep API keys and passwords in node settings, not in the URL or body template. Exports scrub common secret names, webhook URLs, and literal key=value values, but free-text templates are exported as written and can trigger an export warning.',
     'Use {itemId} in the URL for values from node settings and {{ $json.id }} for values from earlier steps.',
     'Test a new node in a small workflow before adding it to a large one.',
   ],
