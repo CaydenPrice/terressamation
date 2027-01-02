@@ -38,6 +38,11 @@ import { itemsToText, textToItems } from '../shared/text-table';
 import { listDataFiles, readDataFile, writeDataFile } from './file-node';
 import { gunzipText, gzipText } from '../shared/compress';
 import { parseFeed } from '../shared/feed';
+import { maskItemFields, maskText } from '../shared/mask-data';
+import { parseJsonSchema, prepareJsonSchemaValue, validateJsonSchema } from '../shared/json-schema-check';
+import { diffText } from '../shared/text-diff';
+import { buildYaml, parseYaml } from '../shared/yaml';
+import { parseJsonLines, stringifyJsonLines } from '../shared/jsonl';
 import {
   createExpressionContext,
   isPlainObject,
@@ -2753,6 +2758,122 @@ async function executeNode(state: RunState): Promise<ItemsByHandle> {
         }
       }
       return { main: output };
+    }
+
+    case 'core.mask': {
+      const operation = cfgString(state, 'operation', 'maskText');
+      const outputKey = outField(state, 'masked');
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        if (operation === 'maskText') {
+          const text = resolveText(configValue(state, 'text') ?? '', ctx);
+          const masked = maskText(text, cfgString(state, 'patterns', 'all'));
+          output.push({ json: { ...item.json, [outputKey]: masked } });
+        } else if (operation === 'maskFields') {
+          const fields = resolveText(configValue(state, 'fields') ?? '', ctx);
+          output.push({ json: maskItemFields(item.json, fields, cfgNumber(state, 'keepLast', 4)) });
+        } else {
+          throw new Error(`Unknown Mask Data operation "${operation}". Use maskText or maskFields.`);
+        }
+      }
+      return { main: output };
+    }
+
+    case 'core.jsonSchema': {
+      const outputKey = outField(state, 'validation');
+      const failOnInvalid = cfgBool(state, 'failOnInvalid', false);
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        const schema = parseJsonSchema(resolveValue(configValue(state, 'schema') ?? '', ctx));
+        const value = prepareJsonSchemaValue(resolveValue(configValue(state, 'value') ?? '', ctx));
+        const result = validateJsonSchema(value, schema);
+        if (failOnInvalid && !result.valid) {
+          const detail = result.errors
+            .slice(0, 3)
+            .map((entry) => `${entry.path || '/'} ${entry.message}`)
+            .join('; ');
+          throw new Error(`JSON Schema check failed for item ${i + 1}: ${detail || 'Value is invalid.'}`);
+        }
+        output.push({ json: { ...item.json, [outputKey]: result } });
+      }
+      return { main: output };
+    }
+
+    case 'core.diff': {
+      const outputKey = outField(state, 'diff');
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        const left = resolveValue(configValue(state, 'left') ?? '', ctx);
+        const right = resolveValue(configValue(state, 'right') ?? '', ctx);
+        const result = diffText(left, right);
+        output.push({ json: { ...item.json, [outputKey]: result } });
+      }
+      return { main: output };
+    }
+
+    case 'core.yaml': {
+      const operation = cfgString(state, 'operation', 'yamlToJson');
+      const outputKey = outField(state, 'data');
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        const raw = configValue(state, 'value') ?? '';
+        let result: unknown;
+        if (operation === 'yamlToJson') {
+          result = parseYaml(resolveText(raw, ctx));
+        } else if (operation === 'jsonToYaml') {
+          const resolved = resolveValue(raw, ctx);
+          if (resolved === undefined) {
+            throw new Error('JSON to YAML needs a value. Add JSON text or an expression that returns one.');
+          }
+          let value: unknown = resolved;
+          if (typeof value === 'string') {
+            const trimmed = value.trim();
+            if (!trimmed) {
+              throw new Error('JSON to YAML needs JSON text or an expression that returns a value.');
+            }
+            try {
+              value = JSON.parse(trimmed);
+            } catch (err) {
+              throw new Error(`JSON to YAML input is not valid JSON: ${errorToMessage(err)}`);
+            }
+          }
+          result = buildYaml(value);
+        } else {
+          throw new Error(`Unknown YAML operation "${operation}". Use yamlToJson or jsonToYaml.`);
+        }
+        output.push({ json: { ...item.json, [outputKey]: result } });
+      }
+      return { main: output };
+    }
+
+    case 'core.jsonl': {
+      const operation = cfgString(state, 'operation', 'parse');
+      const outputKey = outField(state, 'data');
+      if (operation === 'parse') {
+        const rows: Item[] = [];
+        for (let i = 0; i < inputItems.length; i += 1) {
+          const item = inputItems[i];
+          const ctx = ctxFor(state, item, i);
+          const values = parseJsonLines(resolveText(configValue(state, 'value') ?? '', ctx));
+          for (const value of values) {
+            rows.push({ json: isPlainObject(value) ? value : { value } });
+          }
+        }
+        return { main: rows };
+      }
+      if (operation === 'stringify') {
+        const text = stringifyJsonLines(inputItems.map((item) => item.json));
+        return { main: [{ json: { [outputKey]: text } }] };
+      }
+      throw new Error(`Unknown JSON Lines operation "${operation}". Use parse or stringify.`);
     }
 
     case 'core.stopError': {

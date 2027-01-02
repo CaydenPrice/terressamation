@@ -3,6 +3,10 @@
 .github
 .env
 .env.*
+secret.key
+access-key.txt
+*.key
+*.pem
 node_modules
 dist
 data

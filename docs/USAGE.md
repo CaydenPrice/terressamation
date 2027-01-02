@@ -21,7 +21,99 @@ Open <https://caydenwolfe.github.io/terressamation/> in any modern browser: Chro
 4. Read the result in the **Run complete** panel. Click any step to see its input, output, timing, and logs.
 5. Edit any node in the **Inspector**, then run again. Changes save automatically.
 
-New to the Studio? Pick one of the two **Tutorial** templates in **Templates** first. They use canvas sticky notes and simple no-code steps to walk through opening a step, using the Inspector, running a workflow, reading the Run panel, saving, going Live, and browsing Templates and Connections. You can also start from scratch with **New workflow**, or type a task in the prompt box on the Studio page and press **Find my start** to match it to a template.
+New to the Studio? Pick one of the two **Tutorial** templates in **Templates** first. They use canvas sticky notes and simple no-code steps to walk through opening a step, using the Inspector, running a workflow, reading the Run panel, saving, going Live, and browsing Templates and Connections. The [Guided tutorials](#guided-tutorials) section below walks through both, note by note. You can also start from scratch with **New workflow**, or type a task in the prompt box on the Studio page and press **Find my start** to match it to a template.
+
+### Guided tutorials
+
+Templates has two hands-on tours in the **Tutorial** category, listed first in the gallery.
+
+| Tutorial | Runnable steps | Sticky notes | Best for |
+| --- | --- | --- | --- |
+| **Start here: your first workflow** | 4 | 6 | Your first run, the Inspector, branches, saving |
+| **Start here: add AI and share your workflow** | 6 | 7 | AI steps, simple routing, going Live |
+
+**How to start.**
+
+1. Open **Templates** in the sidebar.
+2. Find the **Tutorial** category, or pick a card under **Start here**.
+3. Open the preview, or click **Use template** straight away. The preview shows runnable steps and sticky notes as separate counts, and draws only the connected runnable steps.
+4. The tutorial opens in the builder as its own workflow. Click **Run** (or press `Ctrl+Enter` / `Cmd+Enter`).
+
+Both tutorials run offline with **Demo AI**. They need no key, no account, and no code. No node data leaves this browser while you follow them.
+
+**How to read a tutorial.** Each tutorial uses two kinds of items on the canvas:
+
+- **Runnable steps** are the connected nodes: a trigger, an If, an AI Agent, and Edit Fields steps. They send data to each other when you run the workflow.
+- **Sticky notes** are the numbered instructions above and below the steps. They never run, do not appear in run steps, and **Checks** ignores them. You can select, move, edit, or delete a note like any other node, and notes stay in the workflow JSON, version history, and exports.
+
+Read the notes in order: left to right along the top row, then left to right along the bottom row. Each note starts with its number and a short title.
+
+#### Tutorial 1: Start here: your first workflow
+
+This tour is a practice flow. It starts with a sample payload, routes it with a simple If, and shows two branches.
+
+**The flow:**
+
+| Step | Type | What it does |
+| --- | --- | --- |
+| **Start here** | Manual Trigger | Sends the sample payload `{ "name": "Ada", "topic": "tutorial" }` |
+| **Is this the tutorial?** | If | Checks whether `topic` equals `tutorial` |
+| **Write a greeting** | Edit Fields | True path. Adds a greeting for Ada |
+| **Try another topic** | Edit Fields | False path. Adds a different message |
+
+**The notes, in reading order:**
+
+| Note | Where it sits | What to do |
+| --- | --- | --- |
+| **START HERE** | Top row, first | Read the goal, then follow the notes in order. |
+| **1. RUN IT** | Top row, second | Click **Run workflow** in the top bar. Open the **Run** panel and click a step there to see the data it received and sent. |
+| **2. OPEN THE INSPECTOR** | Top row, third | Click any step on the canvas. The **Inspector** opens on the right. Change a value, then click **Run workflow** again to see what changes. |
+| **3. TRY A BRANCH** | Bottom row, first | The If step sends each item to **True** or **False**. Change `tutorial` in the start step to another word, run again, and watch **Try another topic** run instead. |
+| **4. SAVE AND UNDO** | Bottom row, second | The workflow name at the top saves as you type. Press `Ctrl/⌘+S` to save. Use **Undo** (`Ctrl/⌘+Z`) to step back. Press `?` for keyboard shortcuts. |
+| **5. KEEP GOING** | Bottom row, third | Open **Checks** to find problems before going Live. Open **Templates** for ready-made workflows, or **Connections** to add AI keys and saved logins. |
+
+**Try this:** set `topic` back to `tutorial` to see the first branch again. Then open **Checks** and notice that sticky notes do not add warnings or errors.
+
+#### Tutorial 2: Start here: add AI and share your workflow
+
+This tour adds an AI step to a support request, labels the result, and routes it to one of two teams.
+
+**The flow:**
+
+| Step | Type | What it does |
+| --- | --- | --- |
+| **Customer question** | Manual Trigger | Sends a sample message from Jordan Lee about a double charge |
+| **Draft a reply** | AI Agent | Writes a reply with **Demo AI**; this runs offline |
+| **Add a label** | Edit Fields | Adds `channel: email` and `status: draft ready` without removing the AI answer |
+| **Mentioned billing?** | If | Checks whether the draft reply contains `billing lead` |
+| **Route to billing** | Edit Fields | True path. Sets the owner to Billing team and priority high |
+| **Route to support** | Edit Fields | False path. Sets the owner to Support team and priority normal |
+
+**The notes, in reading order:**
+
+| Note | Where it sits | What to do |
+| --- | --- | --- |
+| **START HERE** | Top row, first | Read the goal. Follow the notes in order. |
+| **1. TEST THE INPUT** | Top row, second | Click **Run workflow**. Open the **Run** panel and click the first step to see the sample customer request it sends. |
+| **2. EDIT THE AI PROMPT** | Top row, third | Click the **Draft a reply** step. In the **Inspector**, change the prompt or role text, then click **Run workflow** again. For real model answers, add a provider on **Connections**. |
+| **3. CHANGE THE DATA** | Bottom row, first | Open **Add a label** and change `channel` or `status`, then click **Run workflow** again. |
+| **4. ROUTE THE WORK** | Bottom row, second | Open **Mentioned billing?** and try another phrase. **True** goes to **Route to billing** and **False** goes to **Route to support**. |
+| **5. GO LIVE AND SHARE** | Bottom row, third | Click **Live** at the top to turn on triggers. Run **Checks** first. In the browser edition, Live turns on local demo triggers for this browser only; public form, chat, or webhook links for other people need the server edition. Keep private data out of public replies. |
+| **6. USE A REAL MODEL** | Bottom row, fourth | Demo AI answers offline. Open **Connections** to add Ollama or an OpenAI-compatible key, then pick it in the **Draft a reply** step. Open **Templates** for more blueprints. |
+
+**What to expect.** Demo AI writes a draft that mentions `billing lead`, so the default run takes the **True** path to **Route to billing**. If you change the prompt or the condition and the draft no longer contains that phrase, the **False** path to **Route to support** runs instead.
+
+#### How tutorials open on different screens
+
+- **Phones and narrow screens (620px wide or less):** a tutorial opens at **72% zoom**, moved to the first sticky note so the instructions are readable right away. Click **Fit** in the canvas controls to see the whole workflow.
+- **Desktop and larger screens:** a tutorial opens fitted to the whole workflow, the same way other templates open.
+- **Other templates:** non-tutorial templates keep the normal fit on every screen size.
+
+#### Restart or remove a tutorial
+
+- **Start over:** open **Templates**, find the tutorial, and click **Use template** again. This makes a fresh copy with the notes and sample data reset.
+- **Undo changes:** use **Undo** (`Ctrl/⌘+Z`) while the builder is open, or restore a version from version history.
+- **Clean up:** edits save automatically in this browser. When you finish a practice workflow, delete it from the Studio page so your workflow list stays clear. Clearing this site's data removes it too.
 
 ## 3. Studio tour
 
@@ -72,6 +164,18 @@ The floating **Accessibility** button opens an accessibility menu with Light and
 - **Markdown** (`core.markdown`): choose **Markdown to HTML** or **HTML to Markdown**, enter **Text** (expressions allowed), and set **Save result in field** (default `output`). The node keeps the item's fields and adds the converted output and `format`. Raw HTML in Markdown is escaped, unsafe link schemes are removed, and `script` and `style` blocks are dropped.
 - **XML** (`core.xml`): choose **Parse XML to JSON** or **Build XML from JSON**, enter **XML or JSON** (expressions allowed), optionally set the **Root element** for build (default `root`), and set **Save result in field** (default `data`). Parse maps attributes to `@name` keys, repeats sibling names as arrays, and puts mixed text in `#text`. Build uses the same conventions: `@` keys become attributes, arrays repeat elements, and `#text` adds text. DOCTYPE and ENTITY declarations are rejected, unknown entities fail, and input is capped at 1 MB (64 levels, 50,000 elements).
 - **HTML** (`core.html`): choose **Extract text**, **Extract title**, or **Extract links**, enter **HTML** (expressions allowed), and set **Save result in field** (default `data`). Text output removes the head element, scripts, styles, templates, comments, and tags, decodes common entities, and collapses whitespace. Links output is an array of `{ text, href }` pairs and skips `javascript:`, `vbscript:`, and `data:` targets. Nothing is fetched or executed; input is capped at 1 MB and links at 500.
+
+### Local data nodes
+
+The **Data** group has five nodes that run fully in the browser edition and the server edition. They use no network and send nothing off the device:
+
+- **Mask Data** (`core.mask`): **Mask patterns in text** replaces emails, phone numbers, or card numbers with `[email]`, `[phone]`, or `[card]` and saves the result in **Save masked text in field** (default `masked`). **Mask item fields** masks the fields you list (comma- or newline-separated, dot paths allowed) and keeps the last characters set in **Keep last characters** (default 4). Missing fields, objects, and lists are left as they are.
+- **JSON Schema Check** (`core.jsonSchema`): checks a value (default the current item) against a local JSON Schema subset. Supported keywords are `type`, `enum`, `const`, `properties`, `required`, `additionalProperties`, `items`, numeric bounds, string length and `pattern`, array bounds, `uniqueItems`, `allOf`, `anyOf`, and `oneOf`. Other keywords such as `$ref`, `format`, and `patternProperties` are ignored and nothing is fetched. Each item gets `{ valid, errors }` in **Save result in field** (default `validation`). Turn on **Stop on invalid value** to fail the run instead.
+- **Text Diff** (`core.diff`): compares **Left (old)** and **Right (new)** line by line. Each item gets `{ changed, added, removed, summary, diff }` in **Save result in field** (default `diff`). Non-text values are pretty-printed as JSON. Each side is capped at 1 MB and 2,000 lines.
+- **YAML** (`core.yaml`): **YAML to JSON** parses a safe YAML subset (block mappings and sequences, comments, quoted and plain scalars, flow `[]` and `{}`, and `|` or `>` blocks). **JSON to YAML** builds readable text. Anchors, aliases, tags, directives, and multiple documents are rejected with a line number; input is capped at 1 MB.
+- **JSON Lines** (`core.jsonl`): **JSON Lines to items** turns one JSON value per line into items, and **Items to JSON Lines** joins items into compact JSON Lines text. Invalid lines show the line number; input is capped at 1 MB and 10,000 lines.
+
+See [NODES.md](NODES.md) for every setting and the code path.
 
 ### App and integration nodes
 
@@ -279,7 +383,7 @@ Each line is one JSON object with `time` (ISO date), `level`, `msg`, and event f
 Server edition: set `TERRESSAMATION_OUTBOUND_ALLOW` or `TERRESSAMATION_OUTBOUND_DENY` before starting the server, then restart it. Browser edition: set `VITE_TERRESSAMATION_OUTBOUND_ALLOW` or `VITE_TERRESSAMATION_OUTBOUND_DENY` when you build the static site; the values are fixed at build time. Both editions share the same matching rules:
 
 - Separate rules with commas. Use an exact hostname (`api.openai.com`) or a wildcard subdomain (`*.example.com`). Wildcards match one or more subdomain labels and do not match the apex (`example.com`); list both when you need both. Rules match host names only, not ports or paths.
-- An allow list limits every outbound call (HTTP Request, GraphQL, Custom API, integrations, AI providers, Slack and Discord) to matching hosts. A deny list blocks matching hosts. **Deny wins** if a host matches both lists.
+- An allow list limits every outbound call (HTTP Request, GraphQL, Custom API, integrations, AI providers, Slack and Discord) to matching hosts. A deny list blocks matching hosts. **Deny wins** if a host matches both lists. Code steps are not covered by these lists: they run unsandboxed JavaScript and can make their own network calls, so only run workflows you trust.
 - Host lists never bypass the default safety checks. Cloud metadata and link-local addresses are still refused. Loopback and private network addresses still need `TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` (or the browser `VITE_` form), and server DNS answers and redirect targets are still checked. A redirect to a host that fails the policy is blocked.
 - Empty or missing variables mean no extra restriction. Invalid entries are ignored. If an allow list is set but has no valid entries, all outbound requests are blocked (fail closed).
 - Example: `TERRESSAMATION_OUTBOUND_ALLOW="api.openai.com,*.github.com,*.slack.com"` and `TERRESSAMATION_OUTBOUND_DENY="*.internal.example.com"`.

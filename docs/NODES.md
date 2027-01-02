@@ -1096,6 +1096,150 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 
 ## Data
 
+The Data group includes local helpers that shape, compare, mask, and convert records. These nodes run offline in both editions and make no network calls.
+
+| Node | Type | What it does |
+| --- | --- | --- |
+| Mask Data | `core.mask` | Hide emails, phone numbers, card numbers, or field values |
+| JSON Schema Check | `core.jsonSchema` | Validate a value against a JSON Schema before the next step |
+| Text Diff | `core.diff` | Compare two texts line by line and show what changed |
+| YAML | `core.yaml` | Convert YAML text to JSON or JSON to YAML text |
+| JSON Lines | `core.jsonl` | Parse newline-delimited JSON into items or build JSON Lines text |
+
+### Mask Data
+
+`core.mask` · Data
+
+**What it does.** Hide emails, phone numbers, card numbers, or chosen item fields before data leaves a step.
+
+**How it works.** Mask patterns in text replaces card numbers with [card], emails with [email], and phone numbers with [phone], in that order, and saves the result under the output field while keeping the original fields. Mask item fields finds comma- or newline-separated field names (dot paths walk nested objects), keeps the last N characters (0 to 64, default 4), and replaces earlier characters with *. Missing fields, null values, objects, and lists are left alone. Input objects are never changed. Text is capped at 1 MB. Runs fully offline.
+
+**In the code.** shared/mask-data.ts exports maskText() and maskItemFields() using local regular expressions and cloned objects. server/engine.ts case "core.mask" resolves the text or field list per item and writes the masked result.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | Mask patterns in text or Mask item fields. |
+| `text` | Text | Expressions are allowed. Matching values become [email], [phone], or [card]. |
+| `patterns` | What to mask | All, emails only, phone numbers only, or card numbers only. |
+| `fields` | Fields to mask | Comma- or newline-separated names. Dot paths such as customer.email work. |
+| `keepLast` | Keep last characters | 0 to 64. Earlier characters become *. Values no longer than this are unchanged. |
+| `outputField` | Save masked text in field | Used by Mask patterns in text. Mask item fields updates the chosen fields on each item. |
+
+**Output.** main: Mask patterns in text stores the result in outputField (default masked). Mask item fields updates the chosen fields on each item.
+
+**Tips.**
+
+- Use Mask patterns in text before sending free text to an AI step or another service.
+- Mask item fields keeps the last 4 characters by default so a support agent can still match a value.
+- The original input item is not modified; the output is a new item with masked values.
+
+### JSON Schema Check
+
+`core.jsonSchema` · Data
+
+**What it does.** Validate a value against a JSON Schema before the next step.
+
+**How it works.** Resolves the value (default the whole item) and the schema, then checks them locally. Supported keywords are type (single or a list), enum, const, properties, required, additionalProperties (true, false, or a schema), items, minimum, maximum, exclusiveMinimum, exclusiveMaximum, minLength, maxLength, pattern, minItems, maxItems, uniqueItems, allOf, anyOf, and oneOf. Other keywords such as $ref, format, and patternProperties are ignored and never fetched. Each item gains { valid, errors } under the output field, where every error has a JSON Pointer path (empty for the whole value) and a message; up to 100 errors are listed. JSON text that starts with { or [ is parsed before checking. With Stop on invalid value on, the run stops with a clear error listing the first problems. Bad schemas, unknown types, invalid patterns, and oversized values stop the node with a clear message. Runs fully offline.
+
+**In the code.** shared/json-schema-check.ts exports parseJsonSchema(), prepareJsonSchemaValue(), validateJsonSchema(), JSON_SCHEMA_LIMITS, and JSON_SCHEMA_SUPPORTED_KEYWORDS with a dependency-free recursive checker. server/engine.ts case "core.jsonSchema" stores the result under outputField (default validation) and optionally stops the run when invalid.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `value` | Value to check | Expressions are allowed. JSON text starting with { or [ is parsed first. Default checks the whole item. |
+| `schema` | JSON Schema | Required. Supports the documented keyword subset; other keywords are ignored. |
+| `failOnInvalid` | Stop on invalid value | Off: each item gets valid and errors. On: the run stops with the first errors. |
+| `outputField` | Save result in field | Stores { valid, errors: [{ path, message }] }. |
+
+**Output.** main: each item keeps its fields plus outputField { valid, errors }. With Stop on invalid value, an invalid item stops the run instead.
+
+**Tips.**
+
+- Use the result in an IF step: {{ $json.validation.valid }} equals true.
+- Turn on Stop on invalid value when bad data should fail the run instead of continuing.
+- Only the documented keywords are checked; $ref and format are ignored, so do not rely on them.
+
+### Text Diff
+
+`core.diff` · Data
+
+**What it does.** Compare two texts line by line and show what changed.
+
+**How it works.** Resolves the left (old) and right (new) values per item. Objects and lists are pretty-printed as JSON. Non-strings are turned into text, line endings are normalized, and a line-based longest common subsequence diff produces changed, added, removed, summary, and diff. Lines that stay the same start with a space, removed lines start with -, and added lines start with +. The result is stored under the output field. Each side is capped at 1 MB and 2,000 lines, with a clear error when a cap is exceeded. Runs offline.
+
+**In the code.** shared/text-diff.ts exports diffText() and DIFF_LIMITS using an Int32Array LCS table. server/engine.ts case "core.diff" resolves both values per item and stores the result under outputField (default diff).
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `left` | Left (old) | Old text or value. Expressions are allowed. |
+| `right` | Right (new) | New text or value. Expressions are allowed. |
+| `outputField` | Save result in field | Stores { changed, added, removed, summary, diff } on each item. |
+
+**Output.** main: each item keeps its fields plus outputField { changed, added, removed, summary, diff }.
+
+**Tips.**
+
+- Use it to compare an old and new contract or config passed in from earlier steps.
+- Branch on {{ $json.diff.changed }} with an IF step to send only changed records onward.
+- For two objects, pass {{ $json }} or nested fields; they are pretty-printed before comparing.
+
+### YAML
+
+`core.yaml` · Data
+
+**What it does.** Convert YAML text to JSON or JSON to YAML text.
+
+**How it works.** YAML to JSON parses block mappings and sequences, comments, single- and double-quoted strings, plain scalars (null, true/false, decimal numbers, strings), JSON-style and simple flow [] and {} values, and literal | or folded > block scalars with optional + or - chomping. Anchors, aliases, tags, directives, document markers (--- or ...), tabs for indentation, duplicate keys, and multi-line plain values are rejected with a line number. JSON to YAML writes readable YAML and quotes keys or strings when needed so the text parses back to the same value. Input is capped at 1 MB and 20,000 lines, nesting at 64 levels, and output at 1 MB. Runs fully offline with no dependencies.
+
+**In the code.** shared/yaml.ts exports parseYaml(), buildYaml(), and YAML_LIMITS with a line-aware parser and serializer. server/engine.ts case "core.yaml" resolves the value per item and stores parsed JSON or YAML text under outputField (default data).
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | YAML to JSON or JSON to YAML. |
+| `value` | YAML or JSON | YAML text, or JSON text or an expression that returns a value. |
+| `outputField` | Save result in field | Parsed value or YAML text. |
+
+**Output.** main: YAML to JSON stores the parsed value in outputField. JSON to YAML stores YAML text in outputField.
+
+**Tips.**
+
+- Quote strings that contain ": " or start with special characters like #, -, or *.
+- The YAML subset is intentionally small and safe: anchors, aliases, tags, and multiple documents are rejected.
+- Use JSON to YAML after Edit Fields to make readable configuration files.
+
+### JSON Lines
+
+`core.jsonl` · Data
+
+**What it does.** Parse newline-delimited JSON into items or build JSON Lines text.
+
+**How it works.** JSON Lines to items reads text from each input item, skips blank lines, parses one JSON value per line with JSON.parse, and outputs one item per line. Values that are plain objects become the item directly; lists and simple values become { value }. Invalid lines stop the node with the line number and parser message. Items to JSON Lines writes every input item as one compact JSON line and stores the joined text under the output field on a single item. Input is capped at 1 MB and 10,000 lines, output at 1 MB, with clear errors for empty or non-JSON values. Runs offline.
+
+**In the code.** shared/jsonl.ts exports parseJsonLines(), stringifyJsonLines(), and JSONL_LIMITS. server/engine.ts case "core.jsonl" parses resolved text into items or joins input items into one text value under outputField (default data).
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `operation` | Operation | JSON Lines to items or Items to JSON Lines. |
+| `value` | JSON Lines text | One JSON value per line. Blank lines are skipped. Expressions are allowed. |
+| `outputField` | Save text in field | Used by Items to JSON Lines. |
+
+**Output.** main: Parse outputs one item per line (non-object values become { value }). Stringify stores one text value in outputField.
+
+**Tips.**
+
+- JSON Lines is handy for logs, exports, and bulk API payloads.
+- Use Edit Fields before Items to JSON Lines to choose which fields each line keeps.
+- Blank lines are skipped when parsing; line numbers in errors match the input text.
+
 ### Split Out
 
 `core.splitOut` · Data

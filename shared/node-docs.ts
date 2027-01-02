@@ -631,6 +631,61 @@ const DOC_TEXT: Record<string, NodeDocText> = {
     tips: ['Fetch the feed with HTTP Request first, then pass the response body to RSS Feed.', 'Use IF to keep only entries that match a keyword.'],
     keywords: ['rss', 'atom', 'feed', 'news', 'parse'],
   },
+  'core.mask': {
+    group: 'Data',
+    summary: 'Hide emails, phone numbers, card numbers, or field values.',
+    howItWorks:
+      'Mask patterns in text replaces matching card numbers with [card], emails with [email], and phone numbers with [phone], in that order, and saves the masked text under the output field while keeping the original fields. Choose all, emails, phones, or cards. Mask item fields finds comma- or newline-separated field names (dot paths walk nested objects), keeps the last N characters (0 to 64, default 4), and replaces earlier characters with *. Missing fields, null values, objects, and lists are left alone. Input objects are never changed; a new item is returned. Text is capped at 1 MB. The node runs fully offline in both editions and makes no network calls.',
+    code:
+      'shared/mask-data.ts exports maskText() and maskItemFields() using local regular expressions and cloned objects. server/engine.ts case "core.mask" resolves the text or field list per item and writes the masked text to outputField or returns the masked item.',
+    outputs: 'main: Mask patterns in text stores the result in outputField (default masked). Mask item fields updates the chosen fields on each item.',
+    tips: ['Use Mask patterns in text before sending free text to an AI step or another service.', 'Mask item fields keeps the last 4 characters by default so a support agent can still match a value.', 'The original input item is not modified; the output is a new item with masked values.'],
+    keywords: ['mask', 'redact', 'hide', 'privacy', 'pii', 'anonymize', 'local'],
+  },
+  'core.jsonSchema': {
+    group: 'Data',
+    summary: 'Validate a value against a JSON Schema before the next step.',
+    howItWorks:
+      'The node resolves the value (default the whole item) and the schema, then checks them locally. Supported keywords are type (single or a list), enum, const, properties, required, additionalProperties (true, false, or a schema), items, minimum, maximum, exclusiveMinimum, exclusiveMaximum, minLength, maxLength, pattern, minItems, maxItems, uniqueItems, allOf, anyOf, and oneOf. Other keywords such as $ref, format, and patternProperties are ignored and never fetched. Each item gains { valid, errors } under the output field, where every error has a JSON Pointer path (empty for the whole value) and a message; up to 100 errors are listed. JSON text that starts with { or [ is parsed before checking. With Stop on invalid value on, the run stops with a clear error listing the first problems. Bad schemas, unknown types, invalid patterns, and oversized values stop the node with a clear message. Runs fully offline with no network calls.',
+    code:
+      'shared/json-schema-check.ts exports parseJsonSchema(), prepareJsonSchemaValue(), validateJsonSchema(), JSON_SCHEMA_LIMITS, and JSON_SCHEMA_SUPPORTED_KEYWORDS with a dependency-free recursive checker. server/engine.ts case "core.jsonSchema" resolves fields per item, stores the result under outputField (default validation), and optionally throws when invalid.',
+    outputs: 'main: each item keeps its fields plus outputField { valid, errors: [{ path, message }] }. With Stop on invalid value, an invalid item stops the run instead.',
+    tips: ['Use the result in an IF step: {{ $json.validation.valid }} equals true.', 'Turn on Stop on invalid value when bad data should fail the run instead of continuing.', 'Only the documented keywords are checked; $ref and format are ignored, so do not rely on them.'],
+    keywords: ['schema', 'validate', 'json schema', 'check', 'contract', 'local'],
+  },
+  'core.diff': {
+    group: 'Data',
+    summary: 'Compare two texts line by line and show what changed.',
+    howItWorks:
+      'The node resolves the left (old) and right (new) values per item. Objects and lists are pretty-printed as JSON. Non-strings are turned into text, line endings are normalized, and a line-based longest common subsequence diff produces changed, added, removed, summary, and diff. Lines that stay the same start with a space, removed lines start with -, and added lines start with +. The whole result is stored under the output field. Each side is capped at 1 MB and 2,000 lines, with a clear error when a cap is exceeded. Runs offline with no network calls.',
+    code:
+      'shared/text-diff.ts exports diffText() and DIFF_LIMITS using an Int32Array LCS table. server/engine.ts case "core.diff" resolves both values per item and stores the result under outputField (default diff).',
+    outputs: 'main: each item keeps its fields plus outputField { changed, added, removed, summary, diff }.',
+    tips: ['Use it to compare an old and new contract or config passed in from earlier steps.', 'Branch on {{ $json.diff.changed }} with an IF step to send only changed records onward.', 'For two objects, pass {{ $json }} or nested fields; they are pretty-printed before comparing.'],
+    keywords: ['diff', 'compare', 'changes', 'delta', 'text', 'local'],
+  },
+  'core.yaml': {
+    group: 'Data',
+    summary: 'Convert YAML text to JSON or JSON to YAML text.',
+    howItWorks:
+      'YAML to JSON parses block mappings and sequences, comments, single- and double-quoted strings, plain scalars (null, true/false, decimal numbers, strings), JSON-style and simple flow [] and {} values, and literal | or folded > block scalars with optional + or - chomping. Anchors, aliases, tags, directives, document markers (--- or ...), tabs for indentation, duplicate keys, and multi-line plain values are rejected with a line number. JSON to YAML writes readable YAML and quotes keys or strings when needed so the text parses back to the same value. Input is capped at 1 MB and 20,000 lines, nesting at 64 levels, and output at 1 MB. Runs fully offline with no dependencies and no network calls.',
+    code:
+      'shared/yaml.ts exports parseYaml(), buildYaml(), and YAML_LIMITS with a line-aware parser and serializer. server/engine.ts case "core.yaml" resolves the value per item and stores parsed JSON or YAML text under outputField (default data).',
+    outputs: 'main: YAML to JSON stores the parsed value in outputField. JSON to YAML stores YAML text in outputField.',
+    tips: ['Quote strings that contain ": " or start with special characters like #, -, or *.', 'The YAML subset is intentionally small and safe: anchors, aliases, tags, and multiple documents are rejected.', 'Use JSON to YAML after Edit Fields to make readable configuration files.'],
+    keywords: ['yaml', 'yml', 'config', 'convert', 'local'],
+  },
+  'core.jsonl': {
+    group: 'Data',
+    summary: 'Parse newline-delimited JSON into items or build JSON Lines text.',
+    howItWorks:
+      'JSON Lines to items reads text from each input item, skips blank lines, parses one JSON value per line with JSON.parse, and outputs one item per line. Values that are plain objects become the item directly; lists and simple values become { value }. Invalid lines stop the node with the line number and parser message. Items to JSON Lines writes every input item as one compact JSON line and stores the joined text under the output field on a single item. Input is capped at 1 MB and 10,000 lines, output at 1 MB, with clear errors for empty or non-JSON values. Runs offline with no network calls.',
+    code:
+      'shared/jsonl.ts exports parseJsonLines(), stringifyJsonLines(), and JSONL_LIMITS. server/engine.ts case "core.jsonl" parses resolved text into items or joins input items into one text value under outputField (default data).',
+    outputs: 'main: Parse outputs one item per line (non-object values become { value }). Stringify stores one text value in outputField.',
+    tips: ['JSON Lines is handy for logs, exports, and bulk API payloads.', 'Use Edit Fields before Items to JSON Lines to choose which fields each line keeps.', 'Blank lines are skipped when parsing; line numbers in errors match the input text.'],
+    keywords: ['jsonl', 'ndjson', 'json lines', 'newline json', 'local'],
+  },
   'core.merge': {
     group: 'Core',
     summary: 'Join two branches back together.',

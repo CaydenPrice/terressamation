@@ -75,6 +75,11 @@ import {
   Minimize2,
   Rss,
   FileText,
+  EyeOff,
+  FileCheck2,
+  FileDiff,
+  FileCode2,
+  Rows3,
 } from 'lucide-react';
 
 const ICONS: Record<string, LucideIcon> = {
@@ -152,6 +157,11 @@ const ICONS: Record<string, LucideIcon> = {
   Minimize2,
   Rss,
   FileText,
+  EyeOff,
+  FileCheck2,
+  FileDiff,
+  FileCode2,
+  Rows3,
 };
 
 export function IconForName({ name, ...props }: { name: string } & LucideProps) {

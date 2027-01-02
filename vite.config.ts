@@ -10,13 +10,17 @@ const WEB_CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
+  "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "connect-src 'self' https: http:",
   "manifest-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
+  "worker-src 'none'",
+  "frame-src 'none'",
+  "media-src 'none'",
+  "child-src 'none'",
 ].join('; ');
 
 // The dev server must never serve local workflow data, saved connections,

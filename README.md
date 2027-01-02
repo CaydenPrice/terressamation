@@ -30,7 +30,7 @@
 **Terressamation** is a free studio for building and running AI automations on a visual canvas. Open the website and the studio is there: pick a template, edit it, click **Run**, and read every step's output. It is a **free n8n alternative made by AI**, built for **free AI automations**: no account, no seat limits, no paywalled run history, and no paid tier.
 
 - **Website (browser edition):** <https://caydenwolfe.github.io/terressamation/>
-- **Usage guide:** [`docs/USAGE.md`](docs/USAGE.md)
+- **Usage guide:** [`docs/USAGE.md`](docs/USAGE.md), with [guided tutorial walkthroughs](docs/USAGE.md#guided-tutorials)
 
 ![Terressamation browser edition](screenshots/web-edition-home.png)
 

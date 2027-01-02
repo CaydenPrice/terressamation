@@ -1314,6 +1314,71 @@ function exportNodeSpec(node: WorkflowNode): ExportSpec {
       };
     }
 
+    case 'core.mask':
+      return {
+        type: 'n8n-nodes-base.code',
+        typeVersion: 2,
+        parameters: {
+          mode: 'runOnceForAllItems',
+          jsCode:
+            '// Terressamation Mask Data placeholder.\n// Recreate the masking logic in this Code node, or keep the Mask Data node in Terressamation.\nreturn $input.all();',
+          options: {},
+        },
+        hint: 'Terressamation Mask Data exported as a Code placeholder. Recreate the masking in n8n, or keep this node in Terressamation.',
+      };
+
+    case 'core.jsonSchema':
+      return {
+        type: 'n8n-nodes-base.code',
+        typeVersion: 2,
+        parameters: {
+          mode: 'runOnceForAllItems',
+          jsCode:
+            '// Terressamation JSON Schema Check placeholder.\n// Recreate the validation in this Code node, or keep the JSON Schema Check node in Terressamation.\nreturn $input.all();',
+          options: {},
+        },
+        hint: 'Terressamation JSON Schema Check exported as a Code placeholder. Recreate the validation in n8n, or keep this node in Terressamation.',
+      };
+
+    case 'core.diff':
+      return {
+        type: 'n8n-nodes-base.code',
+        typeVersion: 2,
+        parameters: {
+          mode: 'runOnceForAllItems',
+          jsCode:
+            '// Terressamation Text Diff placeholder.\n// Recreate the comparison in this Code node, or keep the Text Diff node in Terressamation.\nreturn $input.all();',
+          options: {},
+        },
+        hint: 'Terressamation Text Diff exported as a Code placeholder. Recreate the comparison in n8n, or keep this node in Terressamation.',
+      };
+
+    case 'core.yaml':
+      return {
+        type: 'n8n-nodes-base.code',
+        typeVersion: 2,
+        parameters: {
+          mode: 'runOnceForAllItems',
+          jsCode:
+            '// Terressamation YAML placeholder.\n// Recreate the conversion in this Code node, or keep the YAML node in Terressamation.\nreturn $input.all();',
+          options: {},
+        },
+        hint: 'Terressamation YAML exported as a Code placeholder. Recreate the conversion in n8n, or keep this node in Terressamation.',
+      };
+
+    case 'core.jsonl':
+      return {
+        type: 'n8n-nodes-base.code',
+        typeVersion: 2,
+        parameters: {
+          mode: 'runOnceForAllItems',
+          jsCode:
+            '// Terressamation JSON Lines placeholder.\n// Recreate the conversion in this Code node, or keep the JSON Lines node in Terressamation.\nreturn $input.all();',
+          options: {},
+        },
+        hint: 'Terressamation JSON Lines exported as a Code placeholder. Recreate the conversion in n8n, or keep this node in Terressamation.',
+      };
+
     case 'action.slack': {
       const message = toN8nExpr(str(c.message));
       return {
