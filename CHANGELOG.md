@@ -2,6 +2,15 @@
 
 All notable changes to Terressamation are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Security
+
+- **Narrow static fallback.** The server edition returns 404 for dotfiles, dot segments, missing asset paths, and file-like paths instead of the app shell, so file probes stay unambiguous.
+- **Stricter File node paths.** `core.file` rejects leading slashes, Windows drive letters, and `.` or `..` segments instead of treating absolute paths as relative.
+- **Custom API definitions checked on save.** Workflow create and update return HTTP 400 for invalid embedded `customDef` objects instead of silently dropping them.
+- **No server-only File or DNS code in the web bundle.** The static build now swaps the server File helper and Node DNS loader for browser stubs.
+
 ## [1.10.0] - 2027-01-01
 
 ### Added

@@ -5,7 +5,14 @@ export function normalizeFilePath(value: unknown): string {
   if (!raw) throw new Error('File path is empty.');
   if (raw.length > 512) throw new Error('File path is too long.');
   if (raw.includes('\u0000')) throw new Error('File path has an invalid character.');
-  const normalized = raw.replace(/\\/g, '/').replace(/^\.\/+/, '').replace(/^\/+/, '');
+  const slashed = raw.replace(/\\/g, '/');
+  if (slashed.startsWith('/')) {
+    throw new Error('File path must be relative to the files folder, without a leading "/".');
+  }
+  if (/^[A-Za-z]:/.test(slashed)) {
+    throw new Error('File path must be relative to the files folder, without a drive letter.');
+  }
+  const normalized = slashed.replace(/^\.\/+/, '');
   const parts = normalized.split('/').filter((part) => part.length > 0);
   if (!parts.length) throw new Error('File path is empty.');
   if (parts.some((part) => part === '..' || part === '.')) throw new Error('File path cannot contain ".." or "." segments.');

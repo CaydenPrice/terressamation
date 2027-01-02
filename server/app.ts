@@ -42,6 +42,7 @@ import {
 } from '../shared/webhook-log';
 import type { ApiKeyScope, Execution, FormFieldDef, FormFieldType, Workflow, WorkflowInput, WorkflowNode } from '../shared/types';
 import { parseWorkflowLocaleSetting } from '../shared/locale';
+import { assertValidEmbeddedCustomDefs } from '../shared/custom-nodes';
 import { parseAuditLogFilters, type AuditActor, type AuditLogInput } from '../shared/audit-log';
 
 export interface AppOptions {
@@ -326,6 +327,11 @@ function assertNodes(value: unknown): asserts value is Record<string, unknown>[]
       throw new InputError('Every node needs a type.');
     }
   }
+  try {
+    assertValidEmbeddedCustomDefs(value);
+  } catch (err) {
+    throw new InputError(err instanceof Error ? err.message : 'Embedded custom API node is not valid.');
+  }
 }
 
 function assertEdges(value: unknown): asserts value is Record<string, unknown>[] {
@@ -478,6 +484,26 @@ function logPathOf(req: Request, res: Response): string {
 function envText(key: string): string | undefined {
   const value = process.env[key];
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+/**
+ * Only plain app routes get the SPA shell. Dotfiles, dot segments, missing
+ * assets, and file-like paths return 404 so probes stay unambiguous.
+ */
+function isSpaShellPath(pathname: string): boolean {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return false;
+  }
+  if (!decoded.startsWith('/') || decoded.includes('\\') || decoded.includes('\u0000')) return false;
+  const trimmed = decoded.replace(/\/+$/, '');
+  if (!trimmed) return true;
+  const segments = trimmed.split('/').slice(1);
+  if (segments.some((part) => !part || part === '.' || part === '..' || part.startsWith('.'))) return false;
+  if (segments[0] === 'assets') return false;
+  return !/\.[A-Za-z0-9]{1,12}$/.test(segments[segments.length - 1] ?? '');
 }
 
 /** Express 5 types path params as string | string[]; our routes only use single params. */
@@ -2339,7 +2365,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
   if (staticDir && indexHtml && fs.existsSync(indexHtml)) {
     app.use(express.static(staticDir));
     app.use((req, res, next) => {
-      if (req.method === 'GET' && !req.path.startsWith('/api')) {
+      if (req.method === 'GET' && !req.path.startsWith('/api') && isSpaShellPath(req.path)) {
         res.sendFile(indexHtml);
         return;
       }

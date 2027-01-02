@@ -10,6 +10,7 @@ import type {
 } from '../../../shared/types';
 import { NODE_TYPES, newId } from '../../../shared/catalog';
 import { parseWorkflowLocaleSetting } from '../../../shared/locale';
+import { assertValidEmbeddedCustomDefs } from '../../../shared/custom-nodes';
 import { TEMPLATES, blankWorkflow, getTemplate, instantiateTemplate } from '../../../shared/templates';
 import { runWorkflow } from '../../../server/engine';
 import { completeChat } from '../../../server/ai';
@@ -184,6 +185,11 @@ function assertNodes(value: unknown): asserts value is Record<string, unknown>[]
     if (!isRecord(node) || typeof node.type !== 'string' || !node.type.trim()) {
       throw new BrowserInputError('Every node needs a type.');
     }
+  }
+  try {
+    assertValidEmbeddedCustomDefs(value);
+  } catch (err) {
+    throw new BrowserInputError(err instanceof Error ? err.message : 'Embedded custom API node is not valid.');
   }
 }
 

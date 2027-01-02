@@ -170,6 +170,34 @@ describe('custom nodes API (server edition)', () => {
     expect(new Store(dir).listCustomNodes()).toEqual([]);
   });
 
+  it('rejects invalid embedded custom definitions instead of dropping them', async () => {
+    const app = createApp(store);
+    const created = await request(app).post('/api/workflows').send({ name: 'Empty flow' });
+    expect(created.status).toBe(201);
+    const workflow = created.body.workflow as Workflow;
+    const badNode = {
+      id: 'n_bad',
+      type: 'custom.bad-api',
+      name: 'Bad API',
+      position: { x: 200, y: 100 },
+      config: {},
+      customDef: { ...validDef({ id: 'bad-api', name: 'Bad API' }), url: 'file:///etc/passwd' },
+    };
+    const createBad = await request(app)
+      .post('/api/workflows')
+      .send({ workflow: { nodes: [badNode], edges: [] } });
+    expect(createBad.status).toBe(400);
+    expect(createBad.body.error).toMatch(/http:\/\/ or https:\/\//);
+
+    const updateBad = await request(app)
+      .put(`/api/workflows/${workflow.id}`)
+      .send({ nodes: [workflow.nodes[0], badNode] });
+    expect(updateBad.status).toBe(400);
+    expect(updateBad.body.error).toMatch(/Bad API/);
+    const still = await request(app).get(`/api/workflows/${workflow.id}`);
+    expect((still.body.workflow.nodes as Workflow['nodes']).some((node) => node.id === 'n_bad')).toBe(false);
+  });
+
   it('requires the studio access key for custom node routes when locked', async () => {
     const locked = createApp(store, { accessKey: 'studio-secret-key' });
     expect((await request(locked).get('/api/custom-nodes')).status).toBe(401);
@@ -257,5 +285,26 @@ describe('custom nodes and folders in the browser edition', () => {
 
     expect(await again.request('DELETE', '/api/custom-nodes/my-crm')).toEqual({ ok: true });
     await expectBrowserError(again.request('DELETE', '/api/custom-nodes/my-crm'), 404);
+  });
+
+  it('rejects invalid embedded custom definitions with a 400', async () => {
+    const storage = memoryStorage();
+    const backend = new BrowserBackend(storage);
+    const wf = (await backend.request('POST', '/api/workflows', { name: 'Bad custom flow' })) as { workflow: Workflow };
+    const badNode = {
+      id: 'n_bad',
+      type: 'custom.bad-api',
+      name: 'Bad API',
+      position: { x: 200, y: 100 },
+      config: {},
+      customDef: { ...validDef({ id: 'bad-api', name: 'Bad API' }), url: 'file:///etc/passwd' },
+    };
+    await expectBrowserError(
+      backend.request('PUT', `/api/workflows/${wf.workflow.id}`, { nodes: [wf.workflow.nodes[0], badNode] }),
+      400,
+      'http:// or https://',
+    );
+    const loaded = (await backend.request('GET', `/api/workflows/${wf.workflow.id}`)) as { workflow: Workflow };
+    expect(loaded.workflow.nodes.some((node) => node.id === 'n_bad')).toBe(false);
   });
 });

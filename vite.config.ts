@@ -65,11 +65,27 @@ export default defineConfig(({ mode }) => {
     plugins: web ? [react(), webCspPlugin()] : [react()],
     base: web ? './' : '/',
     resolve: {
-      alias: {
-        // The workflow engine imports node:crypto. In browser bundles it gets a
-        // small synchronous WebCrypto-free stand-in with the same calls.
-        'node:crypto': fileURLToPath(new URL('./src/lib/browser/crypto.ts', import.meta.url)),
-      },
+      alias: web
+        ? [
+            {
+              find: 'node:crypto',
+              replacement: fileURLToPath(new URL('./src/lib/browser/crypto.ts', import.meta.url)),
+            },
+            // Keep server-only File and DNS helpers out of the static bundle.
+            {
+              find: /^\.\/file-node$/,
+              replacement: fileURLToPath(new URL('./src/lib/browser/file-node.ts', import.meta.url)),
+            },
+            {
+              find: /^\.\/outbound-dns$/,
+              replacement: fileURLToPath(new URL('./src/lib/browser/outbound-dns.ts', import.meta.url)),
+            },
+          ]
+        : {
+            // The workflow engine imports node:crypto. In browser bundles it gets a
+            // small synchronous WebCrypto-free stand-in with the same calls.
+            'node:crypto': fileURLToPath(new URL('./src/lib/browser/crypto.ts', import.meta.url)),
+          },
     },
     server: {
       // Loopback by default. Set TERRESSAMATION_DEV_HOST=0.0.0.0 explicitly

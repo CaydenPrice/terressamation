@@ -602,9 +602,9 @@ const DOC_TEXT: Record<string, NodeDocText> = {
     group: 'Core',
     summary: 'Read, write, or list files inside the server data folder.',
     howItWorks:
-      'The node works only in the server edition. Paths are relative to the files folder inside the server data folder, and path segments with .. or absolute paths are rejected. Read returns UTF-8 text up to 1 MB. Write saves text atomically with mode 600 and returns the path and byte count. List returns files with their path and size. In the browser edition the node stops with a clear message that file access needs the server edition.',
+      'The node works only in the server edition. Paths must be relative to the files folder inside the server data folder. Leading slashes, Windows drive letters, and path segments with . or .. are rejected. Read returns UTF-8 text up to 1 MB. Write saves text atomically with mode 600 and returns the path and byte count. List returns files with their path and size. In the browser edition the node stops with a clear message that file access needs the server edition.',
     code:
-      'shared/file-tools.ts exports normalizeFilePath() and checkFileContent(). server/file-node.ts exports the stub used by the shared engine. server/file-node-host.ts has the Node fs implementation; server/runner.ts selects the data folder before each run. server/engine.ts case "core.file" calls readDataFile(), writeDataFile(), or listDataFiles().',
+      'shared/file-tools.ts exports normalizeFilePath() and checkFileContent(). server/file-node.ts has the Node fs implementation used by server/runner.ts and server/engine.ts. The web build swaps it for src/lib/browser/file-node.ts, which returns the server-edition error. server/engine.ts case "core.file" calls readDataFile(), writeDataFile(), or listDataFiles().',
     outputs: 'main: Read stores text in outputField. Write stores { path, bytes }. List stores an array of { path, size }.',
     tips: ['Run the server edition to use this node. The browser edition cannot access the file system.', 'Files are kept under the files folder in the server data folder.'],
     keywords: ['file', 'fs', 'read', 'write', 'folder', 'server'],

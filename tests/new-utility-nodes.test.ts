@@ -244,6 +244,12 @@ describe('utility nodes run in the engine', () => {
 
     const bad = makeNode('core.file', 'Bad', { operation: 'read', path: '../secret.txt' });
     await expect(runNodes(bad, {}, dataDir)).rejects.toThrow(/\.\./);
+    const absolute = makeNode('core.file', 'Absolute', { operation: 'read', path: '/etc/passwd' });
+    await expect(runNodes(absolute, {}, dataDir)).rejects.toThrow(/leading/);
+    const drive = makeNode('core.file', 'Drive', { operation: 'read', path: 'C:\\Windows\\win.ini' });
+    await expect(runNodes(drive, {}, dataDir)).rejects.toThrow(/drive letter/);
+    const unc = makeNode('core.file', 'UNC', { operation: 'read', path: '\\\\server\\share\\file.txt' });
+    await expect(runNodes(unc, {}, dataDir)).rejects.toThrow(/leading/);
   });
 
   it('catalog and node docs cover every new node', () => {

@@ -219,6 +219,28 @@ export function normalizeCustomNodeInput(raw: unknown): Omit<CustomNodeDef, 'cre
   return cleaned;
 }
 
+/**
+ * Throw a clear error when a workflow node embeds an invalid custom API definition.
+ * Saves must reject bad definitions instead of silently dropping them.
+ */
+export function assertValidEmbeddedCustomDefs(nodes: unknown): void {
+  if (!Array.isArray(nodes)) return;
+  for (const candidate of nodes) {
+    if (!isRecord(candidate) || !isRecord(candidate.customDef)) continue;
+    try {
+      normalizeCustomNodeInput(candidate.customDef);
+    } catch (err) {
+      const label =
+        typeof candidate.name === 'string' && candidate.name.trim()
+          ? candidate.name.trim().slice(0, 80)
+          : typeof candidate.type === 'string' && candidate.type.trim()
+            ? candidate.type.trim().slice(0, 80)
+            : 'Custom API node';
+      throw new Error(`${label}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+}
+
 function toFieldDef(field: CustomNodeFieldDef): FieldDef {
   const def: FieldDef = {
     key: field.key,

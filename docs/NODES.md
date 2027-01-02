@@ -455,7 +455,7 @@ The Core group includes utility nodes for encoding, text, lists, numbers, URLs, 
 | List | `core.list` | First, last, pick, slice, chunk, reverse, flatten, unique, sort, join, length |
 | HTML Table | `core.htmlTable` | Extract rows from an HTML table into items |
 | Delimited Text | `core.textTable` | Convert delimited text to items or items to text |
-| File | `core.file` | Read, write, or list files inside the server data folder (server edition only) |
+| File | `core.file` | Read, write, or list relative paths inside the server data folder (server edition only) |
 | Compression | `core.gzip` | gzip text to Base64 or Base64 to text |
 | RSS Feed | `core.rss` | Parse RSS 2.0 or Atom feed text into items |
 

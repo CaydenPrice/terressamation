@@ -139,6 +139,18 @@ describe('browser edition build stays local-only', () => {
     expect(assetFiles.some((name) => name.endsWith('.woff2'))).toBe(true);
   });
 
+  it('keeps server-only File and DNS helpers out of the browser bundle', () => {
+    const jsFiles = fs.readdirSync(path.join(docsDir, 'assets')).filter((name) => name.endsWith('.js'));
+    expect(jsFiles.length).toBeGreaterThan(0);
+    const serverOnly = ['node:fs', 'node:path', 'node:dns', 'getBuiltinModule', 'File path escapes the files folder.'];
+    for (const name of jsFiles) {
+      const code = fs.readFileSync(path.join(docsDir, 'assets', name), 'utf8');
+      for (const text of serverOnly) {
+        expect(code.includes(text), `${name} must not contain ${text}`).toBe(false);
+      }
+    }
+  });
+
   it('keeps the web manifest local-only with no extra capabilities', () => {
     const raw = read('docs/manifest.webmanifest');
     expect(raw).not.toMatch(/https?:\/\//i);

@@ -414,6 +414,44 @@ describe('workflow creation caps', () => {
   });
 });
 
+describe('static SPA fallback stays narrow', () => {
+  it('serves the shell for app routes and returns 404 for dotfiles, dot segments, and missing assets', async () => {
+    const staticDir = fs.mkdtempSync(path.join(os.tmpdir(), 'terressamation-spa-'));
+    try {
+      fs.writeFileSync(path.join(staticDir, 'index.html'), '<!doctype html><title>Terressamation</title>');
+      const staticApp = createApp(store, { staticDir });
+      const appRoute = await request(staticApp).get('/workflows/anything');
+      expect(appRoute.status).toBe(200);
+      expect(appRoute.text).toContain('Terressamation');
+
+      const probes = [
+        '/.env',
+        '/secret.key',
+        '/workflows.json',
+        '/.data/workflows.json',
+        '/../.data/workflows.json',
+        '/..%2f.data/workflows.json',
+        '/%2e%2e/.data/workflows.json',
+        '/assets/..%2f..%2f.data/workflows.json',
+        '/assets/',
+        '/server/index.ts',
+        '/src/App.tsx',
+        '/package.json',
+        '/.git/config',
+        '/USAGE.md',
+        '/.well-known/security.txt',
+      ];
+      for (const probe of probes) {
+        const res = await request(staticApp).get(probe);
+        expect(res.status, probe).toBe(404);
+        expect(res.text, probe).not.toContain('Terressamation');
+      }
+    } finally {
+      fs.rmSync(staticDir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('data file permissions', () => {
   it('tightens older data files and the data folder to owner-only on POSIX systems', () => {
     if (process.platform === 'win32') return;

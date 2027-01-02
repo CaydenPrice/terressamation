@@ -2326,7 +2326,7 @@ export const NODE_TYPES: NodeTypeDef[] = [
       { key: 'operation', label: 'Operation', type: 'select', options: [
         { label: 'Read file', value: 'read' }, { label: 'Write file', value: 'write' }, { label: 'List files', value: 'list' },
       ], defaultValue: 'read' },
-      { key: 'path', label: 'Path', type: 'text', defaultValue: '', placeholder: 'reports/daily.txt', help: 'Relative to the files folder in the server data folder. Server edition only; browser edition returns a clear error.' },
+      { key: 'path', label: 'Path', type: 'text', defaultValue: '', placeholder: 'reports/daily.txt', help: 'Relative path from the files folder in the server data folder. Leading slashes, drive letters, and ".." segments are rejected. Server edition only; browser edition returns a clear error.' },
       { key: 'content', label: 'Content', type: 'textarea', rows: 5, showIf: { key: 'operation', equals: ['write'] }, defaultValue: '{{ $json.text }}' },
       { key: 'outputField', label: 'Save result in field', type: 'text', defaultValue: 'data' },
     ],
