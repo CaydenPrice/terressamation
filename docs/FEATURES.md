@@ -69,20 +69,20 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Capability | Terressamation | Status | Notes |
 | --- | --- | --- | --- |
 | Manual trigger | S | Sample payload, Run button, API runs |
-| Webhook trigger | S | `ANY`/GET/POST/PUT/PATCH/DELETE, sample body, CORS, optional link expiry (HTTP 410) and submission cap (HTTP 429) with persisted per-trigger counters; Live only. Browser local demo: local webhook tester at `#/webhooks/<path>`; external `/api/webhooks/<path>` URLs need the server edition |
+| Webhook trigger | S | `ANY`/GET/POST/PUT/PATCH/DELETE, sample body, CORS, optional link expiry (HTTP 410), manual revocation (HTTP 410), link rotation (new random path; old links 404), and submission cap (HTTP 429) with persisted per-trigger counters; Live only. **Revoke link**, **Restore link**, and **Rotate link** are in the trigger card. Browser local demo: local webhook tester at `#/webhooks/<path>`; external `/api/webhooks/<path>` URLs need the server edition |
 | Webhook auth | S | None, shared secret header, HTTP Basic (username and password), or HMAC-SHA256 signature of the raw body (`sha256=<hex>` or plain hex in a configurable header). Works in the local tester and on the server. No JWT, OAuth, timestamp tolerance, or replay protection |
 | Webhook custom response | S | Via Respond to Webhook node |
-| Webhook request log | S | **Webhook log** page (`/webhook-log`) keeps the last 200 attempts: accepted, not found, wrong method, auth failed, expired, limit reached, invalid request, and failed. Stores redacted headers, query values, and sensitive body fields; filters by path and outcome; Details view; Clear log with confirmation; one-click **Replay** uses the saved redacted request and requires studio access (skips public auth, expiry, and submission caps). Browser edition keeps the log in this browser; server edition saves `webhook-log.json` with mode 600 |
+| Webhook request log | S | **Webhook log** page (`/webhook-log`) keeps the last 200 attempts: accepted, not found, wrong method, auth failed, expired, revoked, limit reached, invalid request, and failed. Stores redacted headers, query values, and sensitive body fields; filters by path and outcome; Details view; Clear log with confirmation; one-click **Replay** uses the saved redacted request and requires studio access (skips public auth, expiry, revocation, and submission caps). Browser edition keeps the log in this browser; server edition saves `webhook-log.json` with mode 600 |
 | Schedule trigger | S | Every N minutes/hours, daily at a 24h time, or custom cron: 5 fields (minute hour day month weekday) or 6 fields with leading seconds, lists, ranges, steps, month/weekday names, Sunday as 0 or 7, day-of-month OR day-of-week. Uses the workflow timezone when set (IANA; blank uses local time). Daily and cron schedules handle daylight saving changes safely. Browser local demo fires while the site is open in a tab; always-on runs need the server edition |
-| Form trigger and hosted form page | S | JSON field definitions, validation, success message, optional link expiry (HTTP 410) and submission cap (HTTP 429), `/forms/<path>`, Live only. Browser local demo link `#/forms/<path>` works on this device; public links need the server edition |
-| Chat trigger and hosted chat page | S | `/chat/<path>`, session id, reply extracted from the workflow's final output, optional link expiry (HTTP 410) and message cap (HTTP 429), Live only. Browser local demo link `#/chat/<path>` works on this device; public links need the server edition |
+| Form trigger and hosted form page | S | JSON field definitions, validation, success message, optional link expiry (HTTP 410), revocation (HTTP 410), rotation (old links 404), and submission cap (HTTP 429), `/forms/<path>`, Live only. Browser local demo link `#/forms/<path>` works on this device; public links need the server edition |
+| Chat trigger and hosted chat page | S | `/chat/<path>`, session id, reply extracted from the workflow's final output, optional link expiry (HTTP 410), revocation (HTTP 410), rotation (old links 404), and message cap (HTTP 429), Live only. Browser local demo link `#/chat/<path>` works on this device; public links need the server edition |
 | App triggers (Gmail, Slack, GitHub, RSS, IMAP, etc.) | N | Use webhooks or schedules plus HTTP Request |
 | Error Trigger node | P | Implemented as the **Error workflow** workflow setting instead of a node |
 | Execute Workflow Trigger | P | Sub-workflows are called directly; the entry receives the caller's item as trigger data |
 | MCP Server Trigger | N | Planned |
 | Evaluation Trigger | N | Planned |
 | Polling trigger helper / generic polling | P | Schedule + HTTP Request covers many polling cases |
-| One-click Try-it links | S | Live workflow cards on the Studio page show **Open form**, **Open chat**, and **Test webhook** links for active triggers with paths; links open the public page or the local tester in the browser edition |
+| One-click Try-it links | S | Live workflow cards on the Studio page show **Open form**, **Open chat**, and **Test webhook** links for active, non-revoked triggers with paths; links open the public page or the local tester in the browser edition |
 
 ## 4. Expressions and data mapping
 
@@ -217,7 +217,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Chat trigger | S | Emits `{ message, sessionId }` |
 | Embeddable chat widget | N | Planned |
 | Wait node | P | Short pause only |
-| Form trigger / hosted forms | S | Public intake forms with optional link expiry and submission cap; browser edition has a local demo form `#/forms/<path>` on this device |
+| Form trigger / hosted forms | S | Public intake forms with optional link expiry, revocation, rotation, and submission cap; browser edition has a local demo form `#/forms/<path>` on this device |
 | Approval buttons (send and wait for response) | N | Planned |
 | Form ending / multi-page forms | N | Single-page forms now; success message configurable |
 

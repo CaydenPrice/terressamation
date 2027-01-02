@@ -12,6 +12,7 @@ export type WebhookOutcome =
   | 'method_not_allowed'
   | 'auth_failed'
   | 'expired'
+  | 'revoked'
   | 'limit_reached'
   | 'invalid'
   | 'failed';
@@ -22,6 +23,7 @@ export const WEBHOOK_OUTCOMES: readonly WebhookOutcome[] = [
   'method_not_allowed',
   'auth_failed',
   'expired',
+  'revoked',
   'limit_reached',
   'invalid',
   'failed',

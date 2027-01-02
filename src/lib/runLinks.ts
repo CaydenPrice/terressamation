@@ -30,14 +30,15 @@ export function normalizePublicPath(value: unknown): string {
 }
 
 /**
- * Collect public trigger paths for a workflow. Disabled triggers are skipped,
- * and duplicate paths are removed within each trigger kind.
+ * Collect public trigger paths for a workflow. Disabled and revoked triggers
+ * are skipped, and duplicate paths are removed within each trigger kind.
  */
 export function triggerPublicPaths(workflow: Pick<Workflow, 'nodes'> | null | undefined): TriggerPublicPaths {
   const result: TriggerPublicPaths = { forms: [], chats: [], webhooks: [] };
   if (!workflow || !Array.isArray(workflow.nodes)) return result;
   for (const node of workflow.nodes) {
     if (!node || node.disabled) continue;
+    if (node.config?.revoked === true) continue;
     const path = normalizePublicPath(node.config?.path);
     if (!path) continue;
     if (node.type === 'trigger.form') {

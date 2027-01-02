@@ -1687,6 +1687,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
       hmacSecret: string;
       hmacHeader: string;
       expiresAt: unknown;
+      revoked: unknown;
       maxSubmissions: unknown;
     }[] = [];
     for (const workflow of store.listWorkflows()) {
@@ -1708,6 +1709,7 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
           hmacSecret: String(node.config.hmacSecret ?? ''),
           hmacHeader: String(node.config.hmacHeader ?? DEFAULT_HMAC_HEADER),
           expiresAt: node.config.expiresAt,
+          revoked: node.config.revoked,
           maxSubmissions: node.config.maxSubmissions,
         });
       }
@@ -1728,12 +1730,12 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
       ? [(match ?? expiryCandidate).authHeader, hmacHeaderName]
       : [hmacHeaderName];
     const expiryGate = evaluatePublicLimit({
-      config: { expiresAt: expiryCandidate.expiresAt },
+      config: { expiresAt: expiryCandidate.expiresAt, revoked: expiryCandidate.revoked },
       now: Date.now(),
       used: 0,
     });
     if (!expiryGate.allowed) {
-      logAttempt(expiryGate.status, 'expired');
+      logAttempt(expiryGate.status, expiryGate.error === PUBLIC_LIMIT_ERRORS.revoked ? 'revoked' : 'expired');
       res.status(expiryGate.status).json({ error: expiryGate.error });
       return;
     }

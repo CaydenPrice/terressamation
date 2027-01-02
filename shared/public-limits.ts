@@ -1,7 +1,8 @@
-/** Shared rules for public form, chat, and webhook link expiry and submission caps. */
+/** Shared rules for public form, chat, and webhook link expiry, revocation, and submission caps. */
 
 export const PUBLIC_LIMIT_ERRORS = {
   expired: 'This link has expired.',
+  revoked: 'This link has been revoked.',
   limitReached: 'This link has reached its submission limit.',
   unavailable: 'This link is not available.',
 } as const;
@@ -168,6 +169,9 @@ export function evaluatePublicLimit(input: {
   const config = isRecord(input.config) ? input.config : {};
   const now = input.now ?? Date.now();
   const used = Math.max(0, Math.trunc(input.used ?? 0));
+  if (config.revoked === true) {
+    return { allowed: false, status: 410, error: PUBLIC_LIMIT_ERRORS.revoked };
+  }
   const expiry = parseLinkExpiry(config.expiresAt);
   if (expiry.invalid) {
     return { allowed: false, status: 410, error: PUBLIC_LIMIT_ERRORS.unavailable };
@@ -180,4 +184,17 @@ export function evaluatePublicLimit(input: {
     return { allowed: false, status: 429, error: PUBLIC_LIMIT_ERRORS.limitReached };
   }
   return { allowed: true, maxSubmissions };
+}
+
+/** Make a new random path for a webhook, form, or chat trigger. */
+export function rotatePublicPath(triggerType: string): string {
+  const prefix = triggerType === 'trigger.form' ? 'form' : triggerType === 'trigger.chat' ? 'chat' : 'hook';
+  const bytes = new Uint8Array(12);
+  const cryptoObj = globalThis.crypto;
+  if (cryptoObj && typeof cryptoObj.getRandomValues === 'function') {
+    cryptoObj.getRandomValues(bytes);
+  } else {
+    for (let index = 0; index < bytes.length; index += 1) bytes[index] = Math.floor(Math.random() * 256);
+  }
+  return `${prefix}-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
 }

@@ -2,6 +2,7 @@ import { Fragment, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
+  Ban,
   CheckCircle2,
   ChevronDown,
   CircleDot,
@@ -13,6 +14,8 @@ import {
   MessagesSquare,
   MinusCircle,
   Plus,
+  RefreshCw,
+  RotateCcw,
   Settings2,
   ShieldCheck,
   SlidersHorizontal,
@@ -29,6 +32,7 @@ import { explainError } from '../../shared/error-help';
 import { supportsModelDiscovery } from '../../shared/ai-models';
 import { isValidTimeZone } from '../../shared/schedule';
 import { COMMON_WORKFLOW_LOCALES, parseWorkflowLocaleSetting } from '../../shared/locale';
+import { rotatePublicPath } from '../../shared/public-limits';
 import type { FieldDef, NodeSettings, StepRun, WorkflowNode } from '../../shared/types';
 import { IconForName } from '../components/home/icons';
 import { useAppStore } from '../store/appStore';
@@ -63,10 +67,108 @@ function fieldValue(node: WorkflowNode, field: FieldDef): unknown {
   return getNodeDefFor(node)?.defaults[field.key] ?? '';
 }
 
+/* -------------------------- Public link controls ------------------------- */
+
+function PublicLinkControls({
+  node,
+  onChangeNode,
+}: {
+  node: WorkflowNode;
+  onChangeNode: InspectorProps['onChangeNode'];
+}) {
+  const [confirmRotate, setConfirmRotate] = useState(false);
+  const revoked = node.config?.revoked === true;
+  const pathValue = String(node.config?.path ?? '').trim();
+
+  useEffect(() => {
+    setConfirmRotate(false);
+  }, [node.id]);
+
+  function patchConfig(patch: Record<string, unknown>, remove: string[] = []) {
+    const config = { ...(node.config ?? {}), ...patch };
+    for (const key of remove) delete config[key];
+    onChangeNode(node.id, { config });
+  }
+
+  return (
+    <div className="webhook-link-controls">
+      <div className="webhook-link-actions">
+        {revoked ? (
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => patchConfig({}, ['revoked'])}
+            title="Make this link work again"
+          >
+            <RotateCcw size={13} aria-hidden="true" />
+            Restore link
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => patchConfig({ revoked: true })}
+            disabled={!pathValue}
+            title="Stop this link with HTTP 410 until you restore it"
+          >
+            <Ban size={13} aria-hidden="true" />
+            Revoke link
+          </button>
+        )}
+        {confirmRotate ? (
+          <>
+            <span className="webhook-link-confirm" role="status">
+              The old link stops working.
+            </span>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                patchConfig({ path: rotatePublicPath(node.type) }, ['revoked']);
+                setConfirmRotate(false);
+              }}
+            >
+              Rotate now
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmRotate(false)}>
+              Cancel
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => setConfirmRotate(true)}
+            title="Replace the path with a new random one"
+          >
+            <RefreshCw size={13} aria-hidden="true" />
+            Rotate link
+          </button>
+        )}
+      </div>
+      {revoked && (
+        <p className="webhook-link-revoked" role="status">
+          <Ban size={12} aria-hidden="true" />
+          <span>Link revoked — restore it or rotate to a new link to accept requests again.</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
 /* ------------------------------ Webhook card ----------------------------- */
 
-function WebhookEndpoint({ node, active }: { node: WorkflowNode; active: boolean }) {
+function WebhookEndpoint({
+  node,
+  active,
+  onChangeNode,
+}: {
+  node: WorkflowNode;
+  active: boolean;
+  onChangeNode: InspectorProps['onChangeNode'];
+}) {
   const rawPath = String(node.config.path ?? '').replace(/^\/+/, '');
+  const revoked = node.config?.revoked === true;
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const url = rawPath ? `${origin}/api/webhooks/${rawPath}` : '';
   const localUrl = rawPath ? `#/webhooks/${rawPath}` : '';
@@ -96,11 +198,14 @@ function WebhookEndpoint({ node, active }: { node: WorkflowNode; active: boolean
             <span className="webhook-url is-empty">Add a webhook path below to finish the link.</span>
           )}
         </div>
-        <p className={`webhook-note${active ? ' is-live' : ''}`}>
+        <PublicLinkControls node={node} onChangeNode={onChangeNode} />
+        <p className={`webhook-note${active && !revoked ? ' is-live' : ''}`}>
           <span className="webhook-dot" aria-hidden="true" />
           <span>
             {active
-              ? 'Live — open the local tester to run this workflow in this browser.'
+              ? revoked
+                ? 'Live, but the link is revoked — the local tester gets HTTP 410.'
+                : 'Live — open the local tester to run this workflow in this browser.'
               : 'Draft — flip Live in the top bar to use the local tester.'}
           </span>
         </p>
@@ -133,11 +238,14 @@ function WebhookEndpoint({ node, active }: { node: WorkflowNode; active: boolean
           <span className="webhook-url is-empty">Add a webhook path below to finish the URL.</span>
         )}
       </div>
-      <p className={`webhook-note${active ? ' is-live' : ''}`}>
+      <PublicLinkControls node={node} onChangeNode={onChangeNode} />
+      <p className={`webhook-note${active && !revoked ? ' is-live' : ''}`}>
         <span className="webhook-dot" aria-hidden="true" />
         <span>
           {active
-            ? 'Live — requests to this URL will run this workflow.'
+            ? revoked
+              ? 'Live, but the link is revoked — callers get HTTP 410.'
+              : 'Live — requests to this URL will run this workflow.'
             : 'Draft — flip Live in the top bar to accept requests.'}
         </span>
       </p>
@@ -147,9 +255,18 @@ function WebhookEndpoint({ node, active }: { node: WorkflowNode; active: boolean
 
 /* ------------------------- Public form / chat card ----------------------- */
 
-function PublicTriggerCard({ node, active }: { node: WorkflowNode; active: boolean }) {
+function PublicTriggerCard({
+  node,
+  active,
+  onChangeNode,
+}: {
+  node: WorkflowNode;
+  active: boolean;
+  onChangeNode: InspectorProps['onChangeNode'];
+}) {
   const isForm = node.type === 'trigger.form';
   const rawPath = String(node.config.path ?? '').replace(/^\/+/, '');
+  const revoked = node.config?.revoked === true;
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
   const base = isForm ? 'forms' : 'chat';
@@ -187,13 +304,18 @@ function PublicTriggerCard({ node, active }: { node: WorkflowNode; active: boole
           <span className="webhook-url is-empty">Add a path below to finish the link.</span>
         )}
       </div>
-      <p className={`webhook-note${active ? ' is-live' : ''}`}>
+      <PublicLinkControls node={node} onChangeNode={onChangeNode} />
+      <p className={`webhook-note${active && !revoked ? ' is-live' : ''}`}>
         <span className="webhook-dot" aria-hidden="true" />
         <span>
           {active
-            ? BROWSER_EDITION
-              ? `Live — open this local link in this browser to ${isForm ? 'fill in the form' : 'chat with the workflow'}.`
-              : `Live — open this link to ${isForm ? 'fill in the form' : 'chat with the workflow'}.`
+            ? revoked
+              ? BROWSER_EDITION
+                ? `Live, but the link is revoked — the local ${isForm ? 'form' : 'chat'} gets HTTP 410.`
+                : 'Live, but the link is revoked — visitors get HTTP 410.'
+              : BROWSER_EDITION
+                ? `Live — open this local link in this browser to ${isForm ? 'fill in the form' : 'chat with the workflow'}.`
+                : `Live — open this link to ${isForm ? 'fill in the form' : 'chat with the workflow'}.`
             : BROWSER_EDITION
               ? `Draft — flip Live in the top bar to open this local ${isForm ? 'form' : 'chat'}.`
               : `Draft — flip Live in the top bar to open this ${isForm ? 'form' : 'chat'}.`}
@@ -1147,9 +1269,11 @@ export function Inspector({
               </details>
             )}
 
-            {node.type === 'trigger.webhook' && <WebhookEndpoint node={node} active={workflow.active} />}
+            {node.type === 'trigger.webhook' && (
+              <WebhookEndpoint node={node} active={workflow.active} onChangeNode={onChangeNode} />
+            )}
             {(node.type === 'trigger.form' || node.type === 'trigger.chat') && (
-              <PublicTriggerCard node={node} active={workflow.active} />
+              <PublicTriggerCard node={node} active={workflow.active} onChangeNode={onChangeNode} />
             )}
 
             {latestStep?.status === 'error' && latestStep.error && (

@@ -1435,6 +1435,7 @@ export class BrowserBackend {
       hmacSecret: string;
       hmacHeader: string;
       expiresAt: unknown;
+      revoked: unknown;
       maxSubmissions: unknown;
     }[] = [];
     for (const workflow of this.store.listWorkflows()) {
@@ -1456,6 +1457,7 @@ export class BrowserBackend {
           hmacSecret: String(node.config.hmacSecret ?? ''),
           hmacHeader: String(node.config.hmacHeader ?? DEFAULT_HMAC_HEADER),
           expiresAt: node.config.expiresAt,
+          revoked: node.config.revoked,
           maxSubmissions: node.config.maxSubmissions,
         });
       }
@@ -1478,11 +1480,14 @@ export class BrowserBackend {
       sensitiveHeaders.push(match.authHeader, normalizeHmacHeaderName(match.hmacHeader));
     }
     const expiryGate = evaluatePublicLimit({
-      config: { expiresAt: expiryCandidate.expiresAt },
+      config: { expiresAt: expiryCandidate.expiresAt, revoked: expiryCandidate.revoked },
       now: Date.now(),
       used: 0,
     });
-    if (!expiryGate.allowed) throw new BrowserRequestError(expiryGate.error, expiryGate.status);
+    if (!expiryGate.allowed) {
+      logAttempt(expiryGate.status, expiryGate.error === PUBLIC_LIMIT_ERRORS.revoked ? 'revoked' : 'expired');
+      throw new BrowserRequestError(expiryGate.error, expiryGate.status);
+    }
     if (!match) {
       throw new BrowserRequestError(
         `This webhook expects ${[...new Set(candidates.map((candidate) => candidate.method))].join(' or ')}, not ${method}.`,

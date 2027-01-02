@@ -4,6 +4,10 @@ All notable changes to Terressamation are recorded here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Revocable public links and rotation.** Form, chat, and webhook trigger cards add **Revoke link**, **Restore link**, and **Rotate link**. A revoked link returns HTTP 410 `This link has been revoked.` in both editions until restored. Rotation replaces the path with a new random `form-`, `chat-`, or `hook-` value so the old link returns HTTP 404, while expiry, submission limits, and used counts stay the same. Webhook attempts against a revoked link are logged with outcome `revoked`, replay skips revocation, and Try-it links on Live workflow cards skip revoked triggers.
+
 ### Security
 
 - **Narrow static fallback.** The server edition returns 404 for dotfiles, dot segments, missing asset paths, and file-like paths instead of the app shell, so file probes stay unambiguous.

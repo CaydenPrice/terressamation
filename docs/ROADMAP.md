@@ -6,6 +6,7 @@ For the current status of every feature, see [`FEATURES.md`](FEATURES.md).
 
 ## Recently shipped
 
+- **Revocable public links:** form, chat, and webhook trigger cards add **Revoke link** (HTTP 410 until restored), **Restore link**, and **Rotate link** (new random path; old links return HTTP 404, with expiry, limit, and used count kept). Revoked links are skipped by Try-it links and webhook attempts are logged with outcome `revoked`.
 - **Schedules:** cron expressions (5 fields, or 6 with leading seconds; lists, ranges, steps, and names), an IANA workflow timezone setting, and DST-safe daily and cron runs. The timezone can be cleared again.
 - **Builder tools:** multi-select (Shift/Ctrl/Cmd-click or Shift-drag), copy/cut/paste/duplicate, a searchable Templates drawer that inserts steps with one undo step, and a Checks linter with Copy report and publish preflight.
 - **Versions and imports:** **Compare** shows a visual diff between a saved version and the current workflow (secret-looking values hidden; whole-version restore or selective restore of details, node fields, notes, and steps), and imports show a summary preview with warnings before anything is created.
@@ -43,7 +44,6 @@ Some roadmap items below remain partly open: version compare restores whole vers
 
 - **Form improvements:** multi-field layout, select options editor, required markers, and a custom thank-you page. Per-form expiry and submission caps are shipped.
 - **Chat improvements:** streaming replies, conversation history sent to the model, and a small embeddable script tag.
-- **Revocable public links.** Expiry and submission caps are shipped; add manual revocation and link rotation.
 
 ### Project polish
 
