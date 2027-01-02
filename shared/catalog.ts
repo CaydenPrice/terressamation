@@ -1104,6 +1104,226 @@ export const NODE_TYPES: NodeTypeDef[] = [
     aliases: ['wait', 'until', 'delay', 'schedule', 'time', 'later', 'sleep'],
     outputHint: 'The same items, after the wait.',
   },
+  {
+    type: 'logic.lookup',
+    label: 'Lookup Table',
+    category: 'logic',
+    description: 'Map a value to another value with a lookup table.',
+    icon: 'Table2',
+    accent: 'amber',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [
+      { id: 'matched', label: 'Matched' },
+      { id: 'missing', label: 'No match' },
+    ],
+    fields: [
+      {
+        key: 'value',
+        label: 'Value to look up',
+        type: 'text',
+        defaultValue: '{{ $json.status }}',
+        placeholder: '{{ $json.status }}',
+        help: 'A field or value, like {{ $json.status }} or {{ $json.country }}.',
+      },
+      {
+        key: 'table',
+        label: 'Lookup table (JSON)',
+        type: 'json',
+        rows: 6,
+        defaultValue: '{\n  "active": "Customer",\n  "paused": "Paused",\n  "closed": "Lost"\n}',
+        help: 'A JSON object that maps each input value to an output value, like {"US": "United States"}.',
+      },
+      {
+        key: 'ignoreCase',
+        label: 'Ignore capital letters',
+        type: 'boolean',
+        defaultValue: true,
+        help: 'When on, Active and active match the same key.',
+      },
+      {
+        key: 'outputField',
+        label: 'Output field',
+        type: 'text',
+        defaultValue: 'label',
+        placeholder: 'label',
+        help: 'Matched items keep their fields and get the result in this field.',
+      },
+    ],
+    defaults: {
+      value: '{{ $json.status }}',
+      table: '{\n  "active": "Customer",\n  "paused": "Paused",\n  "closed": "Lost"\n}',
+      ignoreCase: true,
+      outputField: 'label',
+    },
+    aliases: ['lookup', 'map', 'mapping', 'dictionary', 'translate', 'replace', 'rename', 'convert'],
+    outputHint: 'Matched items with the mapped value in outputField; unmatched items unchanged on No match.',
+  },
+  {
+    type: 'logic.timeWindow',
+    label: 'Time Window',
+    category: 'logic',
+    description: 'Route items by the time of day and weekday.',
+    icon: 'Clock3',
+    accent: 'amber',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [
+      { id: 'inside', label: 'Inside window' },
+      { id: 'outside', label: 'Outside window' },
+    ],
+    fields: [
+      {
+        key: 'time',
+        label: 'Time to check',
+        type: 'text',
+        defaultValue: '{{ $now }}',
+        placeholder: '{{ $now }}',
+        help: 'Usually the current time, or a date field like {{ $json.createdAt }}.',
+      },
+      {
+        key: 'start',
+        label: 'Start time',
+        type: 'text',
+        defaultValue: '09:00',
+        placeholder: '09:00',
+        help: '24-hour time from 00:00 to 24:00. The window includes the start time. Leave blank for 00:00.',
+      },
+      {
+        key: 'end',
+        label: 'End time',
+        type: 'text',
+        defaultValue: '17:00',
+        placeholder: '17:00',
+        help: '24-hour time from 00:00 to 24:00. The window excludes the end time. If start and end are the same, the window is open all day.',
+      },
+      {
+        key: 'weekdays',
+        label: 'Days',
+        type: 'text',
+        defaultValue: 'Mon,Tue,Wed,Thu,Fri',
+        placeholder: 'Mon,Tue,Wed,Thu,Fri',
+        help: 'Comma-separated days like Mon,Tue,Wed or numbers 0-6 (0 is Sunday). Use weekdays or weekends. Leave blank for every day.',
+      },
+      {
+        key: 'timezone',
+        label: 'Timezone',
+        type: 'text',
+        defaultValue: '',
+        placeholder: 'America/New_York',
+        help: 'An IANA timezone name. Leave blank to use the workflow timezone, then this device timezone.',
+        advanced: true,
+      },
+    ],
+    defaults: {
+      time: '{{ $now }}',
+      start: '09:00',
+      end: '17:00',
+      weekdays: 'Mon,Tue,Wed,Thu,Fri',
+      timezone: '',
+    },
+    aliases: ['time window', 'business hours', 'office hours', 'working hours', 'weekday', 'hours', 'time', 'schedule', 'shift'],
+    outputHint: 'Inside window and Outside window lists, split by local time and weekday.',
+  },
+  {
+    type: 'logic.topPerGroup',
+    label: 'Top per Group',
+    category: 'logic',
+    description: 'Keep the top or bottom items in each group.',
+    icon: 'ArrowUpDown',
+    accent: 'amber',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Kept' }],
+    fields: [
+      {
+        key: 'groupBy',
+        label: 'Group by',
+        type: 'text',
+        defaultValue: '{{ $json.customer }}',
+        placeholder: '{{ $json.customer }}',
+        help: 'A value that groups items together. Leave blank to treat all items as one group.',
+      },
+      {
+        key: 'sortBy',
+        label: 'Rank by',
+        type: 'text',
+        defaultValue: '{{ $json.total }}',
+        placeholder: '{{ $json.total }}',
+        help: 'Numbers compare as numbers; other values compare as text.',
+      },
+      {
+        key: 'order',
+        label: 'Order',
+        type: 'select',
+        options: [
+          { label: 'Highest first', value: 'desc' },
+          { label: 'Lowest first', value: 'asc' },
+        ],
+        defaultValue: 'desc',
+      },
+      {
+        key: 'max',
+        label: 'Keep per group',
+        type: 'number',
+        defaultValue: 1,
+        placeholder: '1',
+        help: 'How many of the best-ranked items each group keeps.',
+      },
+    ],
+    defaults: { groupBy: '{{ $json.customer }}', sortBy: '{{ $json.total }}', order: 'desc', max: 1 },
+    aliases: ['top', 'best', 'rank', 'per group', 'group', 'limit', 'first', 'largest', 'highest', 'bottom'],
+    outputHint: 'At most config.max items per group, in their original input order.',
+  },
+  {
+    type: 'logic.firstValue',
+    label: 'First Value',
+    category: 'logic',
+    description: 'Use the first value that is not empty.',
+    icon: 'CircleDot',
+    accent: 'amber',
+    inputs: [{ id: 'main', label: 'Input' }],
+    outputs: [{ id: 'main', label: 'Result' }],
+    fields: [
+      {
+        key: 'first',
+        label: 'First value',
+        type: 'text',
+        defaultValue: '{{ $json.email }}',
+        placeholder: '{{ $json.email }}',
+        help: 'Used when it has a value. Type text or an expression.',
+      },
+      {
+        key: 'second',
+        label: 'Second value',
+        type: 'text',
+        defaultValue: '{{ $json.backupEmail }}',
+        placeholder: '{{ $json.backupEmail }}',
+        help: 'Used when the first value is empty. Leave blank to skip.',
+      },
+      {
+        key: 'third',
+        label: 'Third value',
+        type: 'text',
+        defaultValue: '',
+        placeholder: '{{ $json.contactEmail }}',
+        help: 'Optional fallback when the first two values are empty.',
+      },
+      {
+        key: 'outputField',
+        label: 'Output field',
+        type: 'text',
+        defaultValue: 'value',
+        placeholder: 'value',
+        help: 'Each item keeps its fields and gets the result in this field.',
+      },
+    ],
+    defaults: {
+      first: '{{ $json.email }}',
+      second: '{{ $json.backupEmail }}',
+      third: '',
+      outputField: 'value',
+    },
+    aliases: ['first value', 'coalesce', 'fallback', 'default', 'first', 'or', 'empty', 'missing', 'pick'],
+    outputHint: 'Each item with the first non-empty value in outputField, or null when all are empty.',
+  },
 
   /* -------------------------------- Core -------------------------------- */
   {
@@ -2918,6 +3138,14 @@ export function describeNode(node: Pick<WorkflowNode, 'type' | 'config' | 'custo
       return `Match by ${clip(c.key1 || 'whole item', 26)}`;
     case 'logic.waitUntil':
       return `Wait until ${clip(c.until || 'a time', 28)}`;
+    case 'logic.lookup':
+      return `Map ${clip(c.value || 'value', 26)} → ${clip(c.outputField || 'label', 18)}`;
+    case 'logic.timeWindow':
+      return `${clip(c.start || '00:00', 8)}–${clip(c.end || '24:00', 8)} ${clip(String(c.weekdays ?? '').trim() || 'every day', 28)}`;
+    case 'logic.topPerGroup':
+      return `Top ${Number(c.max ?? 1)} per ${clip(c.groupBy || 'all items', 28)}`;
+    case 'logic.firstValue':
+      return `First ${clip(c.first || 'value', 26)} → ${clip(c.outputField || 'value', 16)}`;
     case 'core.http':
       return `${String(c.method ?? 'GET')} ${clip(c.url, 32)}`;
     case 'core.set': {

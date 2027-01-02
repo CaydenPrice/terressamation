@@ -504,6 +504,26 @@ const SIMPLE_CASES: SimpleCase[] = [
     check: (_execution, step) => expect(String(mainJson(step).name)).toContain(canary('name')),
   },
   {
+    type: 'logic.lookup',
+    config: { value: '{{ $json.status }}', table: '{"active":"Customer"}', ignoreCase: true, outputField: 'label' },
+    check: (_execution, step) => expect(step?.output.matched?.[0]?.json.label).toBe('Customer'),
+  },
+  {
+    type: 'logic.timeWindow',
+    config: { time: '{{ $json.at }}', start: '00:00', end: '23:59', weekdays: '', timezone: 'UTC' },
+    check: (_execution, step) => expect(step?.output.inside?.length).toBe(1),
+  },
+  {
+    type: 'logic.topPerGroup',
+    config: { groupBy: '{{ $json.category }}', sortBy: '{{ $json.score }}', order: 'desc', max: 1 },
+    check: (_execution, step) => expect(step?.output.main?.length).toBe(1),
+  },
+  {
+    type: 'logic.firstValue',
+    config: { first: '{{ $json.missing }}', second: '{{ $json.email }}', third: '', outputField: 'picked' },
+    check: (_execution, step) => expect(mainJson(step).picked).toBe('ada@example.com'),
+  },
+  {
     type: 'ai.agent',
     check: (_execution, step) => expect(String(mainJson(step).text).length).toBeGreaterThan(0),
   },

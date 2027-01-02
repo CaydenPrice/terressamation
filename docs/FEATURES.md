@@ -43,11 +43,12 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Custom API nodes | S | Build your own node for any HTTP API: method, URL/headers/query/body templates, auth, custom fields, embedded definition in workflows |
 | Node reference and Documentation tab | S | In-app **Documentation** tab at `#/documentation` with a searchable reference for every node, how each works in code, local demo steps, and privacy; same reference in [NODES.md](NODES.md) |
 | Privacy statement | S | [PRIVACY.md](PRIVACY.md) and in-app notices: work data and keys stay in your browser in the browser edition and are never sent to GitHub or any Terressamation server; no cookies for work data |
-| Large integration catalog | S | 412 node types in total (60 built-in and 352 app integrations). The goal is not to copy every n8n node; high-use integrations are added over time |
+| Large integration catalog | S | 421 node types in total (69 built-in and 352 app integrations). The goal is not to copy every n8n node; high-use integrations are added over time |
 | Generic HTTP Request | S | Methods, headers, query, JSON/form/text bodies, timeout, encrypted header auth |
 | Pagination, batching, response-format options | N | Planned |
 | HTTP retry / error branching | S | Node-level retry on fail and a separate error output branch on every action step |
-| Core logic nodes: IF, Filter, Switch | S | 13 condition operators (equals, contains, comparisons, exists, regex, empty) |
+| Core logic nodes: IF, Filter, Switch, Do Nothing, Random Chance, Check for Errors, Compare Lists, Wait Until Time | S | 13 condition operators (equals, contains, comparisons, exists, regex, empty); branch, compare, sample, wait, and route items with no code |
+| More logic nodes: Lookup Table, Time Window, Top per Group, First Value | S | Map values with a JSON lookup table and split matched and missing items; route by local time and weekday in a timezone; keep the top or bottom N items per group in original order; pick the first non-empty fallback value from up to three fields. All run offline in both editions |
 | Core transform nodes: Edit Fields, Split Out, Aggregate, Limit, Sort, Remove Duplicates, JSON | S | Item-array model |
 | Merge | S | Append and combine-by-position |
 | Wait | P | Short pause up to 60 seconds, in-process; no resume-after |

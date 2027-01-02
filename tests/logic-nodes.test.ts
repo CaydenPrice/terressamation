@@ -52,7 +52,17 @@ function stepFor(execution: Awaited<ReturnType<typeof runWorkflow>>, nodeId: str
 describe('new logic nodes', () => {
   it('registers all new logic nodes with docs, summaries, and search support', () => {
     const types = NODE_TYPES.map((def) => def.type);
-    for (const type of ['logic.noop', 'logic.chance', 'logic.errorCheck', 'logic.compare', 'logic.waitUntil']) {
+    for (const type of [
+      'logic.noop',
+      'logic.chance',
+      'logic.errorCheck',
+      'logic.compare',
+      'logic.waitUntil',
+      'logic.lookup',
+      'logic.timeWindow',
+      'logic.topPerGroup',
+      'logic.firstValue',
+    ]) {
       expect(types).toContain(type);
       expect(getNodeDoc(type), `docs for ${type}`).toBeTruthy();
       const def = getNodeType(type)!;
@@ -65,6 +75,15 @@ describe('new logic nodes', () => {
     // Search now looks at field labels and help, so task words find logic nodes.
     expect(matchesNodeSearch(getNodeType('logic.errorCheck')!, 'error field')).toBe(true);
     expect(matchesNodeSearch(getNodeType('logic.chance')!, 'random')).toBe(true);
+    expect(matchesNodeSearch(getNodeType('logic.lookup')!, 'dictionary')).toBe(true);
+    expect(matchesNodeSearch(getNodeType('logic.timeWindow')!, 'business hours')).toBe(true);
+    expect(matchesNodeSearch(getNodeType('logic.topPerGroup')!, 'per group')).toBe(true);
+    expect(matchesNodeSearch(getNodeType('logic.firstValue')!, 'coalesce')).toBe(true);
+    expect(describeNode(makeNode('logic.lookup', 'Lookup')).length).toBeGreaterThan(1);
+    expect(describeNode(makeNode('logic.lookup', 'Lookup'))).toContain('label');
+    expect(describeNode(makeNode('logic.timeWindow', 'Hours'))).toContain('09:00');
+    expect(describeNode(makeNode('logic.topPerGroup', 'Top', { max: 3 }))).toBe('Top 3 per {{ $json.customer }}');
+    expect(describeNode(makeNode('logic.firstValue', 'First'))).toBe('First {{ $json.email }} → value');
   });
 
   it('passes items through unchanged with Do Nothing', async () => {
@@ -252,5 +271,182 @@ describe('new logic nodes', () => {
       { side: 'b', id: 2, name: 'Bo', plan: 'pro' },
       { side: 'b', id: 3, plan: 'free' },
     ]);
+  });
+
+  it('maps values with a lookup table and routes unknown keys to No match', async () => {
+    const trigger = makeNode('trigger.manual', 'Start', { samplePayload: '{}' });
+    const code = makeNode('core.code', 'Make items', {
+      code: 'return [{status:"active"},{status:"ACTIVE"},{status:"paused"},{status:"unknown"}];',
+    });
+    const lookup = makeNode('logic.lookup', 'Lookup', {
+      value: '{{ $json.status }}',
+      table: '{"active":"Customer","paused":"Paused"}',
+      ignoreCase: true,
+      outputField: 'label',
+    });
+    const execution = await runWorkflow(
+      makeWorkflow('Lookup', [trigger, code, lookup], [link(trigger, code), link(code, lookup)]),
+    );
+    expect(execution.status).toBe('success');
+    const step = stepFor(execution, lookup.id);
+    expect(step.output.matched?.map((item) => item.json)).toEqual([
+      { status: 'active', label: 'Customer' },
+      { status: 'ACTIVE', label: 'Customer' },
+      { status: 'paused', label: 'Paused' },
+    ]);
+    expect(step.output.missing?.map((item) => item.json)).toEqual([{ status: 'unknown' }]);
+
+    const exact = makeNode('logic.lookup', 'Lookup exact', {
+      value: '{{ $json.status }}',
+      table: '{"active":"Customer"}',
+      ignoreCase: false,
+    });
+    const exactExecution = await runWorkflow(
+      makeWorkflow('Lookup exact', [trigger, code, exact], [link(trigger, code), link(code, exact)]),
+    );
+    const exactStep = stepFor(exactExecution, exact.id);
+    expect(exactStep.output.matched?.length).toBe(1);
+    expect(exactStep.output.missing?.length).toBe(3);
+
+    const badTable = makeNode('logic.lookup', 'Bad table', { table: '["a"]' });
+    const badExecution = await runWorkflow(makeWorkflow('Bad lookup', [trigger, badTable], [link(trigger, badTable)]));
+    expect(badExecution.status).toBe('error');
+    expect(badExecution.error).toMatch(/needs a JSON object/);
+  });
+
+  it('routes items by time of day, weekday, and timezone in Time Window', async () => {
+    const trigger = makeNode('trigger.manual', 'Start', { samplePayload: '{}' });
+    const code = makeNode('core.code', 'Make items', {
+      code: 'return [{at:"2027-01-04T10:00:00Z",id:"mon"},{at:"2027-01-04T18:00:00Z",id:"late"},{at:"2027-01-02T10:00:00Z",id:"sat"}];',
+    });
+    const window = makeNode('logic.timeWindow', 'Hours', {
+      time: '{{ $json.at }}',
+      start: '09:00',
+      end: '17:00',
+      weekdays: 'Mon,Tue,Wed,Thu,Fri',
+      timezone: 'UTC',
+    });
+    const execution = await runWorkflow(
+      makeWorkflow('Window', [trigger, code, window], [link(trigger, code), link(code, window)]),
+    );
+    expect(execution.status).toBe('success');
+    const step = stepFor(execution, window.id);
+    expect(step.output.inside?.map((item) => item.json.id)).toEqual(['mon']);
+    expect(step.output.outside?.map((item) => item.json.id)).toEqual(['late', 'sat']);
+
+    const nightTrigger = makeNode('trigger.manual', 'Start', { samplePayload: '{}' });
+    const nightCode = makeNode('core.code', 'Make items', {
+      code: 'return [{at:"2027-01-04T23:30:00Z",id:"night"},{at:"2027-01-04T12:00:00Z",id:"day"},{at:"2027-01-03T23:30:00Z",id:"sun"}];',
+    });
+    const night = makeNode('logic.timeWindow', 'Night shift', {
+      time: '{{ $json.at }}',
+      start: '22:00',
+      end: '06:00',
+      weekdays: 'weekdays',
+      timezone: 'UTC',
+    });
+    const nightExecution = await runWorkflow(
+      makeWorkflow('Night', [nightTrigger, nightCode, night], [link(nightTrigger, nightCode), link(nightCode, night)]),
+    );
+    const nightStep = stepFor(nightExecution, night.id);
+    expect(nightStep.output.inside?.map((item) => item.json.id)).toEqual(['night']);
+    expect(nightStep.output.outside?.map((item) => item.json.id)).toEqual(['day', 'sun']);
+
+    const badZone = makeNode('logic.timeWindow', 'Bad zone', { time: '{{ $json.at }}', timezone: 'Mars/Olympus' });
+    const badExecution = await runWorkflow(
+      makeWorkflow('Bad zone', [trigger, code, badZone], [link(trigger, code), link(code, badZone)]),
+    );
+    expect(badExecution.status).toBe('error');
+    expect(badExecution.error).toMatch(/timezone "Mars\/Olympus" is not valid/);
+
+    const badTime = makeNode('logic.timeWindow', 'Bad time', { time: 'soon', timezone: 'UTC' });
+    const badTimeExecution = await runWorkflow(
+      makeWorkflow('Bad time', [trigger, badTime], [link(trigger, badTime)]),
+    );
+    expect(badTimeExecution.status).toBe('error');
+    expect(badTimeExecution.error).toMatch(/could not read "soon" as a time/);
+  });
+
+  it('keeps the top items per group in original order', async () => {
+    const trigger = makeNode('trigger.manual', 'Start', { samplePayload: '{}' });
+    const code = makeNode('core.code', 'Make items', {
+      code: 'return [{customer:"a",total:5,id:1},{customer:"a",total:9,id:2},{customer:"a",total:7,id:3},{customer:"b",total:4,id:4},{customer:"b",total:8,id:5},{customer:"b",total:1,id:6}];',
+    });
+    const top = makeNode('logic.topPerGroup', 'Top', {
+      groupBy: '{{ $json.customer }}',
+      sortBy: '{{ $json.total }}',
+      order: 'desc',
+      max: 2,
+    });
+    const execution = await runWorkflow(
+      makeWorkflow('Top groups', [trigger, code, top], [link(trigger, code), link(code, top)]),
+    );
+    expect(execution.status).toBe('success');
+    expect(stepFor(execution, top.id).output.main?.map((item) => item.json.id)).toEqual([2, 3, 4, 5]);
+
+    const lowest = makeNode('logic.topPerGroup', 'Lowest', {
+      groupBy: '{{ $json.customer }}',
+      sortBy: '{{ $json.total }}',
+      order: 'asc',
+      max: 2,
+    });
+    const lowExecution = await runWorkflow(
+      makeWorkflow('Lowest groups', [trigger, code, lowest], [link(trigger, code), link(code, lowest)]),
+    );
+    expect(stepFor(lowExecution, lowest.id).output.main?.map((item) => item.json.id)).toEqual([1, 3, 4, 6]);
+
+    const oneGroup = makeNode('logic.topPerGroup', 'Overall', {
+      groupBy: '',
+      sortBy: '{{ $json.total }}',
+      max: 2,
+    });
+    const overallExecution = await runWorkflow(
+      makeWorkflow('One group', [trigger, code, oneGroup], [link(trigger, code), link(code, oneGroup)]),
+    );
+    expect(stepFor(overallExecution, oneGroup.id).output.main?.map((item) => item.json.id)).toEqual([2, 5]);
+
+    const none = makeNode('logic.topPerGroup', 'None', { max: 0 });
+    const noneExecution = await runWorkflow(
+      makeWorkflow('No items', [trigger, code, none], [link(trigger, code), link(code, none)]),
+    );
+    expect(stepFor(noneExecution, none.id).output.main ?? []).toEqual([]);
+  });
+
+  it('picks the first non-empty value and keeps 0 and false as real values', async () => {
+    const trigger = makeNode('trigger.manual', 'Start', { samplePayload: '{}' });
+    const code = makeNode('core.code', 'Make items', {
+      code: 'return [{id:1,email:"",backupEmail:"a@example.com",contactEmail:"c@example.com"},{id:2,email:"b@example.com"},{id:3,email:"   ",backupEmail:"",contactEmail:"third@example.com"},{id:4,email:"",backupEmail:""},{id:5,email:0,backupEmail:5},{id:6,email:false,backupEmail:true}];',
+    });
+    const first = makeNode('logic.firstValue', 'First', {
+      first: '{{ $json.email }}',
+      second: '{{ $json.backupEmail }}',
+      third: '{{ $json.contactEmail }}',
+      outputField: 'chosen',
+    });
+    const execution = await runWorkflow(
+      makeWorkflow('First value', [trigger, code, first], [link(trigger, code), link(code, first)]),
+    );
+    expect(execution.status).toBe('success');
+    const rows = stepFor(execution, first.id).output.main?.map((item) => item.json) ?? [];
+    expect(rows.map((row) => row.chosen)).toEqual([
+      'a@example.com',
+      'b@example.com',
+      'third@example.com',
+      null,
+      0,
+      false,
+    ]);
+    expect(rows[0].id).toBe(1);
+
+    const literal = makeNode('logic.firstValue', 'Literal', {
+      first: '',
+      second: 'Plain text',
+      third: '',
+      outputField: 'picked',
+    });
+    const literalExecution = await runWorkflow(
+      makeWorkflow('First literal', [trigger, literal], [link(trigger, literal)]),
+    );
+    expect(stepFor(literalExecution, literal.id).output.main?.[0].json.picked).toBe('Plain text');
   });
 });

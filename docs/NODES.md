@@ -1100,6 +1100,115 @@ Outbound requests allow only http:// and https:// URLs and reject URLs with embe
 - Use it with a date field from an earlier step, like {{ $json.sendAt }}.
 - Keep waits short in editor tests. For hours or days, use a schedule trigger instead.
 
+### Lookup Table
+
+`logic.lookup` · Logic
+
+**What it does.** Map a value to another value with a lookup table.
+
+**How it works.** For each item it resolves the value expression, looks it up in a JSON object table, and adds the mapped value under outputField. Matched items go to the Matched output. Items with no key go to the No match output unchanged, so you can route or fix them. Matching ignores capital letters by default and trims surrounding spaces. Table values can be any JSON type, including objects and lists. If the table is not valid JSON or is not an object, the step stops with a clear error.
+
+**In the code.** shared/catalog.ts defines value, table, ignoreCase, and outputField. server/engine.ts case "logic.lookup" parses the table with parseJsonValue(), checks isPlainObject(), builds a Map from Object.entries(), resolves each value with resolveValue() and ctxFor(), and returns { matched, missing }. No network calls are made; both editions share the engine.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `value` | Value to look up | A field or value, like {{ $json.status }} or {{ $json.country }}. |
+| `table` | Lookup table (JSON) | A JSON object that maps each input value to an output value, like {"US": "United States"}. |
+| `ignoreCase` | Ignore capital letters | When on, Active and active match the same key. |
+| `outputField` | Output field | Matched items keep their fields and get the result in this field. |
+
+**Output.** matched: items with the mapped value in outputField. missing: unmatched items, unchanged.
+
+**Tips.**
+
+- Use it to rename status codes, country codes, or plan names before sending a message.
+- Connect the No match output to a Set step to give unknown values a default label.
+- Keys are matched as text, so numbers like 200 match "200" in the table.
+
+### Time Window
+
+`logic.timeWindow` · Logic
+
+**What it does.** Route items by the time of day and weekday.
+
+**How it works.** Resolves the Time to check value ({{ $now }} by default) for each item and reads its hour, minute, and weekday in the chosen timezone. Items inside the Start time to End time window on a listed day go to Inside window; the rest go to Outside window. The start time is included and the end time is excluded. A start later than the end covers the night and early morning, and equal start and end times stay open all day. Days accept Mon through Sun, numbers 0-6 with 0 as Sunday, weekdays, and weekends. The timezone field uses an IANA name; when blank, the workflow timezone is used, then the device timezone.
+
+**In the code.** shared/catalog.ts defines time, start, end, weekdays, and timezone. server/engine.ts case "logic.timeWindow" uses parseClockMinutes(), parseWindowDays(), wallClockAt(), and timeWindowZone() with Intl.DateTimeFormat formatToParts(), resolves each item time with resolveText(), and returns { inside, outside }. Invalid times, days, or timezones stop the step with a clear error.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `time` | Time to check | Usually the current time, or a date field like {{ $json.createdAt }}. |
+| `start` | Start time | 24-hour time from 00:00 to 24:00. The window includes the start time. Leave blank for 00:00. |
+| `end` | End time | 24-hour time from 00:00 to 24:00. The window excludes the end time. If start and end are the same, the window is open all day. |
+| `weekdays` | Days | Comma-separated days like Mon,Tue,Wed or numbers 0-6 (0 is Sunday). Use weekdays or weekends. Leave blank for every day. |
+| `timezone` | Timezone | An IANA timezone name. Leave blank to use the workflow timezone, then this device timezone. |
+
+**Output.** inside: items inside the window. outside: items outside the window or on another day.
+
+**Tips.**
+
+- Leave Time to check as {{ $now }} for business-hours routing, or point it at a date field like {{ $json.createdAt }}.
+- Set the workflow Timezone in workflow settings and leave the node Timezone blank to reuse it everywhere.
+- For a night shift, set Start to 22:00 and End to 06:00. The window crosses midnight.
+
+### Top per Group
+
+`logic.topPerGroup` · Logic
+
+**What it does.** Keep the top or bottom items in each group.
+
+**How it works.** Groups items by the Group by value (all items share one group when it is blank), ranks each group by the Rank by value, and keeps at most Keep per group items. Numbers compare as numbers and other values compare as text, with ties kept in input order and reversed for Lowest first like the Sort node. Kept items go out in their original input order. Set Keep per group to 1 to get the single best item for each customer, region, or category.
+
+**In the code.** shared/catalog.ts defines groupBy, sortBy, order, and max. server/engine.ts case "logic.topPerGroup" builds a Map of groups from resolveValue(), sorts each bucket with toFiniteNumber() and localeCompare(), adds the first max indexes per bucket to a Set, and returns main in original input order. A max of 0 or less returns no items.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `groupBy` | Group by | A value that groups items together. Leave blank to treat all items as one group. |
+| `sortBy` | Rank by | Numbers compare as numbers; other values compare as text. |
+| `order` | Order | Highest first or Lowest first. |
+| `max` | Keep per group | How many of the best-ranked items each group keeps. |
+
+**Output.** main: at most config.max items per group, in their original input order.
+
+**Tips.**
+
+- Sort first when you need a different order, or use Top per Group to pick the items and keep their original order.
+- Set Rank by to a total, score, or date field. Text and dates sort as text.
+- Leave Group by blank to get one overall top list, like a leaderboard.
+
+### First Value
+
+`logic.firstValue` · Logic
+
+**What it does.** Use the first value that is not empty.
+
+**How it works.** For each item it checks the First, Second, and Third values in order and writes the first one that has data under outputField. Empty text, null, undefined, empty lists, and empty objects count as empty; 0 and false count as real values. When all three are empty, the field becomes null. Every other field on the item is kept. Use it for fallback emails, names, IDs, or default text without a long IF chain.
+
+**In the code.** shared/catalog.ts defines first, second, third, and outputField. server/engine.ts case "logic.firstValue" resolves each source with resolveValue() and ctxFor(), picks the first value where isEmptyValue() is false, and returns main with outputField set to null when none match. Both editions share the engine and make no network calls.
+
+**Settings.**
+
+| Key | Label | Notes |
+| --- | --- | --- |
+| `first` | First value | Used when it has a value. Type text or an expression. |
+| `second` | Second value | Used when the first value is empty. Leave blank to skip. |
+| `third` | Third value | Optional fallback when the first two values are empty. |
+| `outputField` | Output field | Each item keeps its fields and gets the result in this field. |
+
+**Output.** main: each input item with outputField set to the first non-empty value, or null when all are empty.
+
+**Tips.**
+
+- Use expressions like {{ $json.email }} and {{ $json.contactEmail }} to create a fallback order.
+- Zero and false are kept as real values; only blank text, null, and empty lists or objects are skipped.
+- Use First Value before an email or message step so a missing field does not break the message.
+
 ## Data
 
 The Data group includes local helpers that shape, compare, mask, and convert records. These nodes run offline in both editions and make no network calls.

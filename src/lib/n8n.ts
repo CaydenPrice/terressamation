@@ -1105,6 +1105,22 @@ function exportNodeSpec(node: WorkflowNode): ExportSpec {
         hint: 'Terressamation Wait Until Time exported as the n8n Wait node set to resume at a time. Check the date field and the longest wait in n8n.',
       };
 
+    case 'logic.lookup':
+    case 'logic.timeWindow':
+    case 'logic.topPerGroup':
+    case 'logic.firstValue': {
+      const label = getNodeType(node.type)?.label ?? node.type;
+      return {
+        type: 'n8n-nodes-base.code',
+        typeVersion: 2,
+        parameters: {
+          mode: 'runOnceForAllItems',
+          jsCode: `// Terressamation ${label} placeholder.\n// Recreate this step in n8n, or keep it in Terressamation.\nreturn $input.all();`,
+        },
+        hint: `Terressamation ${label} exported as a Code placeholder. Recreate it in n8n, or keep the node in Terressamation.`,
+      };
+    }
+
     case 'core.http':
       return {
         type: 'n8n-nodes-base.httpRequest',

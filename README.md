@@ -130,13 +130,13 @@ Twelve editable, runnable blueprints. Every one runs right away with Demo AI.
 
 ### Node library
 
-412 node types: 60 built-in nodes over six categories and 352 app integration nodes, plus your own custom API nodes under **Actions**. Every node processes a list of items, like n8n. App integration tokens, passwords, and other credential fields are masked in the Inspector and removed from exports. New core nodes include **GraphQL Request**, **Markdown**, **XML**, **HTML**, **Sticky Note**, and **Stop and Error**.
+421 node types: 69 built-in nodes over six categories and 352 app integration nodes, plus your own custom API nodes under **Actions**. Every node processes a list of items, like n8n. App integration tokens, passwords, and other credential fields are masked in the Inspector and removed from exports. Built-in logic and core nodes include **IF**, **Filter**, **Switch**, **Lookup Table**, **Time Window**, **Top per Group**, **First Value**, **GraphQL Request**, **Markdown**, **XML**, **HTML**, **Sticky Note**, and **Stop and Error**.
 
 | Category | Nodes |
 | --- | --- |
 | **Triggers** | Manual Trigger, Webhook Trigger (open, header token, Basic auth, or HMAC-SHA256 signature), Schedule Trigger, Form Trigger, Chat Trigger |
 | **AI** | AI Agent, AI Summarizer, AI Classifier, AI Extract, AI Sentiment, AI Translate |
-| **Logic** | IF, Filter, Switch |
+| **Logic** | IF, Filter, Switch, Do Nothing, Random Chance, Check for Errors, Compare Lists, Wait Until Time, Lookup Table, Time Window, Top per Group, First Value |
 | **Data** | Split Out, Aggregate, Limit, Sort, Remove Duplicates, JSON, CSV, XML, HTML |
 | **Core** | HTTP Request, GraphQL Request, Markdown, Edit Fields, Code, Merge, Wait, Date & Time, Crypto, Sub-workflow, Respond to Webhook, Stop and Error, Sticky Note |
 | **Actions** | Slack, Discord, plus 352 app and integration nodes (see below) |

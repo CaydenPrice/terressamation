@@ -26,6 +26,7 @@ import { executeCustomNode } from './custom-nodes';
 import { fetchOutboundText, OutboundError, redactUrl, type OutboundFetchResult } from './outbound';
 import { normalizePinnedData } from '../shared/pin-data';
 import { formatDateTimeTokens } from '../shared/locale';
+import { isValidTimeZone } from '../shared/schedule';
 import { decodeBase64, decodeBase64Json, encodeBase64, encodeBase64Json } from '../shared/encoding';
 import { parseJwtJson, signJwt, verifyJwt } from '../shared/jwt';
 import { buildUrl, parseUrlParts } from '../shared/url-tools';
@@ -364,6 +365,99 @@ function evaluateConditions(state: RunState, ctx: ExpressionContext): boolean {
     ),
   );
   return combinator === 'OR' ? results.some(Boolean) : results.every(Boolean);
+}
+
+/* ----------------------------- Logic helpers ---------------------------- */
+
+function lookupText(value: unknown): string {
+  if (value === undefined || value === null) return '';
+  return typeof value === 'object' ? safeJson(value) : String(value).trim();
+}
+
+const WEEKDAY_INDEX: Record<string, number> = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+
+function parseClockMinutes(raw: string, fallback: number, label: string): number {
+  const text = raw.trim();
+  if (!text) return fallback;
+  const match = /^(\d{1,2}):(\d{2})$/.exec(text);
+  if (!match) throw new Error(`Time Window ${label} "${text}" is not a time. Use HH:MM like 09:00.`);
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (minutes > 59 || hours > 24 || (hours === 24 && minutes !== 0)) {
+    throw new Error(`Time Window ${label} "${text}" is not a valid time. Use 00:00 to 24:00.`);
+  }
+  return hours * 60 + minutes;
+}
+
+function parseWindowDays(raw: string): Set<number> | null {
+  const text = raw.trim().toLowerCase();
+  if (!text) return null;
+  const days = new Set<number>();
+  for (const token of text.split(/[\s,]+/).filter(Boolean)) {
+    if (token === 'weekdays') {
+      for (const day of [1, 2, 3, 4, 5]) days.add(day);
+      continue;
+    }
+    if (token === 'weekends') {
+      days.add(0);
+      days.add(6);
+      continue;
+    }
+    if (/^[0-6]$/.test(token)) {
+      days.add(Number(token));
+      continue;
+    }
+    const index = WEEKDAY_INDEX[token.slice(0, 3)];
+    if (index !== undefined) {
+      days.add(index);
+      continue;
+    }
+    throw new Error(`Time Window day "${token}" is not valid. Use Mon, Tue, Wed, Thu, Fri, Sat, Sun, or 0-6.`);
+  }
+  return days;
+}
+
+const windowFormatterCache = new Map<string, Intl.DateTimeFormat>();
+
+function wallClockAt(ms: number, timeZone: string): { minutes: number; day: number } {
+  let formatter = windowFormatterCache.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    windowFormatterCache.set(timeZone, formatter);
+  }
+  let day = 0;
+  let hour = 0;
+  let minute = 0;
+  for (const part of formatter.formatToParts(new Date(ms))) {
+    if (part.type === 'weekday') day = WEEKDAY_INDEX[part.value.toLowerCase().slice(0, 3)] ?? 0;
+    else if (part.type === 'hour') hour = Number(part.value) % 24;
+    else if (part.type === 'minute') minute = Number(part.value);
+  }
+  return { minutes: hour * 60 + minute, day };
+}
+
+function timeWindowZone(requested: string, workflowZone: unknown): string {
+  const explicit = requested.trim();
+  if (explicit) {
+    if (!isValidTimeZone(explicit)) {
+      throw new Error(`Time Window timezone "${explicit}" is not valid. Use a name like America/New_York.`);
+    }
+    return explicit;
+  }
+  if (typeof workflowZone === 'string' && isValidTimeZone(workflowZone)) return workflowZone.trim();
+  try {
+    const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (local && isValidTimeZone(local)) return local;
+  } catch {
+    // Use UTC when Intl is unavailable.
+  }
+  return 'UTC';
 }
 
 /* ------------------------------- Demo AI ------------------------------ */
@@ -2272,6 +2366,121 @@ async function executeNode(state: RunState): Promise<ItemsByHandle> {
         await wait(ms);
       }
       return { main: inputItems };
+    }
+
+    case 'logic.lookup': {
+      const table = parseJsonValue(configValue(state, 'table'), 'Lookup table');
+      if (!isPlainObject(table)) {
+        throw new Error('Lookup Table needs a JSON object like {"US": "United States"}.');
+      }
+      const ignoreCase = cfgBool(state, 'ignoreCase', true);
+      const outputKey = outField(state, 'label');
+      const valueRaw = configValue(state, 'value') ?? '';
+      const lookup = new Map<string, unknown>();
+      for (const [key, mapped] of Object.entries(table)) {
+        const clean = lookupText(key);
+        lookup.set(ignoreCase ? clean.toLowerCase() : clean, mapped);
+      }
+      const matched: Item[] = [];
+      const missing: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const key = lookupText(resolveValue(valueRaw, ctxFor(state, item, i)));
+        const index = ignoreCase ? key.toLowerCase() : key;
+        if (lookup.has(index)) matched.push({ json: { ...item.json, [outputKey]: lookup.get(index) } });
+        else missing.push(item);
+      }
+      return { matched, missing };
+    }
+
+    case 'logic.timeWindow': {
+      const zone = timeWindowZone(cfgString(state, 'timezone', ''), state.workflow.settings?.timezone);
+      const startMin = parseClockMinutes(cfgString(state, 'start', '09:00'), 0, 'start time');
+      const endMin = parseClockMinutes(cfgString(state, 'end', '17:00'), 24 * 60, 'end time');
+      const days = parseWindowDays(cfgString(state, 'weekdays', 'Mon,Tue,Wed,Thu,Fri'));
+      const timeRaw = configValue(state, 'time') ?? '{{ $now }}';
+      const inside: Item[] = [];
+      const outside: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const text = resolveText(timeRaw, ctxFor(state, item, i)).trim();
+        const ms = Date.parse(text);
+        if (!text || Number.isNaN(ms)) {
+          throw new Error(
+            `Time Window could not read "${text || '(empty)'}" as a time. Use a date like 2027-01-01T09:00:00Z.`,
+          );
+        }
+        const clock = wallClockAt(ms, zone);
+        const inClock =
+          startMin === endMin
+            ? true
+            : startMin < endMin
+              ? clock.minutes >= startMin && clock.minutes < endMin
+              : clock.minutes >= startMin || clock.minutes < endMin;
+        const inDay = days === null || days.has(clock.day);
+        if (inClock && inDay) inside.push(item);
+        else outside.push(item);
+      }
+      return { inside, outside };
+    }
+
+    case 'logic.topPerGroup': {
+      const groupRaw = cfgString(state, 'groupBy', '').trim();
+      const sortRaw = cfgString(state, 'sortBy', '');
+      const descending = cfgString(state, 'order', 'desc') !== 'asc';
+      const rawMax = cfgNumber(state, 'max', 1);
+      const max = rawMax <= 0 ? 0 : Math.floor(rawMax);
+      if (max === 0) return { main: [] };
+      const groups = new Map<string, { index: number; key: unknown }[]>();
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const ctx = ctxFor(state, inputItems[i], i);
+        const groupKey = groupRaw ? lookupText(resolveValue(groupRaw, ctx)) : '';
+        const bucket = groups.get(groupKey) ?? [];
+        bucket.push({ index: i, key: resolveValue(sortRaw, ctx) });
+        groups.set(groupKey, bucket);
+      }
+      const keep = new Set<number>();
+      for (const bucket of groups.values()) {
+        bucket.sort((a, b) => {
+          const an = toFiniteNumber(a.key);
+          const bn = toFiniteNumber(b.key);
+          let cmp: number;
+          if (an !== null && bn !== null) cmp = an - bn;
+          else {
+            const as = a.key === undefined || a.key === null ? '' : stringifyValue(a.key);
+            const bs = b.key === undefined || b.key === null ? '' : stringifyValue(b.key);
+            cmp = as.localeCompare(bs, undefined, { numeric: true, sensitivity: 'base' });
+          }
+          if (cmp === 0) cmp = a.index - b.index;
+          return descending ? -cmp : cmp;
+        });
+        for (const entry of bucket.slice(0, max)) keep.add(entry.index);
+      }
+      return { main: inputItems.filter((_, index) => keep.has(index)) };
+    }
+
+    case 'logic.firstValue': {
+      const outputKey = outField(state, 'value');
+      const sources = [
+        configValue(state, 'first') ?? '',
+        configValue(state, 'second') ?? '',
+        configValue(state, 'third') ?? '',
+      ];
+      const output: Item[] = [];
+      for (let i = 0; i < inputItems.length; i += 1) {
+        const item = inputItems[i];
+        const ctx = ctxFor(state, item, i);
+        let picked: unknown;
+        for (const source of sources) {
+          const value = resolveValue(source, ctx);
+          if (!isEmptyValue(value)) {
+            picked = value;
+            break;
+          }
+        }
+        output.push({ json: { ...item.json, [outputKey]: picked === undefined ? null : picked } });
+      }
+      return { main: output };
     }
 
     case 'core.set': {

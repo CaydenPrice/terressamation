@@ -6,6 +6,7 @@ All notable changes to Terressamation are recorded here. The format follows [Kee
 
 ### Added
 
+- **Four new logic nodes.** **Lookup Table** (`logic.lookup`) maps values with a JSON table and splits matched and unmatched items. **Time Window** (`logic.timeWindow`) routes items by time of day and weekday in a timezone, including overnight windows. **Top per Group** (`logic.topPerGroup`) keeps the top or bottom N items per group in original order. **First Value** (`logic.firstValue`) picks the first non-empty value from up to three fields, keeping 0 and false as real values. All four run offline in both editions, have node docs and settings, and export to n8n as Code placeholders.
 - **Revocable public links and rotation.** Form, chat, and webhook trigger cards add **Revoke link**, **Restore link**, and **Rotate link**. A revoked link returns HTTP 410 `This link has been revoked.` in both editions until restored. Rotation replaces the path with a new random `form-`, `chat-`, or `hook-` value so the old link returns HTTP 404, while expiry, submission limits, and used counts stay the same. Webhook attempts against a revoked link are logged with outcome `revoked`, replay skips revocation, and Try-it links on Live workflow cards skip revoked triggers.
 
 ### Security
