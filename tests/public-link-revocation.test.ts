@@ -287,6 +287,49 @@ describe('server public link revocation', () => {
     expect(restoredHook.body.ok).toBe(true);
   });
 
+  it('redacts a custom auth header on revoked and wrong-method webhook attempts', async () => {
+    const hook = await createServerWorkflow(
+      server.app,
+      'Custom header hook',
+      triggerNode(
+        'hook',
+        'trigger.webhook',
+        webhookConfig({
+          path: 'custom-header-hook',
+          authHeader: 'X-Customer',
+          authToken: 'customer-secret-value',
+          revoked: true,
+        }),
+      ),
+    );
+    const revokedGet = await request(server.app)
+      .get('/api/webhooks/custom-header-hook')
+      .set('X-Customer', 'customer-secret-value');
+    expect(revokedGet.status).toBe(410);
+    let entries = (await request(server.app).get('/api/webhook-log?path=custom-header-hook').set(AUTH)).body
+      .entries as WebhookLogEntry[];
+    expect(entries).toHaveLength(1);
+    expect(entries[0].headers?.['x-customer']).toBe('[redacted]');
+
+    await updateServerTrigger(
+      server.app,
+      hook,
+      triggerNode(
+        'hook',
+        'trigger.webhook',
+        webhookConfig({ path: 'custom-header-hook', authHeader: 'X-Customer', authToken: 'customer-secret-value' }),
+      ),
+    );
+    const wrongMethod = await request(server.app)
+      .get('/api/webhooks/custom-header-hook')
+      .set('X-Customer', 'customer-secret-value');
+    expect(wrongMethod.status).toBe(405);
+    entries = (await request(server.app).get('/api/webhook-log?path=custom-header-hook').set(AUTH)).body
+      .entries as WebhookLogEntry[];
+    expect(entries).toHaveLength(2);
+    expect(entries.every((entry) => entry.headers?.['x-customer'] === '[redacted]')).toBe(true);
+  });
+
   it('rotates links to a new path while keeping counters, limits, and expiry', async () => {
     const form = await createServerWorkflow(
       server.app,
@@ -359,6 +402,51 @@ describe('server public link revocation', () => {
 });
 
 describe('browser public link revocation parity', () => {
+  it('redacts custom auth headers on revoked and wrong-method local webhooks', async () => {
+    const backend = new BrowserBackend(memoryStorage());
+    const hook = await createBrowserWorkflow(
+      backend,
+      'Local custom header',
+      triggerNode(
+        'hook',
+        'trigger.webhook',
+        webhookConfig({
+          path: 'local-custom-hook',
+          authHeader: 'X-Customer',
+          authToken: 'customer-secret-value',
+          revoked: true,
+        }),
+      ),
+    );
+    const options = { headers: { 'X-Customer': 'customer-secret-value' } };
+    await expect(
+      backend.request('GET', '/api/webhooks/local-custom-hook', undefined, options),
+    ).rejects.toMatchObject({ status: 410 });
+    let { entries } = (await backend.request('GET', '/api/webhook-log?path=local-custom-hook')) as {
+      entries: WebhookLogEntry[];
+    };
+    expect(entries).toHaveLength(1);
+    expect(entries[0].headers?.['x-customer']).toBe('[redacted]');
+
+    await updateBrowserTrigger(
+      backend,
+      hook,
+      triggerNode(
+        'hook',
+        'trigger.webhook',
+        webhookConfig({ path: 'local-custom-hook', authHeader: 'X-Customer', authToken: 'customer-secret-value' }),
+      ),
+    );
+    await expect(
+      backend.request('GET', '/api/webhooks/local-custom-hook', undefined, options),
+    ).rejects.toMatchObject({ status: 405 });
+    ({ entries } = (await backend.request('GET', '/api/webhook-log?path=local-custom-hook')) as {
+      entries: WebhookLogEntry[];
+    });
+    expect(entries).toHaveLength(2);
+    expect(entries.every((entry) => entry.headers?.['x-customer'] === '[redacted]')).toBe(true);
+  });
+
   it('blocks, logs, restores, and rotates form, chat, and webhook links locally', async () => {
     const backend = new BrowserBackend(memoryStorage());
 

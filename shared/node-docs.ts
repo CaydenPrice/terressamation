@@ -433,7 +433,7 @@ const DOC_TEXT: Record<string, NodeDocText> = {
     group: 'Logic',
     summary: 'Keep the top or bottom items in each group.',
     howItWorks:
-      'Groups items by the Group by value (all items share one group when it is blank), ranks each group by the Rank by value, and keeps at most Keep per group items. Numbers compare as numbers and other values compare as text, with ties kept in input order and reversed for Lowest first like the Sort node. Kept items go out in their original input order. Set Keep per group to 1 to get the single best item for each customer, region, or category.',
+      'Groups items by the Group by value (all items share one group when it is blank), ranks each group by the Rank by value, and keeps at most Keep per group items. Numbers compare as numbers and other values compare as text, with ties kept in input order in both directions. Kept items go out in their original input order. Set Keep per group to 1 to get the single best item for each customer, region, or category.',
     code:
       'shared/catalog.ts defines groupBy, sortBy, order, and max. server/engine.ts case "logic.topPerGroup" builds a Map of groups from resolveValue(), sorts each bucket with toFiniteNumber() and localeCompare(), adds the first max indexes per bucket to a Set, and returns main in original input order. A max of 0 or less returns no items.',
     outputs: 'main: at most config.max items per group, in their original input order.',

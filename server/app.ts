@@ -486,6 +486,21 @@ function envText(key: string): string | undefined {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
+/** Extensionless build and tool files are probes, not app routes. */
+const NON_APP_ARTIFACTS = new Set([
+  'dockerfile',
+  'docker-compose',
+  'makefile',
+  'procfile',
+  'jenkinsfile',
+  'vagrantfile',
+  'brewfile',
+  'gemfile',
+  'rakefile',
+  'gulpfile',
+  'gruntfile',
+]);
+
 /**
  * Only plain app routes get the SPA shell. Dotfiles, dot segments, missing
  * assets, and file-like paths return 404 so probes stay unambiguous.
@@ -503,7 +518,9 @@ function isSpaShellPath(pathname: string): boolean {
   const segments = trimmed.split('/').slice(1);
   if (segments.some((part) => !part || part === '.' || part === '..' || part.startsWith('.'))) return false;
   if (segments[0] === 'assets') return false;
-  return !/\.[A-Za-z0-9]{1,12}$/.test(segments[segments.length - 1] ?? '');
+  const lastSegment = segments[segments.length - 1] ?? '';
+  if (NON_APP_ARTIFACTS.has(lastSegment.toLowerCase())) return false;
+  return !/\.[A-Za-z0-9]{1,12}$/.test(lastSegment);
 }
 
 /** Express 5 types path params as string | string[]; our routes only use single params. */
@@ -889,7 +906,14 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     // Browsers ignore HSTS over plain HTTP; it protects HTTPS deployments behind a TLS proxy.
-    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    // includeSubDomains is opt-in because it breaks sibling subdomains without HTTPS.
+    const hstsSubdomains = ['1', 'true', 'yes'].includes(
+      (envText('TERRESSAMATION_HSTS_INCLUDE_SUBDOMAINS') ?? '').toLowerCase(),
+    );
+    res.setHeader(
+      'Strict-Transport-Security',
+      hstsSubdomains ? 'max-age=31536000; includeSubDomains' : 'max-age=31536000',
+    );
     if (options.staticDir) {
       res.setHeader(
         'Content-Security-Policy',
@@ -2365,6 +2389,14 @@ export function createApp(store: Store, options: AppOptions = {}): express.Expre
   const staticDir = options.staticDir ? path.resolve(options.staticDir) : null;
   const indexHtml = staticDir ? path.join(staticDir, 'index.html') : null;
   if (staticDir && indexHtml && fs.existsSync(indexHtml)) {
+    // Express static ignores dotfiles by default, so serve the security contact explicitly.
+    const securityTxt = path.join(staticDir, '.well-known', 'security.txt');
+    if (fs.existsSync(securityTxt)) {
+      const securityTxtBody = fs.readFileSync(securityTxt);
+      app.get('/.well-known/security.txt', (_req, res) => {
+        res.type('text/plain').send(securityTxtBody);
+      });
+    }
     app.use(express.static(staticDir));
     app.use((req, res, next) => {
       if (req.method === 'GET' && !req.path.startsWith('/api') && isSpaShellPath(req.path)) {

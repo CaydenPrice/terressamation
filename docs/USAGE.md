@@ -311,7 +311,7 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:3000>. Data is stored in `./.data/`. The development server binds to `127.0.0.1` by default and Vite blocks `.data`, `.env*`, `secret.key`, and `access-key.txt`. Set `TERRESSAMATION_DEV_HOST` only when you need LAN or preview access, and never expose the development server to the internet: its API is open unless `TERRESSAMATION_ACCESS_KEY` is set.
+Open <http://localhost:3000>. Data is stored in `./.data/`. The development web server and API bind to `127.0.0.1` by default, and Vite blocks `.data`, data files, `.env*`, and key files. Set `TERRESSAMATION_DEV_HOST` only when you need LAN or preview access. Set `API_HOST` only if the dev API must listen on another address. Never expose the development server to the internet: its API is open unless `TERRESSAMATION_ACCESS_KEY` is set.
 
 Production mode (one port, locked with an access key):
 
@@ -352,7 +352,9 @@ Important server environment variables:
 | `TERRESSAMATION_ALLOW_OPEN=true` | Opens the studio API in production without a key. Only for isolated local use. |
 | `TERRESSAMATION_TRUST_PROXY` | Express "trust proxy" value: a hop count such as `1`, or trusted proxy addresses/subnets such as `127.0.0.1` or `loopback`. Set this behind a reverse proxy so rate limits use real client IPs. Leave it unset when clients connect directly; `X-Forwarded-*` headers are not trusted by default. |
 | `TERRESSAMATION_ALLOW_PRIVATE_NETWORK=1` | Allows outbound requests to loopback and private network targets, such as Ollama at `127.0.0.1` or a LAN API. Cloud metadata and link-local addresses are still blocked. Off by default. |
-| `TERRESSAMATION_DEV_HOST` | Host for `npm run dev`. Default `127.0.0.1`. Set `0.0.0.0` only for deliberate LAN or preview access. |
+| `TERRESSAMATION_HSTS_INCLUDE_SUBDOMAINS=1` | Adds `includeSubDomains` to the `Strict-Transport-Security` header. Off by default; turn it on only when every subdomain uses HTTPS. |
+| `TERRESSAMATION_DEV_HOST` | Host for the Vite web server in `npm run dev`. Default `127.0.0.1`. Set `0.0.0.0` only for deliberate LAN or preview access. |
+| `API_HOST` | Host for the development API in `npm run dev`. Default `127.0.0.1`. The production server uses `HOST` (default `0.0.0.0`). |
 | `PREVIEW_HOSTNAME` | Extra allowed host names for `npm run dev` (comma-separated). No preview domains are trusted by default. |
 | `TERRESSAMATION_OUTBOUND_ALLOW` | Comma-separated outbound host allow list. When set and non-empty, only matching hosts may be called: exact names (`api.openai.com`) or wildcard subdomains (`*.example.com`). A wildcard does not match the apex (`example.com`) unless you list it too. Invalid entries are ignored; if no valid rules remain, every outbound request is blocked. Deny list entries win over this list. |
 | `TERRESSAMATION_OUTBOUND_DENY` | Comma-separated outbound host deny list, same syntax as the allow list. Matching hosts are always blocked, even when they also match the allow list. |

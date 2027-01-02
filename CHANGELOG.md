@@ -6,15 +6,26 @@ All notable changes to Terressamation are recorded here. The format follows [Kee
 
 ### Added
 
+- **More Checks rules.** The workflow linter now warns about revoked public links and duplicate step names, flags invalid cron expressions, daily times, and intervals, warns about invalid workflow timezones, and flags Lookup Table JSON that is empty, invalid, or not an object.
 - **Four new logic nodes.** **Lookup Table** (`logic.lookup`) maps values with a JSON table and splits matched and unmatched items. **Time Window** (`logic.timeWindow`) routes items by time of day and weekday in a timezone, including overnight windows. **Top per Group** (`logic.topPerGroup`) keeps the top or bottom N items per group in original order. **First Value** (`logic.firstValue`) picks the first non-empty value from up to three fields, keeping 0 and false as real values. All four run offline in both editions, have node docs and settings, and export to n8n as Code placeholders.
 - **Revocable public links and rotation.** Form, chat, and webhook trigger cards add **Revoke link**, **Restore link**, and **Rotate link**. A revoked link returns HTTP 410 `This link has been revoked.` in both editions until restored. Rotation replaces the path with a new random `form-`, `chat-`, or `hook-` value so the old link returns HTTP 404, while expiry, submission limits, and used counts stay the same. Webhook attempts against a revoked link are logged with outcome `revoked`, replay skips revocation, and Try-it links on Live workflow cards skip revoked triggers.
 
 ### Security
 
+- **Dev API loopback.** The API started by `npm run dev` now binds `127.0.0.1` by default instead of `0.0.0.0`; set `API_HOST` to opt in to another address. Production still binds `0.0.0.0` (or `HOST`).
+- **Stricter data-file deny lists.** `.gitignore`, `.dockerignore`, the Vite dev server, and the web build check now cover `folders.json`, `custom-nodes.json`, `schedules.json`, `audit-log.json`, `webhook-log.json`, `public-limits.json`, and `retention.json`. Older copies of `access-key.txt` and `audit-log.json` are tightened to owner-only permissions on startup.
+- **Server serves `/.well-known/security.txt`.** The static server edition returns the security contact file instead of 404, and returns 404 for extensionless tool files such as `/Dockerfile` instead of the app shell.
+- **HSTS opt-in for subdomains.** `Strict-Transport-Security` now sends `max-age=31536000` by default; set `TERRESSAMATION_HSTS_INCLUDE_SUBDOMAINS=1` to add `includeSubDomains` when every subdomain uses HTTPS.
+- **Webhook log header redaction parity.** The browser edition now redacts a configured custom auth header on revoked, expired, or wrong-method webhook attempts, matching the server edition.
 - **Narrow static fallback.** The server edition returns 404 for dotfiles, dot segments, missing asset paths, and file-like paths instead of the app shell, so file probes stay unambiguous.
 - **Stricter File node paths.** `core.file` rejects leading slashes, Windows drive letters, and `.` or `..` segments instead of treating absolute paths as relative.
 - **Custom API definitions checked on save.** Workflow create and update return HTTP 400 for invalid embedded `customDef` objects instead of silently dropping them.
 - **No server-only File or DNS code in the web bundle.** The static build now swaps the server File helper and Node DNS loader for browser stubs.
+
+### Fixed
+
+- **Top per Group ties.** Equal values now keep input order in both Highest first and Lowest first directions, as the docs say.
+- **Focus in public link and webhook log controls.** Rotate confirm moves focus to Rotate now and Escape cancels; Clear log confirm moves focus to Cancel, closes on Escape, and restores focus; Replay keeps focus on the active row. The revoked-link note now uses the darker danger text color, tag remove buttons are 24px targets, and the local Open link has a descriptive label.
 
 ## [1.10.0] - 2027-01-01
 

@@ -1,4 +1,5 @@
 import { getNodeDefFor } from './catalog';
+import { isValidCronExpression, isValidTimeZone } from './schedule';
 import type { FieldDef, Workflow, WorkflowNode } from './types';
 
 export type LintSeverity = 'error' | 'warning' | 'info';
@@ -395,6 +396,138 @@ export function lintWorkflow(workflow: Workflow, options: LintOptions = {}): Lin
           });
         }
       }
+    }
+  }
+
+  // Revoked public links still look Live, so warn before callers hit HTTP 410.
+  for (const node of triggers) {
+    if (node.disabled) continue;
+    const label = PUBLIC_TRIGGER_LABELS[node.type];
+    if (!label || node.config?.revoked !== true) continue;
+    add({
+      id: `revoked-trigger:${node.id}`,
+      severity: 'warning',
+      code: 'revoked-trigger',
+      message: `${label} link for “${node.name}” is revoked, so callers get HTTP 410.`,
+      nodeId: node.id,
+      nodeName: node.name,
+      hint: 'Restore the link or rotate it to a new path in the inspector when it should accept requests again.',
+    });
+  }
+
+  // Duplicate step names make $('Name') read the wrong step.
+  const seenNames = new Map<string, string>();
+  for (const node of executableNodes) {
+    const name = String(node.name ?? '').trim();
+    if (!name) continue;
+    const earlierId = seenNames.get(name);
+    if (earlierId) {
+      add({
+        id: `duplicate-name:${node.id}:${earlierId}`,
+        severity: 'warning',
+        code: 'duplicate-name',
+        message: `Step name “${name}” is used by more than one step.`,
+        nodeId: node.id,
+        nodeName: node.name,
+        hint: "Give each step a unique name, because $('Name') can only read one step with that name.",
+      });
+    } else {
+      seenNames.set(name, node.id);
+    }
+  }
+
+  // Schedule settings that never run or run at the wrong time.
+  for (const node of executableNodes) {
+    if (node.disabled || node.type !== 'trigger.schedule') continue;
+    const config = isRecord(node.config) ? node.config : {};
+    const frequency = String(config.frequency ?? 'minutes');
+    if (frequency === 'cron' && !isValidCronExpression(config.cronExpression)) {
+      add({
+        id: `invalid-schedule:${node.id}`,
+        severity: 'error',
+        code: 'invalid-schedule',
+        message: `Schedule “${node.name}” has an invalid cron expression, so it will never run.`,
+        nodeId: node.id,
+        nodeName: node.name,
+        hint: 'Use 5 fields (minute hour day month weekday) like 0 9 * * 1-5, or 6 fields with seconds at the front.',
+      });
+    }
+    if (frequency === 'daily') {
+      const raw = String(config.atTime ?? '09:00').trim();
+      const match = /^(\d{1,2}):(\d{2})$/.exec(raw);
+      const valid = Boolean(match) && Number(match?.[1]) <= 23 && Number(match?.[2]) <= 59;
+      if (!valid) {
+        add({
+          id: `invalid-schedule:${node.id}`,
+          severity: 'error',
+          code: 'invalid-schedule',
+          message: `Schedule “${node.name}” has an invalid daily time “${raw}”.`,
+          nodeId: node.id,
+          nodeName: node.name,
+          hint: 'Use 24-hour time like 09:00 or 17:30.',
+        });
+      }
+    }
+    if (frequency === 'minutes' || frequency === 'hours') {
+      const interval = Number(config.interval ?? 15);
+      if (!Number.isFinite(interval) || interval < 1) {
+        add({
+          id: `invalid-schedule:${node.id}`,
+          severity: 'warning',
+          code: 'invalid-schedule',
+          message: `Schedule “${node.name}” has an interval below 1, so it runs every 15 minutes instead.`,
+          nodeId: node.id,
+          nodeName: node.name,
+          hint: 'Set the interval to 1 or more.',
+        });
+      }
+    }
+  }
+  const workflowZone =
+    typeof workflow.settings?.timezone === 'string' ? workflow.settings.timezone.trim() : '';
+  if (workflowZone && !isValidTimeZone(workflowZone)) {
+    add({
+      id: 'invalid-timezone',
+      severity: 'warning',
+      code: 'invalid-timezone',
+      message: `Workflow timezone “${workflowZone}” is not valid. Schedules and date steps use local time instead.`,
+      hint: 'Use an IANA timezone name such as UTC, Europe/Paris, or America/New_York.',
+    });
+  }
+
+  // Lookup Table must hold a JSON object or the step fails at run time.
+  for (const node of executableNodes) {
+    if (node.disabled || node.type !== 'logic.lookup') continue;
+    const config = isRecord(node.config) ? node.config : {};
+    const raw = config.table;
+    let problem: string | null = null;
+    let table: unknown = raw;
+    if (typeof raw === 'string') {
+      if (!raw.trim()) {
+        problem = 'is empty';
+      } else {
+        try {
+          table = JSON.parse(raw);
+        } catch {
+          problem = 'is not valid JSON';
+        }
+      }
+    } else if (raw === undefined || raw === null) {
+      problem = 'is empty';
+    }
+    if (!problem && !isRecord(table)) {
+      problem = 'must be a JSON object like {"US": "United States"}';
+    }
+    if (problem) {
+      add({
+        id: `invalid-lookup:${node.id}`,
+        severity: 'error',
+        code: 'invalid-lookup',
+        message: `Lookup Table in “${node.name}” ${problem}.`,
+        nodeId: node.id,
+        nodeName: node.name,
+        hint: 'Use a JSON object that maps each value to a result, like {"active": "Customer"}.',
+      });
     }
   }
 

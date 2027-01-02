@@ -554,6 +554,8 @@ export class Store {
       'public-limits.json',
       'webhook-log.json',
       'retention.json',
+      'audit-log.json',
+      'access-key.txt',
       'secret.key',
     ];
     for (const name of files) {

@@ -212,7 +212,18 @@ describe('request protections', () => {
     expect(api.headers['content-security-policy']).toContain("frame-ancestors 'none'");
     expect(api.headers['cross-origin-opener-policy']).toBe('same-origin');
     expect(api.headers['cross-origin-resource-policy']).toBe('same-origin');
-    expect(api.headers['strict-transport-security']).toContain('max-age=31536000');
+    expect(api.headers['strict-transport-security']).toBe('max-age=31536000');
+    const previousHsts = process.env.TERRESSAMATION_HSTS_INCLUDE_SUBDOMAINS;
+    process.env.TERRESSAMATION_HSTS_INCLUDE_SUBDOMAINS = '1';
+    try {
+      const withSubdomains = await request(app).get('/api/health');
+      expect(withSubdomains.headers['strict-transport-security']).toBe(
+        'max-age=31536000; includeSubDomains',
+      );
+    } finally {
+      if (previousHsts === undefined) delete process.env.TERRESSAMATION_HSTS_INCLUDE_SUBDOMAINS;
+      else process.env.TERRESSAMATION_HSTS_INCLUDE_SUBDOMAINS = previousHsts;
+    }
 
     const staticDir = fs.mkdtempSync(path.join(os.tmpdir(), 'terressamation-sec-static-'));
     try {

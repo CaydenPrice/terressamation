@@ -440,12 +440,36 @@ describe('static SPA fallback stays narrow', () => {
         '/.git/config',
         '/USAGE.md',
         '/.well-known/security.txt',
+        '/Dockerfile',
+        '/Makefile',
+        '/dockerfile',
       ];
       for (const probe of probes) {
         const res = await request(staticApp).get(probe);
         expect(res.status, probe).toBe(404);
         expect(res.text, probe).not.toContain('Terressamation');
       }
+    } finally {
+      fs.rmSync(staticDir, { recursive: true, force: true });
+    }
+  });
+
+  it('serves .well-known/security.txt from the static build but keeps dotfiles private', async () => {
+    const staticDir = fs.mkdtempSync(path.join(os.tmpdir(), 'terressamation-sec-txt-'));
+    try {
+      fs.writeFileSync(path.join(staticDir, 'index.html'), '<!doctype html><title>Terressamation</title>');
+      fs.writeFileSync(path.join(staticDir, '.secret'), 'hidden');
+      fs.mkdirSync(path.join(staticDir, '.well-known'));
+      fs.writeFileSync(
+        path.join(staticDir, '.well-known', 'security.txt'),
+        'Contact: mailto:kidder797@gmail.com\nExpires: 2027-12-31T00:00:00.000Z\n',
+      );
+      const staticApp = createApp(store, { staticDir });
+      const securityTxt = await request(staticApp).get('/.well-known/security.txt');
+      expect(securityTxt.status).toBe(200);
+      expect(securityTxt.headers['content-type']).toMatch(/text\/plain/);
+      expect(securityTxt.text).toContain('Contact: mailto:kidder797@gmail.com');
+      expect((await request(staticApp).get('/.secret')).status).toBe(404);
     } finally {
       fs.rmSync(staticDir, { recursive: true, force: true });
     }
@@ -457,7 +481,15 @@ describe('data file permissions', () => {
     if (process.platform === 'win32') return;
     const permissive = fs.mkdtempSync(path.join(os.tmpdir(), 'terressamation-perms-'));
     try {
-      const files = ['workflows.json', 'executions.json', 'credentials.json', 'variables.json', 'versions.json'];
+      const files = [
+        'workflows.json',
+        'executions.json',
+        'credentials.json',
+        'variables.json',
+        'versions.json',
+        'audit-log.json',
+        'access-key.txt',
+      ];
       for (const file of files) {
         const target = path.join(permissive, file);
         fs.writeFileSync(target, '{}', { encoding: 'utf8', mode: 0o644 });

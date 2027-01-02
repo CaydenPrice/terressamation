@@ -1476,9 +1476,10 @@ export class BrowserBackend {
       nodeId: expiryCandidate.nodeId,
       nodeName: expiryCandidate.nodeName,
     };
-    if (match) {
-      sensitiveHeaders.push(match.authHeader, normalizeHmacHeaderName(match.hmacHeader));
-    }
+    // Redact the configured auth headers even when the request fails the method,
+    // revocation, or expiry check, so secrets never reach the webhook log.
+    const sensitiveSource = match ?? expiryCandidate;
+    sensitiveHeaders.push(sensitiveSource.authHeader, normalizeHmacHeaderName(sensitiveSource.hmacHeader));
     const expiryGate = evaluatePublicLimit({
       config: { expiresAt: expiryCandidate.expiresAt, revoked: expiryCandidate.revoked },
       now: Date.now(),

@@ -412,6 +412,34 @@ describe('new logic nodes', () => {
     expect(stepFor(noneExecution, none.id).output.main ?? []).toEqual([]);
   });
 
+  it('keeps input order for ties in both Top per Group directions', async () => {
+    const trigger = makeNode('trigger.manual', 'Start', { samplePayload: '{}' });
+    const code = makeNode('core.code', 'Tie items', {
+      code: 'return [{g:"a",v:5,id:1},{g:"a",v:5,id:2},{g:"a",v:4,id:3}];',
+    });
+    const highest = makeNode('logic.topPerGroup', 'Highest tie', {
+      groupBy: '{{ $json.g }}',
+      sortBy: '{{ $json.v }}',
+      order: 'desc',
+      max: 1,
+    });
+    const highExecution = await runWorkflow(
+      makeWorkflow('Tie highest', [trigger, code, highest], [link(trigger, code), link(code, highest)]),
+    );
+    expect(stepFor(highExecution, highest.id).output.main?.map((item) => item.json.id)).toEqual([1]);
+
+    const lowest = makeNode('logic.topPerGroup', 'Lowest tie', {
+      groupBy: '{{ $json.g }}',
+      sortBy: '{{ $json.v }}',
+      order: 'asc',
+      max: 2,
+    });
+    const lowExecution = await runWorkflow(
+      makeWorkflow('Tie lowest', [trigger, code, lowest], [link(trigger, code), link(code, lowest)]),
+    );
+    expect(stepFor(lowExecution, lowest.id).output.main?.map((item) => item.json.id)).toEqual([1, 3]);
+  });
+
   it('picks the first non-empty value and keeps 0 and false as real values', async () => {
     const trigger = makeNode('trigger.manual', 'Start', { samplePayload: '{}' });
     const code = makeNode('core.code', 'Make items', {

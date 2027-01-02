@@ -2451,8 +2451,8 @@ async function executeNode(state: RunState): Promise<ItemsByHandle> {
             const bs = b.key === undefined || b.key === null ? '' : stringifyValue(b.key);
             cmp = as.localeCompare(bs, undefined, { numeric: true, sensitivity: 'base' });
           }
-          if (cmp === 0) cmp = a.index - b.index;
-          return descending ? -cmp : cmp;
+          if (cmp !== 0) return descending ? -cmp : cmp;
+          return a.index - b.index;
         });
         for (const entry of bucket.slice(0, max)) keep.add(entry.index);
       }

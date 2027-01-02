@@ -25,14 +25,18 @@ const app = createApp(store, {
 });
 const scheduler = startScheduler(store);
 const port = Number(isProd ? process.env.PORT || 3000 : process.env.API_PORT || 3001);
+// Production listens on all interfaces so containers and proxies can reach it.
+// Development stays on loopback unless the developer explicitly opts in.
+const host = isProd ? process.env.HOST || '0.0.0.0' : process.env.API_HOST || '127.0.0.1';
+const displayHost = host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host;
 
-const server = app.listen(port, '0.0.0.0', () => {
+const server = app.listen(port, host, () => {
   const mode = isProd ? 'app + API' : 'API';
   const log = getLogConfig();
-  logInfo(`${mode} listening on http://127.0.0.1:${port}`, {
+  logInfo(`${mode} listening on http://${displayHost}:${port}`, {
     mode: isProd ? 'app+api' : 'api',
     port,
-    host: '127.0.0.1',
+    host,
     dataDir,
     logFormat: log.format,
     logLevel: log.level,

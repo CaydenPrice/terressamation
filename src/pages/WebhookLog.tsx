@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
@@ -171,6 +171,18 @@ export function WebhookLog() {
   const [replayingId, setReplayingId] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const clearButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelClearRef = useRef<HTMLButtonElement>(null);
+  const refocusClear = useRef(false);
+
+  useEffect(() => {
+    if (confirmClear) {
+      cancelClearRef.current?.focus();
+    } else if (refocusClear.current) {
+      refocusClear.current = false;
+      clearButtonRef.current?.focus();
+    }
+  }, [confirmClear]);
 
   const load = useCallback(
     async (quiet = false) => {
@@ -212,6 +224,11 @@ export function WebhookLog() {
     setPathInput('');
     setAppliedPath('');
     setOutcomeFilter('');
+  }
+
+  function cancelClearConfirm() {
+    refocusClear.current = true;
+    setConfirmClear(false);
   }
 
   async function handleClear() {
@@ -276,10 +293,11 @@ export function WebhookLog() {
               Refresh
             </button>
             <button
+              ref={clearButtonRef}
               type="button"
               className="btn btn-outline wh-clear-btn"
               onClick={() => setConfirmClear(true)}
-              disabled={entries.length === 0 || clearing || confirmClear}
+              disabled={entries.length === 0 || clearing}
             >
               <Trash2 size={15} aria-hidden="true" />
               Clear log
@@ -300,14 +318,23 @@ export function WebhookLog() {
               <>
                 <strong>Redacted before saving.</strong> The last {WEBHOOK_LOG_LIMIT} attempts are kept in{' '}
                 <code>webhook-log.json</code> on this server with owner-only permissions. Replay needs studio
-                access and skips public auth, expiry, and submission caps.
+                access and skips public auth, revocation, expiry, and submission caps.
               </>
             )}
           </p>
         </div>
 
         {confirmClear && (
-          <div className="wh-confirm" role="alert">
+          <div
+            className="wh-confirm"
+            role="alert"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                cancelClearConfirm();
+              }
+            }}
+          >
             <span>
               Clear all {entries.length} logged webhook request{entries.length === 1 ? '' : 's'}? This cannot
               be undone.
@@ -316,7 +343,7 @@ export function WebhookLog() {
               <button type="button" className="btn btn-danger btn-sm" onClick={() => void handleClear()} disabled={clearing}>
                 {clearing ? 'Clearing…' : 'Clear log'}
               </button>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmClear(false)} disabled={clearing}>
+              <button ref={cancelClearRef} type="button" className="btn btn-ghost btn-sm" onClick={cancelClearConfirm}>
                 Cancel
               </button>
             </div>
@@ -382,7 +409,7 @@ export function WebhookLog() {
             </button>
           </div>
         ) : loading && entries.length === 0 ? (
-          <div className="wh-list" aria-busy="true" aria-label="Loading webhook requests">
+          <div className="wh-list" role="status" aria-busy="true" aria-label="Loading webhook requests">
             {[0, 1, 2].map((index) => (
               <div className="card wh-row-skeleton" key={index} aria-hidden="true">
                 <span className="skeleton" style={{ width: 86, height: 24, borderRadius: 99 }} />
@@ -434,7 +461,8 @@ export function WebhookLog() {
                         type="button"
                         className="btn btn-outline btn-sm wh-replay-btn"
                         onClick={() => void handleReplay(entry)}
-                        disabled={replayingId !== null}
+                        disabled={replayingId !== null && !replaying}
+                        aria-busy={replaying || undefined}
                         aria-label={`Replay ${entry.method} ${entry.path} from ${formatDateTime(entry.at)}`}
                       >
                         <RotateCcw size={14} className={replaying ? 'spin' : ''} aria-hidden="true" />

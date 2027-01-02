@@ -21,3 +21,6 @@ retention.json
 audit-log.json
 webhook-log.json
 public-limits.json
+folders.json
+custom-nodes.json
+schedules.json

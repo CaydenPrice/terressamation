@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -77,12 +77,27 @@ function PublicLinkControls({
   onChangeNode: InspectorProps['onChangeNode'];
 }) {
   const [confirmRotate, setConfirmRotate] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
+  const rotateButtonRef = useRef<HTMLButtonElement>(null);
+  const rotateConfirmRef = useRef<HTMLButtonElement>(null);
+  const refocusRotate = useRef(false);
   const revoked = node.config?.revoked === true;
   const pathValue = String(node.config?.path ?? '').trim();
 
   useEffect(() => {
     setConfirmRotate(false);
+    setAnnouncement('');
+    refocusRotate.current = false;
   }, [node.id]);
+
+  useEffect(() => {
+    if (confirmRotate) {
+      rotateConfirmRef.current?.focus();
+    } else if (refocusRotate.current) {
+      refocusRotate.current = false;
+      rotateButtonRef.current?.focus();
+    }
+  }, [confirmRotate]);
 
   function patchConfig(patch: Record<string, unknown>, remove: string[] = []) {
     const config = { ...(node.config ?? {}), ...patch };
@@ -90,55 +105,76 @@ function PublicLinkControls({
     onChangeNode(node.id, { config });
   }
 
+  function restoreLink() {
+    patchConfig({}, ['revoked']);
+    setAnnouncement('Link restored. It accepts requests again.');
+  }
+
+  function revokeLink() {
+    patchConfig({ revoked: true });
+    setAnnouncement('Link revoked. Requests now get HTTP 410.');
+  }
+
+  function cancelRotate() {
+    refocusRotate.current = true;
+    setConfirmRotate(false);
+    setAnnouncement('Rotation cancelled. The current link still works.');
+  }
+
+  function rotateLink() {
+    patchConfig({ path: rotatePublicPath(node.type) }, ['revoked']);
+    refocusRotate.current = true;
+    setConfirmRotate(false);
+    setAnnouncement('Link rotated. The old link stops working.');
+  }
+
   return (
-    <div className="webhook-link-controls">
+    <div
+      className="webhook-link-controls"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && confirmRotate) {
+          event.stopPropagation();
+          cancelRotate();
+        }
+      }}
+    >
       <div className="webhook-link-actions">
-        {revoked ? (
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            onClick={() => patchConfig({}, ['revoked'])}
-            title="Make this link work again"
-          >
-            <RotateCcw size={13} aria-hidden="true" />
-            Restore link
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            onClick={() => patchConfig({ revoked: true })}
-            disabled={!pathValue}
-            title="Stop this link with HTTP 410 until you restore it"
-          >
-            <Ban size={13} aria-hidden="true" />
-            Revoke link
-          </button>
-        )}
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          onClick={revoked ? restoreLink : revokeLink}
+          disabled={!revoked && !pathValue}
+          title={revoked ? 'Make this link work again' : 'Stop this link with HTTP 410 until you restore it'}
+        >
+          {revoked ? <RotateCcw size={13} aria-hidden="true" /> : <Ban size={13} aria-hidden="true" />}
+          {revoked ? 'Restore link' : 'Revoke link'}
+        </button>
         {confirmRotate ? (
           <>
-            <span className="webhook-link-confirm" role="status">
+            <span className="webhook-link-confirm" aria-hidden="true">
               The old link stops working.
             </span>
             <button
+              ref={rotateConfirmRef}
               type="button"
               className="btn btn-primary btn-sm"
-              onClick={() => {
-                patchConfig({ path: rotatePublicPath(node.type) }, ['revoked']);
-                setConfirmRotate(false);
-              }}
+              onClick={rotateLink}
             >
               Rotate now
             </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmRotate(false)}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={cancelRotate}>
               Cancel
             </button>
           </>
         ) : (
           <button
+            ref={rotateButtonRef}
             type="button"
             className="btn btn-outline btn-sm"
-            onClick={() => setConfirmRotate(true)}
+            onClick={() => {
+              setConfirmRotate(true);
+              setAnnouncement('The old link stops working.');
+            }}
             title="Replace the path with a new random one"
           >
             <RefreshCw size={13} aria-hidden="true" />
@@ -146,8 +182,11 @@ function PublicLinkControls({
           </button>
         )}
       </div>
+      <span className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </span>
       {revoked && (
-        <p className="webhook-link-revoked" role="status">
+        <p className="webhook-link-revoked">
           <Ban size={12} aria-hidden="true" />
           <span>Link revoked — restore it or rotate to a new link to accept requests again.</span>
         </p>
@@ -294,7 +333,13 @@ function PublicTriggerCard({
               {url}
             </code>
             {BROWSER_EDITION && (
-              <a href={`#/${base}/${rawPath}`} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
+              <a
+                href={`#/${base}/${rawPath}`}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-outline btn-sm"
+                aria-label={`Open local ${isForm ? 'form' : 'chat'} link in a new tab`}
+              >
                 Open
               </a>
             )}

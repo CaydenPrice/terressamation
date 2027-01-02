@@ -216,7 +216,7 @@ const forbiddenFiles = [
   /\.pem$/,
   /\.key$/,
   /(^|\/)(?:id_rsa|id_ed25519)$/,
-  /(^|\/)(?:access-key\.txt|secret\.key|credentials\.json|api-keys\.json|workflows\.json|executions\.json|variables\.json|versions\.json|retention\.json|audit-log\.json|webhook-log\.json|public-limits\.json)$/,
+  /(^|\/)(?:access-key\.txt|secret\.key|credentials\.json|api-keys\.json|workflows\.json|executions\.json|variables\.json|versions\.json|retention\.json|audit-log\.json|webhook-log\.json|public-limits\.json|folders\.json|custom-nodes\.json|schedules\.json)$/,
 ];
 for (const file of files) {
   if (forbiddenFiles.some((pattern) => pattern.test(file))) {

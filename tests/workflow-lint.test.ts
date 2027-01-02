@@ -266,6 +266,73 @@ describe('workflow linter rules', () => {
     expect(deduped.filter((issue) => issue.nodeId === duplicateSecrets.id && issue.code === 'possible-secret')).toHaveLength(1);
   });
 
+  it('warns about duplicate step names and revoked public links', () => {
+    const trigger = makeNode('trigger.manual', 'Start');
+    const first = makeNode('core.set', 'Save');
+    const second = makeNode('core.set', ' Save ');
+    const issues = lintWorkflow(
+      makeWorkflow([trigger, first, second], [link(trigger, first), link(first, second)]),
+    );
+    const duplicates = issues.filter((issue) => issue.code === 'duplicate-name');
+    expect(duplicates).toHaveLength(1);
+    expect(duplicates[0]).toMatchObject({ severity: 'warning', nodeId: second.id });
+    expect(duplicates[0].message).toContain('Save');
+
+    const hook = makeNode('trigger.form', 'Signup', { path: 'old-signup', revoked: true });
+    const set = makeNode('core.set', 'Done');
+    const revokedIssues = lintWorkflow(makeWorkflow([hook, set], [link(hook, set)]));
+    const revoked = revokedIssues.find((issue) => issue.code === 'revoked-trigger');
+    expect(revoked).toMatchObject({ severity: 'warning', nodeId: hook.id });
+    expect(revoked?.message).toMatch(/HTTP 410/);
+
+    const disabled = makeNode('trigger.form', 'Paused form', { path: 'paused', revoked: true }, { disabled: true });
+    const disabledIssues = lintWorkflow(makeWorkflow([disabled, set], [link(disabled, set)]));
+    expect(codes(disabledIssues)).not.toContain('revoked-trigger');
+  });
+
+  it('flags invalid schedules, timezone settings, and Lookup Table JSON', () => {
+    const trigger = makeNode('trigger.schedule', 'Broken cron', { frequency: 'cron', cronExpression: 'every day' });
+    const cronIssues = lintWorkflow(makeWorkflow([trigger]));
+    const cronError = cronIssues.find((issue) => issue.code === 'invalid-schedule');
+    expect(cronError).toMatchObject({ severity: 'error', nodeId: trigger.id });
+    expect(cronError?.message).toMatch(/cron expression/);
+
+    const daily = makeNode('trigger.schedule', 'Broken daily', { frequency: 'daily', atTime: '25:99' });
+    const dailyIssues = lintWorkflow(makeWorkflow([daily]));
+    expect(dailyIssues.some((issue) => issue.code === 'invalid-schedule' && issue.severity === 'error')).toBe(true);
+
+    const interval = makeNode('trigger.schedule', 'Broken interval', { frequency: 'minutes', interval: 0 });
+    const intervalIssues = lintWorkflow(makeWorkflow([interval]));
+    expect(intervalIssues.some((issue) => issue.code === 'invalid-schedule' && issue.severity === 'warning')).toBe(true);
+
+    const valid = makeNode('trigger.schedule', 'Good cron', { frequency: 'cron', cronExpression: '0 9 * * 1-5' });
+    expect(codes(lintWorkflow(makeWorkflow([valid])))).not.toContain('invalid-schedule');
+    const goodDaily = makeNode('trigger.schedule', 'Good daily', { frequency: 'daily', atTime: '09:30' });
+    expect(codes(lintWorkflow(makeWorkflow([goodDaily])))).not.toContain('invalid-schedule');
+
+    const badZone = lintWorkflow(makeWorkflow([valid], [], { settings: { errorMode: 'stop', timezone: 'Mars/Olympus' } }));
+    const zoneIssue = badZone.find((issue) => issue.code === 'invalid-timezone');
+    expect(zoneIssue).toMatchObject({ severity: 'warning' });
+    expect(zoneIssue?.message).toContain('Mars/Olympus');
+    const goodZone = lintWorkflow(makeWorkflow([valid], [], { settings: { errorMode: 'stop', timezone: 'Europe/Paris' } }));
+    expect(codes(goodZone)).not.toContain('invalid-timezone');
+
+    const lookup = makeNode('logic.lookup', 'Bad table', { table: 'not json' });
+    const set = makeNode('core.set', 'After');
+    const lookupIssues = lintWorkflow(makeWorkflow([valid, lookup, set], [link(valid, lookup), link(lookup, set)]));
+    const tableError = lookupIssues.find((issue) => issue.code === 'invalid-lookup');
+    expect(tableError).toMatchObject({ severity: 'error', nodeId: lookup.id });
+    expect(tableError?.message).toMatch(/not valid JSON/);
+
+    const arrayLookup = makeNode('logic.lookup', 'Array table', { table: '["a"]' });
+    const arrayIssues = lintWorkflow(makeWorkflow([valid, arrayLookup, set], [link(valid, arrayLookup), link(arrayLookup, set)]));
+    expect(arrayIssues.some((issue) => issue.code === 'invalid-lookup' && /JSON object/.test(issue.message))).toBe(true);
+
+    const goodLookup = makeNode('logic.lookup', 'Good table', { table: '{"active":"Customer"}' });
+    const goodIssues = lintWorkflow(makeWorkflow([valid, goodLookup, set], [link(valid, goodLookup), link(goodLookup, set)]));
+    expect(codes(goodIssues)).not.toContain('invalid-lookup');
+  });
+
   it('keeps every built-in template free of errors and warnings', () => {
     expect(TEMPLATES.length).toBeGreaterThan(0);
     for (const template of TEMPLATES) {

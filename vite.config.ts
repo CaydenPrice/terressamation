@@ -45,6 +45,13 @@ const DEV_FS_DENY = [
   '**/variables.json',
   '**/versions.json',
   '**/workflows.json',
+  '**/folders.json',
+  '**/custom-nodes.json',
+  '**/schedules.json',
+  '**/audit-log.json',
+  '**/webhook-log.json',
+  '**/public-limits.json',
+  '**/retention.json',
 ];
 
 function webCspPlugin(): Plugin {

@@ -25,6 +25,13 @@ describe('platform and build hardening', () => {
       "'**/access-key.txt'",
       "'**/secret.key'",
       "'**/workflows.json'",
+      "'**/folders.json'",
+      "'**/custom-nodes.json'",
+      "'**/schedules.json'",
+      "'**/audit-log.json'",
+      "'**/webhook-log.json'",
+      "'**/public-limits.json'",
+      "'**/retention.json'",
       "'**/credentials.json'",
       "'**/executions.json'",
       "'**/*.{crt,pem,key}'",
@@ -48,6 +55,14 @@ describe('platform and build hardening', () => {
     expect(dev).toContain("['--host', devHost, '--port', '3000']");
     expect(dev).toContain('PREVIEW_HOSTNAME');
     expect(dev).toMatch(/previewHost\s*&&\s*!process\.env\.__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS/);
+  });
+
+  it('development API binds loopback by default and allows an explicit opt-in', () => {
+    const server = read('server/index.ts');
+    expect(server).toContain("process.env.API_HOST || '127.0.0.1'");
+    expect(server).toContain('app.listen(port, host');
+    expect(server).not.toContain("app.listen(port, '0.0.0.0'");
+    expect(server).toContain("isProd ? process.env.HOST || '0.0.0.0'");
   });
 
   it('index.html sets a referrer policy and loads the static frame-bust script', () => {
@@ -110,6 +125,7 @@ describe('platform and build hardening', () => {
       'security.txt',
       '.well-known/security.txt',
       '.nojekyll',
+      'folders\\.json|custom-nodes\\.json|schedules\\.json',
       "endsWith('.map')",
       'externalScripts',
       'externalStyles',

@@ -32,7 +32,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Workflow version history and restore | S | Local snapshots per workflow, restorable from the builder. **Compare** can restore single details, fields, step properties, or whole steps as well as replacing the full version |
 | Git-based environments / source control | N | Planned; JSON export is Git-friendly today |
 | Natural-language workflow builder | P | Studio prompt bar matches a task to a template; no LLM workflow generation |
-| Workflow linter and publish preflight | S | **Checks** panel flags empty workflows, missing or disabled triggers, missing/duplicate public paths (including Live path clashes with other workflows), missing required fields, orphan and dead-end steps, and likely secrets in ordinary fields; **Copy report**; publishing a draft with errors opens a preflight confirmation with Cancel or Publish anyway |
+| Workflow linter and publish preflight | S | **Checks** panel flags empty workflows, missing or disabled triggers, missing/duplicate public paths (including Live path clashes with other workflows), revoked public links, duplicate step names, invalid schedule, cron, or timezone settings, invalid Lookup Table JSON, missing required fields, orphan and dead-end steps, and likely secrets in ordinary fields; **Copy report**; publishing a draft with errors opens a preflight confirmation with Cancel or Publish anyway |
 
 ## 2. Nodes and integrations
 
@@ -275,7 +275,7 @@ Legend: **S** = Shipped, **P** = Partial, **N** = Not yet (planned).
 | Built-in authentication | S | One shared studio access key locks the UI and internal API in production (`TERRESSAMATION_ACCESS_KEY` or generated `access-key.txt`); development is open unless a key is set |
 | Access-key rate limiting | S | 8 wrong tries per 5 minutes per client IP (in memory); a correct key still unlocks and resets the counter; set `TERRESSAMATION_TRUST_PROXY` behind a reverse proxy |
 | Request rate limits | S | Per-IP limits on API, webhooks, forms, chat, and API v1; public trigger bodies capped at 512 KB |
-| Security headers and CSP | S | `nosniff`, referrer and permissions policies, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, COOP, CORP, HSTS, strict CSP on production pages, `no-store` on API responses; static site uses referrer meta and `frame-bust.js` |
+| Security headers and CSP | S | `nosniff`, referrer and permissions policies, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, COOP, CORP, HSTS (`includeSubDomains` opt-in with `TERRESSAMATION_HSTS_INCLUDE_SUBDOMAINS=1`), strict CSP on production pages, `no-store` on API responses; static site uses referrer meta and `frame-bust.js` |
 | Cross-origin write protection | S | `Origin` scheme and host must match `Host` (or `Sec-Fetch-Site: same-origin`); `X-Forwarded-Host` is trusted only through a configured trusted proxy |
 | Session/header redaction | S | Sensitive headers and query values (auth, token, key, signature, password, code, credential variants) stored as `[redacted]` in run history for webhooks and forms, in both editions |
 | TLS termination | N | Use a reverse proxy |
